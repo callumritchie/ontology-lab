@@ -1,6 +1,6 @@
 # When is an ontology worth building?
 
-Written on 23 December 2026, before any run of this version of the test. Revised the same day after 36 practice runs and an independent review, and before any locked question was run. The changes are listed at the end.
+Written on 23 December 2026, before any run of this version of the test. Revised the same day after 54 practice runs and an independent review, and before any locked question was run. The changes are listed at the end.
 
 ## The question
 
@@ -25,6 +25,8 @@ All three also get the raw database, the same model (claude-haiku-5-5), effort (
 ## Questions
 
 24 locked questions, two from each of 12 families: numbers 1 and 2 of each. Number 0 is for practice. Number 3 is not used. The base and scale conditions ask exactly the same questions. In the ambiguity condition the same questions name a team, and half name a team whose meanings change the working, so 11 of the 24 answers change. Five of the twelve team meanings are worked out in advance in both D and E. The other seven are written definitions in all three, so this condition mostly tests whether the agent finds and applies the right team's meaning.
+
+Each question is asked twice in every setup and condition: 24 x 3 x 3 x 2 = 432 runs. Repeats of a question are averaged, not counted as extra questions.
 
 ## What would count as what
 
@@ -53,4 +55,6 @@ One set of meanings shared by many systems and tools, the effort of building and
 - Handbook search gives extra weight to titles and bold terms, as the other two searches do to names.
 - Product's definition of uptime now says which workspaces' regions count. One practice miss came from a fair second reading.
 - Which question in each pair names a team was rearranged, to avoid one that nearly every customer satisfies and one that repeated a practice answer.
+- The uptime rule now says the highest-region choice is made for each incident, in all three formats.
+- The answer form now says where IDs go when the question asks which ones can't be determined.
 - Known weak spots, left in: fees1 has the same answer under both teams' meanings, and major2 can be answered correctly while ignoring what customers are entitled to.

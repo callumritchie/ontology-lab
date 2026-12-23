@@ -191,7 +191,7 @@ CREATE VIEW unlinked_billing AS SELECT cust_no, legal_name, currency FROM bill_c
 -- also: availability, SLA breach, breach
 -- policy: CP-18, CP-19, CP-20, CP-21
 -- uses: incident_facts, protected_windows
--- about: For one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.
+-- about: For one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.
 
 -- guide: Calculate a service credit
 -- also: compensation, refund

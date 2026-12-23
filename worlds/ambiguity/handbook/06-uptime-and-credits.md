@@ -4,7 +4,7 @@ Uptime is worked out for each customer and each calendar month.
 
 **Countable minutes.** Start with the incidents that affected the customer and began in that month. An outage counts in full. A slowdown (impact "degraded") counts at half its length. A cosmetic fault counts for nothing. *(CP-18)*
 
-**Planned maintenance.** Minutes that fall inside a maintenance window don't count, provided the window was for the same service and the same region and we gave notice at least 5 days before the day it started. Shorter notice gives us no protection, so those minutes count as normal. If a customer has live workspaces in several affected regions, work out the minutes for each region and use the highest. Take the maintenance minutes off before halving a slowdown. *(CP-19)*
+**Planned maintenance.** Minutes that fall inside a maintenance window don't count, provided the window was for the same service and the same region and we gave notice at least 5 days before the day it started. Shorter notice gives us no protection, so those minutes count as normal. If a customer has live workspaces in several affected regions, work out that incident's minutes for each region and use the highest, then add up the incidents. Take the maintenance minutes off before halving a slowdown. *(CP-19)*
 
 **Causes that don't count.** We leave out incidents caused by the customer's own systems (cause code CUS) and by events outside anyone's control such as national telecoms failures (EXT). A failure at one of our own suppliers (SUP) is still our problem and does count. *(CP-20)*
 

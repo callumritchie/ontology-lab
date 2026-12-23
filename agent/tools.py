@@ -355,7 +355,7 @@ SQL = spec("run_sql", f"Run one read-only SQLite query on the company database. 
 SUBMIT = dict(spec(
     "submit_answer", "Submit the final answer. This ends the task, so call it once, on its own, when you are sure.",
     status=dict(type="string", enum=["answered", "cannot_be_determined"], description="cannot_be_determined when the records or rules don't allow an answer"),
-    ids=dict(type="array", items=dict(type="string"), description="For questions that ask for IDs, keys or references. Otherwise empty."),
+    ids=dict(type="array", items=dict(type="string"), description="For questions that ask for IDs, keys or references. Otherwise empty. If the question itself asks which ones can't be determined, they go here, not in left_out."),
     number=OPT("number", "For counts, amounts and percentages. Otherwise null."),
     date=OPT("string", "For dates, as YYYY-MM-DD. Otherwise null."),
     text=OPT("string", "For questions that ask for a code or a named choice. Otherwise null."),
