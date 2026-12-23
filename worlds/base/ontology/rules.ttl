@@ -1,0 +1,48 @@
+@prefix mp:   <https://marlpit.example/ontology#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+mp:prefixes sh:declare [ sh:prefix "mp" ; sh:namespace "https://marlpit.example/ontology#"^^xsd:anyURI ] .
+
+################  Derivation rules: facts that need more than a simple axiom
+
+mp:DeriveOwnCover a sh:NodeShape ; sh:targetClass mp:MasterAgreement ; mp:policy "CP-04" ; rdfs:label "An account's own master agreement is a cover candidate" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { ?account mp:coverCandidate $this } WHERE { ?account mp:partyTo $this . $this a mp:MasterAgreement }" ] .
+mp:DeriveGroupCover a sh:NodeShape ; sh:targetClass mp:GroupCoverAgreement ; mp:policy "CP-04" ; rdfs:label "Group cover reaches every account beneath the holder" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { ?below mp:coverCandidate $this } WHERE { ?holder mp:partyTo $this . $this a mp:GroupCoverAgreement . ?below mp:ultimatelyOwnedBy ?holder }" ] .
+mp:DeriveGroupBenefit a sh:NodeShape ; sh:targetClass mp:GroupWideProduct ; mp:policy "CP-12" ; rdfs:label "Group-wide subscriptions reach every account beneath the payer" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { ?below mp:benefitsFrom ?sub } WHERE { ?sub mp:forProduct $this . $this a mp:GroupWideProduct . ?payer mp:holds ?sub . ?below mp:ultimatelyOwnedBy ?payer }" ] .
+mp:DeriveOpenEnded a sh:NodeShape ; sh:targetClass mp:MasterAgreement ; mp:policy "CP-03" ; rdfs:label "No end date means open-ended" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { $this a mp:OpenEndedAgreement } WHERE { $this a mp:MasterAgreement . FILTER NOT EXISTS { $this mp:endsOn ?e } FILTER NOT EXISTS { ?x mp:amends $this ; mp:newEndsOn ?n } }" ] .
+mp:DeriveProtectedWindow a sh:NodeShape ; sh:targetClass mp:MaintenanceWindow ; mp:policy "CP-19" ; rdfs:label "Five days' notice protects a maintenance window" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { $this a mp:ProtectedWindow } WHERE { $this a mp:MaintenanceWindow ; mp:notifiedOn ?n ; mp:startedAt ?s . FILTER ((xsd:date(?s) - ?n) >= 'P5D'^^xsd:dayTimeDuration) }" ] .
+mp:DeriveUnclosed a sh:NodeShape ; sh:targetClass mp:Incident ; mp:policy "CP-29" ; rdfs:label "An incident with no end time is unclosed" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { $this a mp:UnclosedIncident } WHERE { $this a mp:Incident . FILTER NOT EXISTS { $this mp:endedAt ?e } }" ] .
+mp:DeriveUnplaced a sh:NodeShape ; sh:targetClass mp:Workspace ; mp:policy "CP-16" ; rdfs:label "A workspace with no home region is unplaced" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { $this a mp:UnplacedWorkspace } WHERE { $this a mp:Workspace . FILTER NOT EXISTS { $this mp:homeRegion ?r } }" ] .
+mp:DeriveUnlinked a sh:NodeShape ; sh:targetClass mp:BillingRecord ; mp:policy "CP-30" ; rdfs:label "A billing record with no account is unlinked" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { $this a mp:UnlinkedBillingRecord } WHERE { $this a mp:BillingRecord . FILTER NOT EXISTS { ?a mp:billedAs $this } }" ] .
+mp:DeriveUnanswered a sh:NodeShape ; sh:targetClass mp:SupportCase ; mp:policy "CP-25" ; rdfs:label "A case with no first reply is unanswered" ;
+    sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { $this a mp:UnansweredCase } WHERE { $this a mp:SupportCase . FILTER NOT EXISTS { $this mp:firstReplyAt ?r } }" ] .
+
+################  Checks: records that break a rule, each stated as a plain fact. What follows from it is in the policy
+
+mp:OneMasterAtATime a sh:NodeShape ; sh:targetClass mp:Account ; mp:policy "CP-10" ; rdfs:label "Only one own master agreement at a time" ;
+    sh:sparql [ sh:prefixes mp:prefixes ; sh:message "Two of this account's own master agreements are both in force from {?from}. Dates before that are not affected." ;
+        sh:select """SELECT $this ?value (MIN(IF(?s1 > ?s2, ?s1, ?s2)) AS ?from) WHERE { $this mp:partyTo ?value , ?b . ?value a mp:MasterAgreement ; mp:startsOn ?s1 . ?b a mp:MasterAgreement ; mp:startsOn ?s2 . FILTER (?value != ?b)
+          OPTIONAL { ?value mp:endsOn ?e1 } OPTIONAL { ?b mp:endsOn ?e2 } OPTIONAL { ?value mp:terminatedOn ?t1 } OPTIONAL { ?b mp:terminatedOn ?t2 }
+          OPTIONAL { ?x1 mp:amends ?value ; mp:newEndsOn ?n1 } OPTIONAL { ?x2 mp:amends ?b ; mp:newEndsOn ?n2 }
+          FILTER ( COALESCE(?n2, ?e2, '9999-12-31'^^xsd:date) >= ?s1 && COALESCE(?n1, ?e1, '9999-12-31'^^xsd:date) >= ?s2 && COALESCE(?t2, '9999-12-31'^^xsd:date) > ?s1 && COALESCE(?t1, '9999-12-31'^^xsd:date) > ?s2 ) } GROUP BY $this ?value""" ] .
+mp:MasterStatesClass a sh:NodeShape ; sh:targetClass mp:MasterAgreement ; mp:policy "CP-10" ; rdfs:label "A master agreement states its service class" ;
+    sh:property [ sh:path mp:serviceClass ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "No service class on this master agreement. An amendment may supply one." ] .
+mp:IncidentHasEnd a sh:NodeShape ; sh:targetClass mp:Incident ; mp:policy "CP-29" ; rdfs:label "An incident has an end time" ;
+    sh:property [ sh:path mp:endedAt ; sh:minCount 1 ; sh:message "No end time recorded." ] .
+mp:WorkspaceHasRegion a sh:NodeShape ; sh:targetClass mp:Workspace ; mp:policy "CP-16" ; rdfs:label "A workspace has a home region" ;
+    sh:property [ sh:path mp:homeRegion ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "No home region recorded." ] .
+mp:CustomerHasBilling a sh:NodeShape ; sh:targetClass mp:Customer ; mp:policy "CP-30" ; rdfs:label "A customer has a linked billing record" ;
+    sh:property [ sh:path mp:billedAs ; sh:minCount 1 ; sh:message "No billing record is linked to this customer." ] .
+mp:AmendmentHasMaster a sh:NodeShape ; sh:targetClass mp:Amendment ; mp:policy "CP-07" ; rdfs:label "An amendment sits under a real master agreement" ;
+    sh:property [ sh:path ( mp:amends mp:recordId ) ; sh:minCount 1 ; sh:message "This amendment points to a master agreement that does not exist." ] .
+mp:SubscriptionDatesInOrder a sh:NodeShape ; sh:targetClass mp:Subscription ; mp:policy "CP-13" ; rdfs:label "A subscription ends after it starts" ;
+    sh:property [ sh:path mp:startedOn ; sh:lessThanOrEquals mp:endedOn ; sh:message "This subscription ends before it starts, so it was never active." ] .

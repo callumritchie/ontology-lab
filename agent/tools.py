@@ -12,6 +12,7 @@ import pyoxigraph as ox
 from pipeline.graph import A, G_INFERRED, G_ONT, G_STATED, LABEL, ONT, OWL, RDFS, ROOT, Knowledge, mp, rec, short
 
 MAX_ROWS = 200
+WORLDS = ROOT / "worlds"
 SKOS = "http://www.w3.org/2004/02/skos/core#"
 
 
@@ -22,8 +23,8 @@ def table(cols, rows, more):
     return "\n".join(out) + (f"\n(only the first {MAX_ROWS} rows are shown)" if more else f"\n({len(rows)} rows)")
 
 
-def run_sql(query):
-    con = sqlite3.connect(f"file:{ROOT / 'data' / 'marlpit.sqlite'}?mode=ro", uri=True)
+def run_sql(query, db=ROOT / "data" / "marlpit.sqlite"):
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     timer = threading.Timer(10, con.interrupt)
     timer.start()
     try:
@@ -38,8 +39,8 @@ def run_sql(query):
 # ---------------------------------------------------------------- handbook
 
 class Handbook:
-    def __init__(self):
-        self.pages = {p.stem: p.read_text() for p in sorted((ROOT / "data" / "handbook").glob("*.md"))}
+    def __init__(self, folder=ROOT / "data" / "handbook"):
+        self.pages = {p.stem: p.read_text() for p in sorted(folder.glob("*.md"))}
         self.parts = []
         for name, text in self.pages.items():
             for x in (x.strip() for x in re.split(r"\n\n+", text)):
@@ -49,7 +50,9 @@ class Handbook:
                     self.parts[-1] = (name, self.parts[-1][1] + "\n\n" + x)
                 else:
                     self.parts.append((name, x))
-        self.words = [Counter(self._words(x)) for _, x in self.parts]
+        title = lambda page: self.pages[page].splitlines()[0].strip("# ")
+        # words in the page title or in bold count three times, as names do in the other two searches
+        self.words = [Counter(self._words(x) + 2 * self._words(" ".join(re.findall(r"\*\*(.+?)\*\*", x))) + 3 * self._words(title(p))) for p, x in self.parts]
         self.df = Counter(w for c in self.words for w in c)
         self.avg = sum(sum(c.values()) for c in self.words) / len(self.words)
 
@@ -88,8 +91,12 @@ def run_query(k, sparql):
     return table(cols, rows, False)
 
 
-def _serve(pipe):
-    k = Knowledge()
+def knowledge(world):
+    return Knowledge(WORLDS / world / "company.sqlite", ontology=WORLDS / world / "ontology")
+
+
+def _serve(pipe, world):
+    k = knowledge(world)
     pipe.send("ready")
     while True:
         try:
@@ -104,15 +111,15 @@ class QueryWorker:
     """Runs graph queries in a separate process, so a runaway query can be stopped without hanging everything else."""
     LIMIT = 15
 
-    def __init__(self):
-        self.lock, self.proc = threading.Lock(), None
+    def __init__(self, world="base"):
+        self.lock, self.proc, self.world = threading.Lock(), None, world
 
     def ask(self, sparql):
         with self.lock:
             if not (self.proc and self.proc.is_alive()):
                 ctx = multiprocessing.get_context("spawn")
                 self.pipe, far = ctx.Pipe()
-                self.proc = ctx.Process(target=_serve, args=(far,), daemon=True)
+                self.proc = ctx.Process(target=_serve, args=(far, self.world), daemon=True)
                 self.proc.start()
                 far.close()
                 self.pipe.recv()
@@ -127,12 +134,35 @@ class QueryWorker:
         return text
 
 
-_worker = QueryWorker()
+def words(text):
+    """Lower-case words, with names such as liveCustomer and live_customers split up."""
+    return Handbook._words(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text).replace("_", " "))
+
+
+def rank(index, names, term):
+    """Best matches first. Both the ontology and the database code are searched with this.
+    index: {item: word counts}, names: {item: what it may be called}. An exact name always comes first."""
+    t = term.strip().removeprefix("mp:")
+    df = Counter(w for c in index.values() for w in c)
+    avg, hits = sum(sum(c.values()) for c in index.values()) / len(index), []
+    for item, c in index.items():
+        size = sum(c.values())
+        s = sum(math.log(1 + (len(index) - df[w] + .5) / (df[w] + .5)) * c[w] * 2.2 / (c[w] + 1.2 * (.5 + .5 * size / avg)) for w in set(words(t)) if w in c)
+        if s:
+            hits.append((-s - (50 if t.lower() in [n.lower() for n in names[item]] else 0), str(item), item))
+    return [i for _, _, i in sorted(hits, key=lambda h: h[:2])]
+
+
+def weigh(names, text):
+    """Each word in a name counts three times as much as one in the definition."""
+    c = Counter(w for n in names for w in set(words(n)) for _ in range(3))
+    c.update(words(text))
+    return c
 
 
 class OntologyTools:
-    def __init__(self, k=None):
-        self.k = k or Knowledge()
+    def __init__(self, k=None, world="base"):
+        self.k, self.worker = k or knowledge(world), QueryWorker(world)
 
     def _ont(self, s, p):
         return [q.object for q in self.k.store.quads_for_pattern(s, ox.NamedNode(p), None, G_ONT)]
@@ -171,27 +201,10 @@ class OntologyTools:
 
     @cached_property
     def index(self):
-        """Each concept's words. Its names count three times as much as its definition."""
-        split = lambda t: Handbook._words(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", t))
-        out = {}
-        for node, names in self.terms.items():
-            c = Counter(w for n in names + [short(node)[3:]] for w in set(split(n)) for _ in range(3))
-            c.update(w for p in (SKOS + "definition", RDFS + "comment") for x in self._ont(node, p) for w in split(x.value))
-            out[node] = c
-        return out
+        return {n: weigh(names + [short(n)[3:]], " ".join(x.value for p in (SKOS + "definition", RDFS + "comment") for x in self._ont(n, p))) for n, names in self.terms.items()}
 
     def find(self, term):
-        t = term.strip().removeprefix("mp:")
-        words = set(Handbook._words(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", t)))
-        df = Counter(w for c in self.index.values() for w in c)
-        avg = sum(sum(c.values()) for c in self.index.values()) / len(self.index)
-        hits = []
-        for node, c in self.index.items():
-            size, names = sum(c.values()), [n.lower() for n in self.terms[node]] + [short(node)[3:].lower()]
-            s = sum(math.log(1 + (len(self.index) - df[w] + .5) / (df[w] + .5)) * c[w] * 2.2 / (c[w] + 1.2 * (.5 + .5 * size / avg)) for w in words if w in c)
-            if s:
-                hits.append((-s - (50 if t.lower() in names else 0), short(node), node))
-        return [n for _, _, n in sorted(hits, key=lambda h: h[:2])]
+        return rank(self.index, {n: names + [short(n)[3:]] for n, names in self.terms.items()}, term)
 
     def card(self, n):
         st = self.k.store
@@ -251,7 +264,7 @@ class OntologyTools:
         return "\n\n".join(self.card(h) for h in hits[:5]) + (f"\n\nOther matches: {', '.join(short(r) for r in rest)}" if rest else "")
 
     def query(self, sparql):
-        return _worker.ask(sparql)
+        return self.worker.ask(sparql)
 
     def check_records(self, ids):
         out = []
@@ -269,6 +282,56 @@ class OntologyTools:
             bad = {(near[p["record"]], p["rule"], p["message"] + (f" Record: {p['value']}." if p["rule"] == "OneMasterAtATime" else "")) for p in self.problems if p["record"] in near}
             out += [f"{n}: {r}. {m}" for n, r, m in sorted(bad)] or [f"{i}: no problems found"]
         return "\n".join(out)
+
+
+# ---------------------------------------------------------------- database code
+
+class CodeTools:
+    """The rules as documented SQL views, with the same kind of search the ontology has."""
+
+    def __init__(self, world="base"):
+        self.db, self.items = WORLDS / world / "with-views.sqlite", {}
+        con = sqlite3.connect(f"file:{self.db}?mode=ro", uri=True)
+        for block in re.split(r"\n(?=-- (?:name|guide): )", (WORLDS / world / "views.sql").read_text()):
+            notes = dict(re.findall(r"^-- (\w+): (.*)$", block, re.M))
+            kind = "name" if "name" in notes else "guide"
+            code = "\n".join(l for l in block.splitlines() if not l.startswith("--"))
+            self.items[notes[kind]] = dict(notes, kind=kind, code=code, also=[x.strip() for x in notes.get("also", "").split(",") if x.strip()],
+                                           columns=[r[1] for r in con.execute(f"PRAGMA table_info({notes[kind]})")] if kind == "name" else [])
+        con.close()
+        views = {n for n, i in self.items.items() if i["kind"] == "name"}
+        for n, i in self.items.items():
+            i["made_from"] = sorted(v for v in views if v != n and re.search(rf"\b{v}\b", i["code"]))
+        self.names = {n: [n, n.replace("_", " ")] + i["also"] for n, i in self.items.items()}
+        self.index = {n: weigh([n] + i["also"], i["about"]) for n, i in self.items.items()}
+
+    def _coded(self, names):
+        return ", ".join(f"{n} ({self.items[n]['policy']})" for n in sorted(names))
+
+    def card(self, n):
+        i = self.items[n]
+        lines = [f"## {'View ' if i['kind'] == 'name' else 'Guide: '}{n}"]
+        if i["also"]:
+            lines.append("Also called: " + ", ".join(i["also"]))
+        lines += [i["about"], "Policy: " + i["policy"]]
+        if i["columns"]:
+            lines.append("Columns: " + ", ".join(i["columns"]))
+        if later := [v for v, x in self.items.items() if n in x["made_from"]]:
+            lines.append("Leads to: " + self._coded(later))
+        if i["made_from"]:
+            lines.append("Worked out from: " + self._coded(i["made_from"]))
+        if i.get("uses"):
+            lines.append("Uses: " + i["uses"])
+        if by := [g for g, x in self.items.items() if n in [u.strip() for u in x.get("uses", "").split(",")]]:
+            lines.append("Used by guides: " + ", ".join(by))
+        return "\n".join(lines)
+
+    def look_up(self, term):
+        hits = rank(self.index, self.names, term)
+        if not hits:
+            return "Nothing matches. Try other words."
+        rest = hits[5:14]
+        return "\n\n".join(map(self.card, hits[:5])) + (f"\n\nOther matches: {', '.join(rest)}" if rest else "")
 
 
 # ---------------------------------------------------------------- definitions sent to the model
@@ -290,7 +353,14 @@ SUBMIT = dict(spec(
     left_out=dict(type="array", items=dict(type="string"), description="IDs left out of the answer because they can't be determined. Usually empty."),
     explanation=STR("Two or three sentences on how you got the answer and which rules mattered.")), strict=True)
 BOOK = [spec("search_handbook", "Search the company handbook, which explains how the business works and the policies it follows. Returns the five best passages.", query=STR("What to look for")),
-        spec("read_handbook_page", "Read one whole handbook page.", page=dict(type="string", enum=[p.stem for p in sorted((ROOT / "data" / "handbook").glob("*.md"))]))]
+        spec("read_handbook_page", "Read one whole handbook page.", page=STR("The page name"))]
+CODE = [spec("look_up_view", "Look up a business term, database view or guide in the company's documented database code, which defines how the business works and the policies it follows. Understands synonyms. Returns the five best matches with definitions, columns, how each view connects to others, and which guides use it. Query the views with run_sql, like any table. The view record_problems lists records that are missing something or contradict each other.", term=STR("A word or phrase, or an exact view name such as customers"))]
+
+
+def book_for(world):
+    pages = [p.stem for p in sorted((WORLDS / world / "handbook").glob("*.md"))]
+    return [BOOK[0], spec("read_handbook_page", "Read one whole handbook page.", page=dict(type="string", enum=pages))]
+
 ONTO = [spec("look_up_concept", "Look up a business term, property or procedure in the company ontology, which defines how the business works and the policies it follows. Understands synonyms. Returns the five best matches with definitions, how the concept connects to others, and which procedures use it.", term=STR("A word or phrase, or an exact name such as mp:Customer")),
         spec("query_graph", f"Run a SPARQL SELECT or ASK over the company knowledge graph: all company records plus the facts the ontology infers from them. Prefixes mp:, rdf:, rdfs:, xsd: and skos: are already declared. Records carry mp:recordId and usually rdfs:label. Returns up to {MAX_ROWS} rows.", sparql=STR("The query")),
-        spec("check_records", "Check records against the ontology's rules. Reports anything missing or contradictory in them, or directly attached to them .", ids=dict(type="array", items=dict(type="string"), description="Record IDs such as AC-1001 or INC-0108-01"))]
+        spec("check_records", "Check records against the ontology's rules. Reports anything missing or contradictory in them, or directly attached to them.", ids=dict(type="array", items=dict(type="string"), description="Record IDs such as AC-1001 or INC-0108-01"))]

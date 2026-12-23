@@ -8,9 +8,9 @@ import sys
 from evals.grade import grade
 from evals.run import RUNS, load, results
 
-qs = {q["id"]: q for q in load()}
 for name in sys.argv[1:]:
     rows = results(name)
+    qs = {q["id"]: q for q in load(rows[0].get("world", "base"))}
     for r in rows:
         g = grade(qs[r["qid"]], r)
         if g["outcome"] != r["outcome"]:

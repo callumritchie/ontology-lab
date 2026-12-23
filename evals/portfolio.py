@@ -18,8 +18,20 @@ IDS = "Give the account IDs."
 TYPES = {"money": "Money owed or at stake", "uptime": "Uptime and breaches", "time": "Promises over time", "reach": "Who was hit, and what we can't tell"}
 
 
-def yes(test, among=C):
-    return sorted(collect(among, test)[0])
+def yes(test):
+    return sorted(collect(C, test)[0])
+
+
+@contextmanager
+def seen_by(world):
+    """Work out the same questions with another team's meanings."""
+    global w, C
+    before = w, C
+    w, C = world, world.customers()
+    try:
+        yield
+    finally:
+        w, C = before
 
 
 def at_least(n, tests):

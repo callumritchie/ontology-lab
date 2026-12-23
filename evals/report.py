@@ -16,7 +16,7 @@ from math import comb, sqrt
 
 from evals.run import RUNS, results
 
-PAIRS = [("D", "B"), ("C", "B"), ("D", "C"), ("B", "A"), ("D", "A")]
+PAIRS = [("D", "B"), ("D", "E"), ("E", "B"), ("C", "B"), ("D", "C"), ("B", "A"), ("D", "A")]
 
 
 def share(rows):

@@ -15,12 +15,12 @@ MAX_TRIES, RETRY_WAIT = 5, 4
 TIMEOUT = 180  # seconds with nothing arriving
 
 
-def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: None, model=MODEL):
+def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: None, model=MODEL, world="base"):
     """Returns a full record. status: submitted, no_answer, refused, truncated, step_limit, budget or error."""
     ledger, client = ledger or Ledger(), client or anthropic.Anthropic(max_retries=0, timeout=TIMEOUT)
-    box, rid = Toolbox(setup), uuid.uuid4().hex[:12]
+    box, rid = Toolbox(setup, world), uuid.uuid4().hex[:12]
     messages = [{"role": "user", "content": question}]
-    out = dict(run_id=rid, tag=tag, setup=setup, model=model, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0,
+    out = dict(run_id=rid, tag=tag, setup=setup, world=world, model=model, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0,
                usage=dict(input=0, cache_write=0, cache_read=0, output=0), served_by=[])
     began, nudged, resent, tries = time.time(), False, 0, 0
 
@@ -37,13 +37,13 @@ def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: Non
             return finish("step_limit")
         retry = None
         try:
-            held = ledger.reserve(len(system(setup)) + len(json.dumps(tools(setup))) + sum(len(str(m["content"])) for m in messages), model)
+            held = ledger.reserve(len(system(setup, world)) + len(json.dumps(tools(setup, world))) + sum(len(str(m["content"])) for m in messages), model)
         except OverBudget as e:
             return finish("budget", error=str(e))
         entry = dict(run=rid, tag=tag, setup=setup, model=model, usd=held, note="outcome unknown, recorded at worst case")
         try:
-            with client.messages.stream(model=model, max_tokens=MAX_TOKENS[model], system=[{"type": "text", "text": system(setup), "cache_control": {"type": "ephemeral"}}],
-                                       tools=tools(setup), messages=messages, thinking={"type": "adaptive", "display": "summarized"},
+            with client.messages.stream(model=model, max_tokens=MAX_TOKENS[model], system=[{"type": "text", "text": system(setup, world), "cache_control": {"type": "ephemeral"}}],
+                                       tools=tools(setup, world), messages=messages, thinking={"type": "adaptive", "display": "summarized"},
                                        output_config={"effort": EFFORT}, cache_control={"type": "ephemeral"}) as reply:
                 r = reply.get_final_message()
             u = usage_of(r.usage)

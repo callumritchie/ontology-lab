@@ -1,26 +1,41 @@
 """Runs questions through the setups in parallel, marks them, and saves every step.
 
-    python -m evals.run --split dev --ids L1,R1 --setups ABCD --name pilot
+    python -m evals.run --split dev --ids L1,R1 --world scale --setups BED --name pilot
 """
 import argparse
 import fcntl
+import hashlib
 import json
 import random
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from agent.loop import run
 from agent.pricing import HAIKU, MODEL, Ledger
-from agent.setups import Toolbox
+from agent.setups import Toolbox, system, tools
+from agent.tools import WORLDS
 from evals.grade import grade
 
 HERE = Path(__file__).parent
 RUNS = HERE / "runs"
 
 
-def load():
-    return json.loads((HERE / "questions.json").read_text())
+def load(world="base"):
+    return json.loads((HERE / ("questions-ambiguity.json" if world == "ambiguity" else "questions.json")).read_text())
+
+
+def locked():
+    """A fingerprint of everything fixed before the main test: the 24 questions in each condition, all the rule text, and what the agent is told."""
+    h = hashlib.sha256()
+    for world in ("base", "scale", "ambiguity"):
+        h.update(json.dumps([q for q in load(world) if q["split"] == "test" and q["id"][-1] in "12"], sort_keys=True).encode())
+        for f in sorted(p for p in (WORLDS / world).rglob("*") if p.suffix in (".md", ".ttl", ".sql", ".yaml")):
+            h.update(f.read_bytes())
+        for s in "BDE":
+            h.update((system(s, world) + json.dumps(tools(s, world))).encode())
+    return h.hexdigest()
 
 
 def results(name):
@@ -32,7 +47,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["dev", "test"], required=True)
     ap.add_argument("--ids")
-    ap.add_argument("--setups", default="ABCD")
+    ap.add_argument("--setups", default="BED")
+    ap.add_argument("--world", choices=["base", "scale", "ambiguity"], default="base")
     ap.add_argument("--reps", default="1", help="which repeats, such as 1 or 2,3")
     ap.add_argument("--model", choices=["opus", "haiku"], default="opus")
     ap.add_argument("--name", required=True)
@@ -40,32 +56,31 @@ def main():
     ap.add_argument("--cap", type=float, help="stop when total spend across the whole project reaches this")
     a = ap.parse_args()
     if a.split == "test":
-        from evals.questions import digest
-        assert digest(load()) == (HERE / "test-set.sha256").read_text().strip(), "the test questions changed after they were locked"
+        assert locked() == (HERE / "locked.sha256").read_text().strip(), "the questions, rules or prompts changed after they were locked"
     RUNS.mkdir(exist_ok=True)
     only_me = (RUNS / ".lock").open("w")
     fcntl.flock(only_me, fcntl.LOCK_EX | fcntl.LOCK_NB)  # one runner at a time, so the cap covers everything in flight
     ledger = Ledger(**({"cap": min(a.cap, 25.0)} if a.cap else {}))
-    qs = [q for q in load() if q["split"] == a.split and (not a.ids or q["id"] in a.ids.split(","))]
-    assert all(r.get("model", MODEL) == {"opus": MODEL, "haiku": HAIKU}[a.model] for r in results(a.name)), "one model per run name"
+    qs = [q for q in load(a.world) if q["split"] == a.split and (a.split != "test" or q["id"][-1] in "12") and (not a.ids or q["id"] in a.ids.split(","))]
+    assert all(r.get("model", MODEL) == {"opus": MODEL, "haiku": HAIKU}[a.model] and r.get("world", "base") == a.world for r in results(a.name)), "one model and condition per run name"
     done = {(r["qid"], r["setup"], r["rep"]) for r in results(a.name)}  # a rerun picks up where it stopped
     jobs = [(q, s, rep) for rep in map(int, a.reps.split(",")) for q in qs for s in a.setups if (q["id"], s, rep) not in done]
     random.Random(7).shuffle(jobs)  # so no setup gets a quieter time of day
     folder, lock, stop = RUNS / a.name, threading.Lock(), threading.Event()
     (folder / "steps").mkdir(parents=True, exist_ok=True)
     for s in a.setups:
-        Toolbox(s)
+        Toolbox(s, a.world)
     before = ledger.spent()
 
     def one(job):
         q, s, rep = job
         if stop.is_set():
             return
-        r = run(q["question"], s, ledger, tag=f"{a.name}/{q['id']}/{s}/{rep}", model={"opus": MODEL, "haiku": HAIKU}[a.model])
+        r = run(q["question"], s, ledger, tag=f"{a.name}/{q['id']}/{s}/{rep}", model={"opus": MODEL, "haiku": HAIKU}[a.model], world=a.world)
         if r["status"] == "budget" or any(x in (r.get("error") or "") for x in ("credit balance", "AuthenticationError", "PermissionDeniedError")):
             stop.set()  # every other run would hit the same wall
         g = grade(q, r)
-        row = dict(qid=q["id"], type=q["type"], split=q["split"], model=r["model"], setup=s, rep=rep, status=r["status"], **g, answer=r["answer"], usd=r["usd"], seconds=r["seconds"], calls=r["calls"],
+        row = dict(qid=q["id"], type=q["type"], split=q["split"], world=a.world, model=r["model"], setup=s, rep=rep, status=r["status"], **g, answer=r["answer"], usd=r["usd"], seconds=r["seconds"], calls=r["calls"],
                    tools=sum(x["kind"] == "tool" for x in r["steps"]), usage=r["usage"], served_by=r["served_by"], run_id=r["run_id"], error=r.get("error"))
         infra = r["status"] in ("budget", "error")
         with lock:
@@ -82,4 +97,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["lock"]:
+        (HERE / "locked.sha256").write_text(locked() + "\n")
+    else:
+        main()

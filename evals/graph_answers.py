@@ -275,6 +275,7 @@ class GraphRoute:
 
 class Portfolio(GraphRoute):
     """The harder questions, one method per family."""
+    SEVERITY = "confirmedSeverity"
 
     def __init__(self):
         super().__init__()
@@ -342,7 +343,7 @@ class Portfolio(GraphRoute):
     def replies(self, n, x, y):
         lim = {(short(r["c"])[3:], r["s"].value): int(r["m"].value) for r in self.k.rows("SELECT ?c ?s ?m { ?t mp:forClass ?c ; mp:forSeverity ?s ; mp:withinMinutes ?m }")}
         count = dict.fromkeys(self.everyone, 0)
-        for r in self.k.rows("SELECT ?a ?o ?r ?v { ?c a mp:SupportCase ; mp:raisedBy ?ac ; mp:openedAt ?o ; mp:confirmedSeverity ?v . ?ac a mp:Customer ; mp:recordId ?a . FILTER NOT EXISTS { ?c a mp:SandboxCase } OPTIONAL { ?c mp:firstReplyAt ?r } }"):
+        for r in self.k.rows("SELECT ?a ?o ?r ?v { ?c a mp:SupportCase ; mp:raisedBy ?ac ; mp:openedAt ?o ; mp:" + self.SEVERITY + " ?v . ?ac a mp:Customer ; mp:recordId ?a . FILTER NOT EXISTS { ?c a mp:SandboxCase } OPTIONAL { ?c mp:firstReplyAt ?r } }"):
             if not self.ym(x) <= r["o"].value[:7] <= self.ym(y):
                 continue
             try:

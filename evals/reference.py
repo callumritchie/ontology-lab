@@ -81,7 +81,20 @@ class World:
         return r["kind"] == "customer" and r["lifecycle_cd"] in "LW"
 
     def customers(self):
-        return [a for a in self.accounts if self.is_customer(a)]
+        return [a for a in self.accounts if self.counts(a)]
+
+    # the next few are the points where another team's meaning can differ: see team_reference.py
+    def counts(self, a):
+        return self.is_customer(a)
+
+    def fee_subs(self, a, on):
+        return self.own_active(a, on)
+
+    def payable(self, amount):
+        return amount
+
+    def severity(self, case):
+        return case["sev_confirmed"]
 
     def chain(self, a):
         """The account, then each owner above it."""
@@ -277,7 +290,7 @@ class World:
                 return 0.0
             pct = 5 if short <= 0.25 + 1e-9 else 10 if short <= 1 + 1e-9 else 25
             cap = float(self.term(self.governing(a, last), "credit_cap_pct", last) or 20)
-            return round(sum(s["monthly_fee"] for s in self.own_active(a, last)) * min(pct, cap) / 100, 2)
+            return self.payable(round(sum(s["monthly_fee"] for s in self.fee_subs(a, last)) * min(pct, cap) / 100, 2))
 
         worst, best = (owed(up) for up in self.uptime_range(a, y, m))
         if worst != best:
@@ -296,7 +309,7 @@ class World:
         if a is None:
             raise Unknown(f"case {no} can't be tied to an account")
         cls = self.service_class(a, dt(c["opened_at"]).date())
-        return TARGET_MIN.get(cls, {}).get(c["sev_confirmed"])
+        return TARGET_MIN.get(cls, {}).get(self.severity(c))
 
     def missed(self, no):
         t = self.case_target(no)

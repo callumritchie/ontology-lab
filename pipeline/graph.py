@@ -180,9 +180,9 @@ class Compiler:
 
 class Knowledge:
     def __init__(self, db=ROOT / "data" / "marlpit.sqlite", off=(), ontology=ROOT / "ontology"):
-        self.store = ox.Store()
+        self.store, self.db = ox.Store(), db
         self.source, self.why = {}, {}
-        for f in ("core.ttl", "rules.ttl"):
+        for f in sorted(p.name for p in Path(ontology).glob("*.ttl")):
             self.store.bulk_load(path=str(Path(ontology) / f), format=ox.RdfFormat.TURTLE, to_graph=G_ONT)
         quads = []
         for s, p, o, src in stated_facts(db, Path(ontology) / "mapping.yaml"):

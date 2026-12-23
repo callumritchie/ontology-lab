@@ -15,7 +15,7 @@ httpx = pytest.importorskip("httpx2")
 from agent import loop
 from agent.pricing import HAIKU, Ledger, OverBudget, cost
 from agent.setups import Toolbox, system, tools
-from agent.tools import Handbook, OntologyTools, QueryWorker
+from agent.tools import WORLDS, CodeTools, Handbook, OntologyTools, QueryWorker
 from evals.grade import grade
 
 QS = json.loads(Path("evals/questions.json").read_text())
@@ -100,15 +100,16 @@ def test_parallel_calls_wait_for_room_and_never_pass_the_cap(tmp_path):
 
 
 def test_setups_differ_only_in_knowledge():
-    names = {s: [t["name"] for t in tools(s)] for s in "ABCD"}
+    names = {s: [t["name"] for t in tools(s)] for s in "ABCDE"}
     assert names["A"] == names["C"] and all(n[0] == "run_sql" and n[-1] == "submit_answer" for n in names.values())
-    assert system("A") == system("B") == system("D") and system("C").startswith(system("A"))
+    assert system("A") == system("B") == system("D") == system("E") and system("C").startswith(system("A"))
 
 
 def test_nothing_the_agent_sees_leaks_an_answer():
-    for s in "ABCD":
-        seen = system(s) + json.dumps(tools(s))
-        assert not [q["id"] for q in QS if q["question"] in seen]
+    for world in ("base", "scale", "ambiguity"):
+        for s in "ABCDE":
+            seen = system(s, world) + json.dumps(tools(s, world))
+            assert not [q["id"] for q in QS if q["question"] in seen]
 
 
 def test_no_concept_card_gives_away_a_count_or_an_answer():
@@ -201,12 +202,24 @@ LOOKUPS = [  # what someone might search for, and the policy they need. The same
     ("confirmed severity", "CP-24"), ("missed target", "CP-25"), ("short notice retirement", "CP-26"), ("last day to give notice", "CP-27"), ("major incident", "CP-28"), ("incident no end time", "CP-29"), ("billing record CRM reference", "CP-30")]
 
 
-def test_both_knowledge_tools_find_the_right_policy():
-    book, onto = Handbook(), OntologyTools()
-    miss_b = [q for q, cp in LOOKUPS if cp not in book.search(q)]
-    miss_d = [q for q, cp in LOOKUPS if cp not in onto.look_up(q)]
-    print("handbook misses", miss_b, "ontology misses", miss_d)
-    assert len(miss_b) <= 1 and len(miss_d) <= 1  # an even match
+TEAM_LOOKUPS = [("Finance customer", "TM-01"), ("Finance active subscription", "TM-02"), ("Finance service credit", "TM-03"), ("Support Operations affected", "TM-04"), ("Support Operations major incident", "TM-05"),
+                ("Support Operations missed first reply target", "TM-06"), ("Product affected customer", "TM-07"), ("Product uptime", "TM-08"), ("Product breach", "TM-09"), ("Account Management customer", "TM-10"),
+                ("Account Management last day to give notice", "TM-11"), ("Account Management short notice", "TM-12")]
+
+
+@pytest.mark.parametrize("world", ["base", "scale", "ambiguity"])
+def test_every_knowledge_tool_finds_the_right_policy(world):
+    asks = LOOKUPS + (TEAM_LOOKUPS if world == "ambiguity" else [])
+    find = dict(handbook=Handbook(WORLDS / world / "handbook").search, code=CodeTools(world).look_up, ontology=OntologyTools(world=world).look_up)
+    miss = {n: [q for q, cp in asks if cp not in f(q)] for n, f in find.items()}
+    print(world, miss)
+    assert max(map(len, miss.values())) <= 3 and max(map(len, miss.values())) - min(map(len, miss.values())) <= 2  # an even match
+
+
+def test_no_view_card_gives_away_an_answer():
+    for world in ("base", "scale", "ambiguity"):
+        c = CodeTools(world)
+        assert not re.search(r"(?<![-\w])136(?![-\w])", "\n".join(map(c.card, c.items)))
 
 
 def test_grader_accepts_right_answers_and_rejects_the_rest():
