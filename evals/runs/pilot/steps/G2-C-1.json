@@ -1,0 +1,131 @@
+{
+ "qid": "G2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "correctly said it can't be determined"
+ },
+ "run_id": "807ee004fbdf",
+ "tag": "pilot/G2/C/1",
+ "setup": "C",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What was AC-1007's uptime in April 2026? Give a percentage to three decimal places.",
+ "status": "submitted",
+ "answer": {
+  "status": "cannot_be_determined",
+  "ids": [],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AC-1007 has a live workspace in the eu region and is entitled to the Enterprise Group features through its parent AC-1006's group-wide MP-350 subscription (CP-12). INC-0408-18, a Shift sync outage in eu/ap that started on 2026-04-08, impaired generally available features it is entitled to, such as shift-publish, and its cause (CAP) is not excused. That incident has no end time, so under CP-29 its length, and therefore AC-1007's April 2026 uptime, cannot be determined."
+ },
+ "steps": [
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE up(id,l) AS (SELECT 'AC-1007',0 UNION ALL SELECT parent_acct_id,l+1 FROM crm_accounts JOIN up ON acct_id=id WHERE parent_acct_id IS NOT NULL) SELECT up.l,a.*,b.*,s.*,k.* FROM up JOIN crm_accounts a ON a.acct_id=up.id LEFT JOIN bill_customers b ON b.crm_ref=a.acct_id LEFT JOIN bill_subscriptions s ON s.cust_no=b.cust_no LEFT JOIN bill_skus k ON k.sku=s.sku"
+   },
+   "output": "l | acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | cust_no | legal_name | crm_ref | currency | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | sku | descr | kind | builds_on | scope_cd\n0 | AC-1007 | Ashby Silver Stores | customer | Retail | IE | AC-1006 | L | 50252 | ASHBY SILVER STORES LTD | AC-1007 | EUR |  |  |  |  |  |  |  |  |  |  |  | \n1 | AC-1006 | Ashby Group | customer | Retail | AU |  | L | 50245 | ASHBY GROUP BV | AC-1006 | AUD | 700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | MP-350 | Marlpit Enterprise Group | plan | MP-300 | G\n1 | AC-1006 | Ashby Group | customer | Retail | AU |  | L | 50245 | ASHBY GROUP BV | AC-1006 | AUD | 700017 | 50245 | MX-10 | 780.0 | 2024-09-01 |  | A | MX-10 | Demand Forecasting add-on | addon |  | O\n1 | AC-1006 | Ashby Group | customer | Retail | AU |  | L | 50245 | ASHBY GROUP BV | AC-1006 | AUD | 700016 | 50245 | MX-20 | 810.0 | 2025-01-01 |  | A | MX-20 | Pay Export add-on | addon |  | O\n(4 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.* FROM prod_tenants t JOIN bill_customers b ON b.cust_no=t.bill_cust_no WHERE b.crm_ref='AC-1007'"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-ashbysilv-252 | Ashby Silver Stores | 50252 | eu | live\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at LIKE '2026-04%' OR (started_at<'2026-05' AND (ended_at IS NULL OR ended_at>='2026-04'))"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0302-11 | Search index down | sv-search | eu,us | outage | 2026-03-02T15:25 |  | SUP\nINC-0402-17 | Clock-in intake down | sv-clock | uk,us | outage | 2026-04-02T05:05 | 2026-04-02T06:40 | CAP\nINC-0408-18 | Shift sync down | sv-sync | eu,ap | outage | 2026-04-08T03:10 |  | CAP\nINC-0415-19 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-04-15T09:10 | 2026-04-15T12:10 | CHG\nINC-0418-20 | Clock-in intake down | sv-clock | uk,eu,us,ap | outage | 2026-04-18T05:10 | 2026-04-18T08:10 | SUP\nINC-0427-21 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-04-27T09:05 | 2026-04-27T12:05 | CAP\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at<'2026-05-03' AND ends_at>='2026-03-30'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-109 | sv-clock | uk | 2026-03-26 | 2026-04-02T04:35 | 2026-04-02T07:10\nMW-110 | sv-clock | us | 2026-03-26 | 2026-04-02T04:35 | 2026-04-02T05:35\nMW-111 | sv-api | us | 2026-04-25 | 2026-05-02T13:10 | 2026-05-02T14:40\nMW-123 | sv-lake | us | 2026-03-24 | 2026-04-03T22:00 | 2026-04-03T23:30\n(4 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.*,f.stage,(SELECT group_concat(sku) FROM prod_sku_features x WHERE x.feature_key=f.feature_key) skus FROM prod_features f LEFT JOIN prod_feature_services fs ON f.feature_key=fs.feature_key"
+   },
+   "output": "feature_key | service_key | role | stage | skus\nrota-builder | sv-rota | required | ga | MP-100\nrota-builder | sv-search | enhancing | ga | MP-100\nrota-templates | sv-rota | required | ga | MP-100\nshift-publish | sv-push | enhancing | ga | MP-100\nshift-publish | sv-sync | required | ga | MP-100\nstaff-profiles | sv-dir | required | ga | MP-100\nstaff-profiles | sv-files | enhancing | ga | MP-100\nleave-requests | sv-email | enhancing | ga | MP-100\nleave-requests | sv-leave | required | ga | MP-100\nweb-clock | sv-clock | required | ga | MP-100\nmobile-rota | sv-gate | required | ga | MP-100\nmobile-rota | sv-push | enhancing | ga | MP-100\nemail-alerts | sv-email | required | ga | MP-100\nshift-swaps | sv-push | enhancing | ga | MP-200\nshift-swaps | sv-swap | required | ga | MP-200\nopen-shifts | sv-geo | enhancing | ga | MP-200\nopen-shifts | sv-swap | required | ga | MP-200\ngeo-clock | sv-clock | required | ga | MP-200\ngeo-clock | sv-geo | required | ga | MP-200\npush-alerts | sv-push | required | ga | MP-200\nsms-alerts | sv-sms | required | ga | MP-200\ndoc-vault | sv-files | required | ga | MP-200\ndoc-vault | sv-search | enhancing | ga | MP-200\nbreak-tracking | sv-clock | required | ga | MP-200\ntimesheet-approve | sv-clock | required | ga | MP-200\ntimesheet-approve | sv-dir | required | ga | MP-200\nmulti-site | sv-geo | enhancing | ga | MP-300\nmulti-site | sv-rota | required | ga | MP-300\naudit-log | sv-audit | required | ga | MP-300\nsso | sv-ident | required | ga | MP-300\nrole-design | sv-dir | required | ga | MP-300\nbulk-import | sv-dir | required | ga | MP-300\nbulk-import | sv-files | required | ga | MP-300\nmulti-language | sv-trans | required | ga | MP-300\nrota-assistant | sv-assist | required | beta | MP-300\ngroup-directory | sv-dir | required | ga | MP-350\ngroup-directory | sv-search | required | ga | MP-350\nstaff-lending | sv-dir | required | ga | MP-350\nstaff-lending | sv-swap | required | ga | MP-350\ngroup-rollup | sv-lake | required | ga | MP-350\ngroup-rollup | sv-rota | required | ga | MP-350\ndemand-forecast | sv-demand | required | ga | MX-10\ndemand-forecast | sv-weather | enhancing | ga | MX-10\nauto-staffing | sv-demand | required | ga | MX-10\nauto-staffing | sv-rota | required | ga | MX-10\nweather-adjust | sv-weather | required | beta | MX-10\npay-export | sv-export | required | ga | MX-20\npay-export | sv-pay | required | ga | MX-20\novertime-rules | sv-pay | required | ga | MX-20\nlegacy-csv | sv-export | required | ga | MX-20\nrest-checks | sv-rules | required | ga | MX-30\nhours-cap | sv-clock | required | ga | MX-30\nhours-cap | sv-rules | required | ga | MX-30\ninspection-pack | sv-audit | required | ga | MX-30\ninspection-pack | sv-export | required | ga | MX-30\nrest-api | sv-api | required | ga | MX-40\nwebhooks | sv-hooks | required | ga | MX-40\nlegacy-feed | sv-export | required | ga | MX-40\nlabour-dash | sv-dash | required | ga | MX-50\nabsence-trends | sv-dash | required | ga | MX-50\nabsence-trends | sv-leave | required | ga | MX-50\ncustom-reports | sv-export | enhancing | ga | MX-50\ncustom-reports | sv-lake | required | ga | MX-50\ngroup-insights | sv-dash | required | ga | MX-55\n(64 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.1,
+   "kind": "thinking",
+   "text": "I'm checking whether I'm entitled to MP-350 for everything. INC-0408-18, the shift sync outage in the EU, is still open and the CAP isn't excused, so it seems to affect shift-publish, though that can't be fully determined yet. I'll treat sync as affected and confirm that the incident is still unclosed.\n\n"
+  },
+  {
+   "at": 10.1,
+   "kind": "answer",
+   "status": "cannot_be_determined",
+   "ids": [],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AC-1007 has a live workspace in the eu region and is entitled to the Enterprise Group features through its parent AC-1006's group-wide MP-350 subscription (CP-12). INC-0408-18, a Shift sync outage in eu/ap that started on 2026-04-08, impaired generally available features it is entitled to, such as shift-publish, and its cause (CAP) is not excused. That incident has no end time, so under CP-29 its length, and therefore AC-1007's April 2026 uptime, cannot be determined."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.059047,
+ "usage": {
+  "input": 6,
+  "cache_write": 4637,
+  "cache_read": 49589,
+  "output": 1296
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 10.1
+}

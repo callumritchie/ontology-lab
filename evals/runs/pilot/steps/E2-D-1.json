@@ -1,0 +1,370 @@
+{
+ "qid": "E2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "e7f5b940f50a",
+ "tag": "pilot/E2/D/1",
+ "setup": "D",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which customers were given short notice of the retirement of Absence trends? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1071"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1105"
+  ],
+  "explanation": "Absence trends was announced on 2026-07-20 and retires on 2026-12-31, which is 164 days: short only for customers on Assured (180 days) that day. Of the customers with an active MX-50 subscription and no existing entitlement to the replacement, Group insights (via MX-55, including group-wide), only AC-1071 was governed by an Assured agreement after applying amendments and ignoring order forms and pilots (CP-26, CP-04, CP-07). AC-1105 was Assured but has no linked billing record, so its entitlement cannot be determined (CP-30); AC-1131 is also unlinked but was Standard, so its notice would not be short either way."
+ },
+ "steps": [
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "feature retirement notice"
+   },
+   "output": "## mp:CheckRetirementNotice: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: mp:NoticeRule, mp:benefitsFrom, mp:replacedBy\n\n## mp:NoticeRule: Notice rule\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nProperties from it: none declared\n  mp:NoticeBasic: mp:minimumDays 30; mp:forClass mp:Basic\n  mp:NoticeStandard: mp:minimumDays 90; mp:forClass mp:Standard\n  mp:NoticeAssured: mp:minimumDays 180; mp:forClass mp:Assured\nUsed by procedures: mp:CheckRetirementNotice\n\n## mp:Retirement: Retirement\nAlso called: deprecation, sunset\nProperties from it: mp:replacedBy, mp:retires\n\n## mp:noticeDays: notice period in days\nLinks: any -> value\nExample: agreement/AGR-3180 mp:noticeDays 60\nUsed by procedures: mp:FindNoticeDeadline\n\n## mp:FindNoticeDeadline: Find the last day to give notice\nAlso called: renewal\nEnd date minus noticeDays, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: mp:endsOn, mp:newEndsOn, mp:noticeDays\n\nOther matches: mp:Feature, mp:RetiringFeature, mp:aboutFeature, mp:CommittedFeature, mp:BetaFeature, mp:impairs, mp:adds, mp:ProtectedWindow, mp:Service",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "short notice"
+   },
+   "output": "## mp:CheckRetirementNotice: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: mp:NoticeRule, mp:benefitsFrom, mp:replacedBy\n\n## mp:noticeDays: notice period in days\nLinks: any -> value\nExample: agreement/AGR-3180 mp:noticeDays 60\nUsed by procedures: mp:FindNoticeDeadline\n\n## mp:FindNoticeDeadline: Find the last day to give notice\nAlso called: renewal\nEnd date minus noticeDays, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: mp:endsOn, mp:newEndsOn, mp:noticeDays\n\n## mp:NoticeRule: Notice rule\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nProperties from it: none declared\n  mp:NoticeBasic: mp:minimumDays 30; mp:forClass mp:Basic\n  mp:NoticeStandard: mp:minimumDays 90; mp:forClass mp:Standard\n  mp:NoticeAssured: mp:minimumDays 180; mp:forClass mp:Assured\nUsed by procedures: mp:CheckRetirementNotice\n\n## mp:ProtectedWindow: Protected window\nNotified at least 5 days before the day it started. Incident minutes inside it, for the same service and region, don't count. Windows with shorter notice give no protection.\nPolicy: CP-19\nIs a kind of: mp:MaintenanceWindow\nProperties from it: none declared\nLeads to: mp:MaintenanceWindow\nWorked out from: mp:MaintenanceWindow, mp:notifiedOn, mp:startedAt\nUsed by procedures: mp:CalculateUptime",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select f.*, r.*, sf.sku, k.* from prod_features f left join prod_retirements r using(feature_key) left join prod_sku_features sf on sf.feature_key=f.feature_key left join bill_skus k on k.sku=sf.sku where f.name like '%bsence%'"
+   },
+   "output": "feature_key | name | module | stage | feature_key | announced_on | retires_on | replaced_by | sku | sku | descr | kind | builds_on | scope_cd\nabsence-trends | Absence trends | Insights | ga | absence-trends | 2026-07-20 | 2026-12-31 | group-insights | MX-50 | MX-50 | Insights add-on | addon |  | O\n(1 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select * from bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select term_key,term_value,count(*) from crm_agreement_terms group by 1,2"
+   },
+   "output": "term_key | term_value | count(*)\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.4,
+   "kind": "thinking",
+   "text": "The 164-day figure points to Assured (180) short only, so the Assured customers are the ones to pull for 2026-07-20. Next I'm looking up the benefit, entitlement, service class, governing agreement, customer, group cover, and amendment details for that group.\n\n"
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:benefitsFrom"
+   },
+   "output": "## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: account/AC-1019 mp:benefitsFrom subscription/700026\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\n## mp:includes: includes\nEvery feature in the product, including those from the products it builds on.\nPolicy: CP-11\nLinks: mp:Product -> mp:Feature\nExample: product/MP-350 mp:includes feature/email-alerts\nWorked out from: mp:adds, mp:buildsOn\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:SandboxCase: Sandbox case\nRaised from a sandbox workspace, so it has no response target and can't miss one.\nPolicy: CP-25\nProperties from it: none declared\nWorked out from: mp:SandboxWorkspace, mp:SupportCase, mp:raisedIn\nUsed by procedures: mp:CheckResponseTarget\n\n## mp:OpenEndedAgreement: Open-ended agreement\nA master agreement with no end date, either on itself or from an amendment.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03)\nWorked out from: mp:MasterAgreement (CP-03), mp:amends, mp:endsOn, mp:newEndsOn\n\n## mp:Amendment: Amendment\nChanges only the terms it states on the master agreement it amends, from its startsOn date. If two started amendments change the same term, the one signed later wins. It may replace the end date (newEndsOn).\nPolicy: CP-07\nIs a kind of: mp:Agreement\nProperties from it: mp:amends, mp:newEndsOn\nLeads to: mp:Agreement\n\nOther matches: mp:CheckRetirementNotice, mp:CalculateCredit, mp:FindGoverningAgreement",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "entitled to feature"
+   },
+   "output": "## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: account/AC-1019 mp:benefitsFrom subscription/700026\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\n## mp:CheckRetirementNotice: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: mp:NoticeRule, mp:benefitsFrom, mp:replacedBy\n\n## mp:impairs: impairs\nEvery feature that lost a service it requires. Filter to CommittedFeature for impact and uptime.\nPolicy: CP-15\nLinks: mp:Incident -> mp:Feature\nExample: incident/INC-1122-60 mp:impairs feature/overtime-rules\nWorked out from: mp:requiredFor, mp:takesDown (CP-14)\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:Feature: Feature\nKinds of it: mp:BetaFeature, mp:CommittedFeature, mp:RetiringFeature\nProperties from it: mp:enhancedBy, mp:requires\nProperties pointing to it: mp:aboutFeature, mp:adds, mp:impairs (CP-15), mp:includes (CP-11), mp:replacedBy\nWorked out from: mp:BetaFeature (CP-17), mp:CommittedFeature (CP-17), mp:RetiringFeature\n\nOther matches: mp:RetiringFeature, mp:aboutFeature, mp:enhancedBy, mp:CommittedFeature, mp:BetaFeature, mp:partyTo, mp:shortfallUpTo, mp:FindNoticeDeadline, mp:adds",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "governing agreement"
+   },
+   "output": "## mp:coverCandidate: cover candidate\nAlso called: governing agreement\nEvery master agreement that could govern the account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See procedure FindGoverningAgreement.\nPolicy: CP-04\nLinks: mp:Account -> mp:MasterAgreement\nExample: account/AC-1083 mp:coverCandidate agreement/AGR-3038\nWorked out from: mp:GroupCoverAgreement, mp:MasterAgreement (CP-03), mp:partyTo, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:FindGoverningAgreement\n\n## mp:FindGoverningAgreement: Find the governing agreement\nAlso called: which contract applies\n1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: mp:amendedBy, mp:coverCandidate, mp:ownedBy, mp:serviceClass\n\n## mp:ServiceClass: Service class\nThe level of promise in the governing agreement. A customer with no governing agreement has no uptime commitment and no response targets.\nPolicy: CP-08\nProperties from it: mp:classUptimePct\nProperties pointing to it: mp:forClass, mp:serviceClass\n  mp:Basic\n  mp:Standard: mp:classUptimePct 99.5\n  mp:Assured: mp:classUptimePct 99.9\n\n## mp:NoticeRule: Notice rule\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nProperties from it: none declared\n  mp:NoticeBasic: mp:minimumDays 30; mp:forClass mp:Basic\n  mp:NoticeStandard: mp:minimumDays 90; mp:forClass mp:Standard\n  mp:NoticeAssured: mp:minimumDays 180; mp:forClass mp:Assured\nUsed by procedures: mp:CheckRetirementNotice\n\n## mp:Agreement: Agreement\nAlso called: contract\nKinds of it: mp:Amendment, mp:MasterAgreement, mp:OrderForm, mp:PilotAgreement\nProperties from it: none declared\nProperties pointing to it: mp:partyTo\nWorked out from: mp:Amendment (CP-07), mp:MasterAgreement (CP-03), mp:OrderForm (CP-06), mp:PilotAgreement (CP-05)\n\nOther matches: mp:PilotAgreement, mp:GroupCoverAgreement, mp:OpenEndedAgreement, mp:MasterAgreement, mp:ResponseTarget, mp:amends, mp:partyTo, mp:Amendment, mp:FindNoticeDeadline",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "service class"
+   },
+   "output": "## mp:serviceClass: service class\nLinks: any -> mp:ServiceClass\nExample: agreement/AGR-3181 mp:serviceClass mp:Assured\nUsed by procedures: mp:FindGoverningAgreement\n\n## mp:ServiceClass: Service class\nThe level of promise in the governing agreement. A customer with no governing agreement has no uptime commitment and no response targets.\nPolicy: CP-08\nProperties from it: mp:classUptimePct\nProperties pointing to it: mp:forClass, mp:serviceClass\n  mp:Basic\n  mp:Standard: mp:classUptimePct 99.5\n  mp:Assured: mp:classUptimePct 99.9\n\n## mp:forClass: for class\nLinks: any -> mp:ServiceClass\n\n## mp:classUptimePct: class uptime commitment\nLinks: mp:ServiceClass -> value\n\n## mp:PilotAgreement: Pilot agreement\nNever carries commitments. Ignore any service class on it.\nPolicy: CP-05\nIs a kind of: mp:Agreement\nProperties from it: none declared\nLeads to: mp:Agreement\n\nOther matches: mp:OrderForm, mp:uptimePct, mp:Service, mp:NoticeRule, mp:CriticalService, mp:ResponseTarget, mp:FindGoverningAgreement, mp:CheckResponseTarget, mp:failed",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:Customer"
+   },
+   "output": "## mp:Customer: Customer\nAlso called: client\nAn account marked as a customer that is live or winding down. Prospects, closed accounts, partners and internal test accounts are not customers.\nPolicy: CP-01\nIs a kind of: mp:Account\nProperties from it: none declared\nLeads to: mp:Account\nWorked out from: mp:LiveCustomer, mp:WindingDownCustomer\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:BillingRecord: Billing record\nAlso called: billing customer\nLinks an account to what it pays. If a customer has no linked billing record, its fees and entitlements cannot be determined.\nPolicy: CP-30\nKinds of it: mp:UnlinkedBillingRecord\nProperties from it: mp:hasSubscription\nProperties pointing to it: mp:billedAs, mp:usesBillingRecord\nLeads to: mp:UnlinkedBillingRecord\nWorked out from: mp:UnlinkedBillingRecord\n\n## https://marlpit.example/ontology: Marlpit customer promises\nWhat Marlpit has promised each customer, and what follows when something happens. Records are a snapshot taken at the end of 30 November 2026.\n\nOther matches: mp:FindAffectedCustomers, mp:Service, mp:Account, mp:reportedSeverity, mp:GraceSubscription, mp:CheckRetirementNotice, mp:causeCode, mp:ServiceClass, mp:UnclosedIncident",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "group cover"
+   },
+   "output": "## mp:groupCover: group cover\nY or N.\nLinks: any -> value\nExample: agreement/AGR-3180 mp:groupCover N\nLeads to: mp:GroupCoverAgreement\n\n## mp:GroupCoverAgreement: Group cover agreement\nA master agreement that also covers accounts owned by its holder.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03), mp:coverCandidate (CP-04)\nWorked out from: mp:groupCover\n\n## mp:coverCandidate: cover candidate\nAlso called: governing agreement\nEvery master agreement that could govern the account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See procedure FindGoverningAgreement.\nPolicy: CP-04\nLinks: mp:Account -> mp:MasterAgreement\nExample: account/AC-1083 mp:coverCandidate agreement/AGR-3038\nWorked out from: mp:GroupCoverAgreement, mp:MasterAgreement (CP-03), mp:partyTo, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:FindGoverningAgreement\n\n## mp:GroupWideProduct: Group-wide product\nServes the paying account and every account beneath it, at any depth. Other products serve only the account that pays.\nPolicy: CP-12\nIs a kind of: mp:Product\nProperties from it: none declared\nLeads to: mp:Product, mp:benefitsFrom (CP-12)\nWorked out from: mp:scopeCode\n\n## mp:ultimatelyOwnedBy: ultimately owned by\nAlso called: parent company and its subsidiaries, family, group\nAny account above, at any number of levels. A group is the top account together with everything ultimately owned by it.\nPolicy: CP-02\nLinks: any -> value\nAlready followed to any depth, so don't chain it yourself.\nExample: account/AC-1097 mp:ultimatelyOwnedBy account/AC-1094\nLeads to: mp:benefitsFrom (CP-12), mp:coverCandidate (CP-04)\nWorked out from: mp:ownedBy\n\nOther matches: mp:scopeCode, mp:FindGoverningAgreement",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "amendment"
+   },
+   "output": "## mp:Amendment: Amendment\nChanges only the terms it states on the master agreement it amends, from its startsOn date. If two started amendments change the same term, the one signed later wins. It may replace the end date (newEndsOn).\nPolicy: CP-07\nIs a kind of: mp:Agreement\nProperties from it: mp:amends, mp:newEndsOn\nLeads to: mp:Agreement\n\n## mp:OpenEndedAgreement: Open-ended agreement\nA master agreement with no end date, either on itself or from an amendment.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03)\nWorked out from: mp:MasterAgreement (CP-03), mp:amends, mp:endsOn, mp:newEndsOn\n\n## mp:FindGoverningAgreement: Find the governing agreement\nAlso called: which contract applies\n1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: mp:amendedBy, mp:coverCandidate, mp:ownedBy, mp:serviceClass\n\n## mp:FindNoticeDeadline: Find the last day to give notice\nAlso called: renewal\nEnd date minus noticeDays, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: mp:endsOn, mp:newEndsOn, mp:noticeDays\n\n## mp:CalculateCredit: Calculate a service credit\nAlso called: refund, compensation\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take creditPct from the matching CreditBand, limited to the creditCapPct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthlyFee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: mp:CreditBand, mp:creditCapPct, mp:holds, mp:monthlyFee",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "subscription state"
+   },
+   "output": "## mp:UsableSubscription: Usable subscription\nAlso called: active subscription\nActive (A), in grace (G) or cancelled (C), so not suspended (S). It is active on a day when it is usable, startedOn <= day, and day <= endedOn if there is one. Only the latest state is kept, so apply it to any date.\nPolicy: CP-13\nIs a kind of: mp:Subscription\nProperties from it: none declared\nLeads to: mp:Subscription\nWorked out from: mp:CancelledSubscription, mp:CurrentSubscription, mp:GraceSubscription\n\n## mp:billingState: billing state\nA active, G grace, C cancelled, S suspended.\nLinks: any -> value\nExample: subscription/700265 mp:billingState A\nLeads to: mp:CancelledSubscription, mp:CurrentSubscription, mp:GraceSubscription, mp:SuspendedSubscription\n\n## mp:Subscription: Subscription\nKinds of it: mp:SuspendedSubscription, mp:UsableSubscription\nProperties from it: mp:forProduct\nProperties pointing to it: mp:benefitsFrom (CP-12), mp:hasSubscription\nWorked out from: mp:SuspendedSubscription, mp:UsableSubscription (CP-13)\n\n## mp:CurrentSubscription: Current subscription\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:hasSubscription: has subscription\nLinks: mp:BillingRecord -> mp:Subscription\nExample: billing/51211 mp:hasSubscription subscription/700265\nLeads to: mp:holds\n\nOther matches: mp:SuspendedSubscription, mp:CancelledSubscription, mp:GraceSubscription, mp:Amendment, mp:benefitsFrom, mp:holds, mp:CalculateCredit",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "builds on plan includes"
+   },
+   "output": "## mp:includes: includes\nEvery feature in the product, including those from the products it builds on.\nPolicy: CP-11\nLinks: mp:Product -> mp:Feature\nExample: product/MP-350 mp:includes feature/email-alerts\nWorked out from: mp:adds, mp:buildsOn\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:buildsOn: builds on\nLinks: mp:Product -> mp:Product\nExample: product/MX-55 mp:buildsOn product/MX-50\nLeads to: mp:includes (CP-11)\n\n## mp:Plan: Plan\nIs a kind of: mp:Product\nProperties from it: none declared\nLeads to: mp:Product\nWorked out from: mp:productKind\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: account/AC-1019 mp:benefitsFrom subscription/700026\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\nOther matches: mp:announcedOn, mp:notifiedOn, mp:retiresOn, mp:signedOn, mp:startedOn, mp:startsOn, mp:endedOn, mp:terminatedOn, mp:endsOn",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select s.*, c.legal_name,c.crm_ref,a.name,a.kind,a.parent_acct_id,a.lifecycle_cd from bill_subscriptions s left join bill_customers c using(cust_no) left join crm_accounts a on a.acct_id=c.crm_ref where sku in ('MX-50','MX-55') order by s.cust_no"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | legal_name | crm_ref | name | kind | parent_acct_id | lifecycle_cd\n700021 | 50301 | MX-50 | 1060.0 | 2025-01-01 |  | S | BARROW SADDLER CARE HOMES | AC-1014 | Barrow Saddler Care Homes | customer | AC-1011 | L\n700026 | 50315 | MX-55 | 3780.0 | 2024-08-01 |  | A | BRAMBLE GROUP | AC-1016 | Bramble Group | customer |  | L\n700032 | 50357 | MX-50 | 530.0 | 2024-11-01 |  | A | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | Cedar Ember Warehousing | customer | AC-1021 | L\n700051 | 50427 | MX-50 | 940.0 | 2024-09-01 |  | A | DUNMORE GROUP | AC-1032 | Dunmore Group | customer |  | L\n700052 | 50427 | MX-55 | 3870.0 | 2024-06-01 |  | A | DUNMORE GROUP | AC-1032 | Dunmore Group | customer |  | L\n700056 | 50455 | MX-50 | 520.0 | 2025-03-01 |  | A | EMBER GROUP BV | AC-1036 | Ember Group | customer |  | L\n700058 | 50455 | MX-55 | 1660.0 | 2025-05-01 |  | A | EMBER GROUP BV | AC-1036 | Ember Group | customer |  | L\n700062 | 50476 | MX-55 | 3540.0 | 2024-11-01 |  | A | FENWICK GROUP INC | AC-1039 | Fenwick Group | customer |  | L\n700063 | 50497 | MX-50 | 840.0 | 2024-08-01 | 2026-09-28 | C | FENWICK SADDLER HAULAGE BV | AC-1042 | Fenwick Saddler Haulage | customer | AC-1039 | L\n700067 | 50518 | MX-55 | 3070.0 | 2023-11-01 |  | A | GARNET GROUP | AC-1045 | Garnet Group | customer |  | L\n700068 | 50539 | MX-50 | 1140.0 | 2024-01-01 | 2026-10-28 | C | GARNET YARROW GROCERS INC | AC-1048 | Garnet Yarrow Grocers | customer | AC-1045 | L\n700077 | 50588 | MX-50 | 990.0 | 2023-03-01 | 2026-03-28 | C | HALLAM FENWICK OUTFITTERS BV | AC-1055 | Hallam Fenwick Outfitters | customer | AC-1054 | L\n700085 | 50609 | MX-50 | 870.0 | 2023-06-01 |  | A | HALLAM OTTER OUTFITTERS BV | AC-1058 | Hallam Otter Outfitters | customer | AC-1053 | W\n700098 | 50644 | MX-50 | 390.0 | 2025-09-01 |  | A | IVYBRIDGE GROUP LIMITED | AC-1063 | Ivybridge Group | customer |  | L\n700099 | 50644 | MX-55 | 3850.0 | 2023-03-01 |  | A | IVYBRIDGE GROUP LIMITED | AC-1063 | Ivybridge Group | customer |  | L\n700102 | 50658 | MX-50 | 1170.0 | 2024-07-01 |  | A | IVYBRIDGE HARBOUR GROCERS | AC-1065 | Ivybridge Harbour Grocers | customer | AC-1064 | L\n700112 | 50700 | MX-50 | 710.0 | 2024-09-01 |  | A | LARCH GROUP LTD | AC-1071 | Larch Group | customer |  | L\n700114 | 50707 | MX-50 | 930.0 | 2024-11-01 |  | A | LARCH SADDLER TAVERNS INC | AC-1072 | Larch Saddler Taverns | customer | AC-1071 | L\n700122 | 50728 | MX-55 | 2960.0 | 2024-12-01 |  | A | LOMOND GROUP LTD | AC-1075 | Lomond Group | customer |  | L\n700141 | 50819 | MX-55 | 3470.0 | 2024-12-01 |  | A | ORCHARD GROUP LTD | AC-1088 | Orchard Group | customer |  | L\n700143 | 50854 | MX-50 | 780.0 | 2024-04-01 |  | A | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | Orchard Upton Kitchens | customer | AC-1092 | L\n700161 | 50917 | MX-50 | 300.0 | 2023-08-01 |  | A | WAINWRIGHT HOTELS LTD | AC-1102 | Wainwright Hotels | customer |  | L\n700165 | 50924 | MX-50 | 360.0 | 2023-01-01 |  | A | MAPLE TAVERNS LTD | AC-1103 | Maple Taverns | customer |  | L\n700169 | 50931 | MX-50 | 1160.0 | 2025-08-01 |  | A | SADDLER TAVERNS LIMITED | AC-1104 | Saddler Taverns | customer |  | W\n700175 | 50945 | MX-50 | 940.0 | 2023-11-01 | 2026-05-28 | C | HAZEL CARE HOMES LTD | AC-1106 | Hazel Care Homes | customer |  | X\n700185 | 50980 | MX-50 | 520.0 | 2025-04-01 | 2026-08-28 | C | JUNIPER WAREHOUSING LIMITED | AC-1111 | Juniper Warehousing | customer |  | L\n700196 | 51008 | MX-50 | 950.0 | 2025-01-01 | 2026-04-28 | C | ALDER HAULAGE LIMITED | AC-1115 | Alder Haulage | customer |  | L\n700209 | 51036 | MX-50 | 800.0 | 2023-03-01 | 2026-05-28 | C | CALDER HOMECARE LTD | AC-1119 | Calder Homecare | customer |  | L\n700212 | 51050 | MX-50 | 1080.0 | 2024-11-01 |  | A | CORBEL LEISURE INC | AC-1121 | Corbel Leisure | customer |  | L\n700224 | 51085 | MX-50 | 460.0 | 2025-10-01 |  | A | KESTREL NURSING LIMITED | AC-1126 | Kestrel Nursing | customer |  | L\n700244 | 51155 | MX-50 | 470.0 | 2025-12-01 | 2026-04-28 | C | ALDER NURSING BV | AC-1136 | Alder Nursing | customer |  | L\n700263 | 51204 | MX-50 | 1030.0 | 2024-11-01 | 2026-04-28 | C | MARLPIT TEST 5 | AC-1149 | Marlpit Test 5 | internal |  | L\n(32 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select * from prod_sku_features where feature_key in ('group-insights','absence-trends') or sku like 'MX-5%'"
+   },
+   "output": "sku | feature_key\nMX-50 | labour-dash\nMX-50 | absence-trends\nMX-50 | custom-reports\nMX-55 | group-insights\n(4 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select a.*, p.name pname from crm_accounts a join crm_accounts p on p.acct_id=a.parent_acct_id"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | pname\nAC-1002 | Alder Ashby Markets | customer | Retail | DE | AC-1001 | W | Alder Group\nAC-1003 | Alder Fairlea Markets | customer | Retail | DE | AC-1002 | L | Alder Ashby Markets\nAC-1004 | Alder Sorrel Outfitters | customer | Retail | DE | AC-1001 | L | Alder Group\nAC-1005 | Alder Silver Markets | customer | Retail | GB | AC-1001 | L | Alder Group\nAC-1007 | Ashby Silver Stores | customer | Retail | IE | AC-1006 | L | Ashby Group\nAC-1008 | Ashby Thistle Outfitters | customer | Retail | US | AC-1007 | L | Ashby Silver Stores\nAC-1009 | Ashby Willow Markets | customer | Retail | US | AC-1006 | L | Ashby Group\nAC-1010 | Ashby Wainwright Stores | customer | Retail | SG | AC-1009 | L | Ashby Willow Markets\nAC-1012 | Barrow Eastgate Clinics | customer | Care | US | AC-1011 | L | Barrow Group\nAC-1013 | Barrow Willow Homecare | customer | Care | GB | AC-1012 | L | Barrow Eastgate Clinics\nAC-1014 | Barrow Saddler Care Homes | customer | Care | NL | AC-1011 | L | Barrow Group\nAC-1015 | Barrow Heron Care Homes | customer | Care | DE | AC-1011 | L | Barrow Group\nAC-1017 | Bramble Eastgate Markets | customer | Retail | GB | AC-1016 | L | Bramble Group\nAC-1018 | Bramble Foxley Stores | customer | Retail | US | AC-1016 | L | Bramble Group\nAC-1019 | Bramble Silver Stores | customer | Retail | GB | AC-1018 | L | Bramble Foxley Stores\nAC-1021 | Cedar Ashby Freight | customer | Logistics | IE | AC-1020 | L | Cedar Group\nAC-1022 | Cedar Ember Warehousing | customer | Logistics | GB | AC-1021 | L | Cedar Ashby Freight\nAC-1023 | Cedar Lomond Warehousing | customer | Logistics | US | AC-1020 | L | Cedar Group\nAC-1024 | Cedar Corbel Couriers | customer | Logistics | GB | AC-1023 | L | Cedar Lomond Warehousing\nAC-1025 | Cedar Barrow Couriers | customer | Logistics | DE | AC-1020 | L | Cedar Group\nAC-1026 | Cedar Quarry Warehousing | customer | Logistics | DE | AC-1020 | L | Cedar Group\nAC-1028 | Corbel Ashby Stores | customer | Retail | AU | AC-1027 | L | Corbel Group\nAC-1029 | Corbel Stanton Stores | customer | Retail | GB | AC-1027 | L | Corbel Group\nAC-1030 | Corbel Silver Markets | customer | Retail | GB | AC-1027 | L | Corbel Group\nAC-1031 | Corbel Pemberton Grocers | customer | Retail | SG | AC-1030 | L | Corbel Silver Markets\nAC-1033 | Dunmore Sorrel Taverns | customer | Hospitality | AU | AC-1032 | L | Dunmore Group\nAC-1034 | Dunmore Ashby Leisure | customer | Hospitality | IE | AC-1032 | L | Dunmore Group\nAC-1035 | Dunmore Hallam Taverns | customer | Hospitality | DE | AC-1034 | L | Dunmore Ashby Leisure\nAC-1037 | Ember Calder Care Homes | customer | Care | CA | AC-1036 | W | Ember Group\nAC-1038 | Ember Thistle Care Homes | customer | Care | GB | AC-1036 | L | Ember Group\nAC-1040 | Fenwick Larch Haulage | customer | Logistics | US | AC-1039 | L | Fenwick Group\nAC-1041 | Fenwick Ember Freight | customer | Logistics | DE | AC-1040 | L | Fenwick Larch Haulage\nAC-1042 | Fenwick Saddler Haulage | customer | Logistics | GB | AC-1039 | L | Fenwick Group\nAC-1043 | Fenwick Silver Warehousing | customer | Logistics | US | AC-1042 | L | Fenwick Saddler Haulage\nAC-1044 | Fenwick Linden Freight | customer | Logistics | US | AC-1039 | L | Fenwick Group\nAC-1046 | Garnet Yarrow Stores | customer | Retail | SG | AC-1045 | L | Garnet Group\nAC-1047 | Garnet Thistle Outfitters | customer | Retail | US | AC-1046 | L | Garnet Yarrow Stores\nAC-1048 | Garnet Yarrow Grocers | customer | Retail | GB | AC-1045 | L | Garnet Group\nAC-1049 | Garnet Linden Markets | customer | Retail | US | AC-1048 | L | Garnet Yarrow Grocers\nAC-1050 | Garnet Glenmoor Grocers | customer | Retail | GB | AC-1045 | W | Garnet Group\nAC-1051 | Garnet Hallam Grocers | customer | Retail | IE | AC-1050 | L | Garnet Glenmoor Grocers\nAC-1052 | Garnet Kingsmead Outfitters | customer | Retail | US | AC-1045 | L | Garnet Group\nAC-1054 | Hallam Upton Outfitters | customer | Retail | US | AC-1053 | L | Hallam Group\nAC-1055 | Hallam Fenwick Outfitters | customer | Retail | GB | AC-1054 | L | Hallam Upton Outfitters\nAC-1056 | Hallam Hallam Outfitters | customer | Retail | DE | AC-1053 | L | Hallam Group\nAC-1057 | Hallam Wainwright Outfitters | customer | Retail | SG | AC-1056 | L | Hallam Hallam Outfitters\nAC-1058 | Hallam Otter Outfitters | customer | Retail | DE | AC-1053 | W | Hallam Group\nAC-1059 | Hallam Tarn Outfitters | customer | Retail | US | AC-1058 | L | Hallam Otter Outfitters\nAC-1061 | Hazel Alder Kitchens | customer | Hospitality | US | AC-1060 | L | Hazel Group\nAC-1062 | Hazel Alder Hotels | customer | Hospitality | AU | AC-1060 | L | Hazel Group\nAC-1064 | Ivybridge Ivybridge Markets | customer | Retail | DE | AC-1063 | L | Ivybridge Group\nAC-1065 | Ivybridge Harbour Grocers | customer | Retail | GB | AC-1064 | L | Ivybridge Ivybridge Markets\nAC-1066 | Ivybridge Larch Stores | customer | Retail | US | AC-1063 | W | Ivybridge Group\nAC-1067 | Ivybridge Linden Markets | customer | Retail | CA | AC-1063 | L | Ivybridge Group\nAC-1069 | Kestrel Selby Leisure | customer | Hospitality | DE | AC-1068 | L | Kestrel Group\nAC-1070 | Kestrel Lomond Taverns | customer | Hospitality | GB | AC-1068 | L | Kestrel Group\nAC-1072 | Larch Saddler Taverns | customer | Hospitality | AU | AC-1071 | L | Larch Group\nAC-1073 | Larch Rowan Kitchens | customer | Hospitality | AU | AC-1071 | W | Larch Group\nAC-1074 | Larch Redfern Kitchens | customer | Hospitality | US | AC-1073 | L | Larch Rowan Kitchens\nAC-1076 | Lomond Larch Hotels | customer | Hospitality | DE | AC-1075 | L | Lomond Group\nAC-1077 | Lomond Oakhurst Kitchens | customer | Hospitality | US | AC-1075 | W | Lomond Group\nAC-1078 | Lomond Stanton Leisure | customer | Hospitality | US | AC-1075 | L | Lomond Group\nAC-1080 | Merrow Orchard Warehousing | customer | Logistics | GB | AC-1079 | L | Merrow Group\nAC-1081 | Merrow Tarn Haulage | customer | Logistics | US | AC-1079 | L | Merrow Group\nAC-1082 | Merrow Kestrel Haulage | customer | Logistics | US | AC-1079 | L | Merrow Group\nAC-1083 | Merrow Eastgate Couriers | customer | Logistics | US | AC-1082 | L | Merrow Kestrel Haulage\nAC-1085 | Norbury Sorrel Outfitters | customer | Retail | GB | AC-1084 | L | Norbury Group\nAC-1086 | Norbury Norbury Markets | customer | Retail | IE | AC-1084 | L | Norbury Group\nAC-1087 | Norbury Barrow Outfitters | customer | Retail | GB | AC-1084 | L | Norbury Group\nAC-1089 | Orchard Sorrel Kitchens | customer | Hospitality | GB | AC-1088 | L | Orchard Group\nAC-1090 | Orchard Quarry Leisure | customer | Hospitality | DE | AC-1088 | L | Orchard Group\nAC-1091 | Orchard Corbel Leisure | customer | Hospitality | IE | AC-1088 | L | Orchard Group\nAC-1092 | Orchard Barrow Kitchens | customer | Hospitality | GB | AC-1088 | W | Orchard Group\nAC-1093 | Orchard Upton Kitchens | customer | Hospitality | AU | AC-1092 | L | Orchard Barrow Kitchens\nAC-1095 | Pemberton Dovetail Warehousing | customer | Logistics | NL | AC-1094 | L | Pemberton Group\nAC-1096 | Pemberton Willow Freight | customer | Logistics | DE | AC-1094 | L | Pemberton Group\nAC-1097 | Pemberton Copper Couriers | customer | Logistics | GB | AC-1096 | L | Pemberton Willow Freight\n(77 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 23.2,
+   "kind": "thinking",
+   "text": "I'm checking who is owed a replacement: anyone holding MX-50 and active on 2026-07-20 who doesn't also have MX-55. Policy 1014 is excluded, and since 1011 has no MX-55, it isn't entitled. That leaves 1022, a Cedar policy with no MX-55, which qualifies.\n\nI'm going through the remaining MX-50 candidates, marking which ones are exempt because they already carry MX-55 and which are still owed a replacement. I'm also checking whether any customers lack linked billing records, and whether the prod_tenants table can resolve them.\n\n"
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select g.*, (select group_concat(term_key||'='||term_value,'; ') from crm_agreement_terms t where t.agr_id=g.agr_id) terms from crm_agreements g where acct_id in ('AC-1020','AC-1021','AC-1022','AC-1053','AC-1058','AC-1071','AC-1072','AC-1102','AC-1103','AC-1104','AC-1111','AC-1121','AC-1126') order by acct_id,starts_on"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | terms\nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | service_class=S1; group_cover=Y; notice_days=90\nAGR-3099 | AC-1020 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  | credit_cap_pct=30\nAGR-3100 | AC-1020 | amendment | AGR-3011 | 2026-02-14 | 2026-02-14 |  |  | service_class=S2\nAGR-3026 | AC-1053 | master |  | 2023-11-26 | 2023-12-01 | 2026-11-30 |  | service_class=S2; group_cover=Y; notice_days=90\nAGR-3117 | AC-1053 | amendment | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  | notice_days=45\nAGR-3035 | AC-1071 | master |  | 2025-11-06 | 2025-12-01 |  |  | service_class=S1; group_cover=Y; notice_days=30\nAGR-3126 | AC-1072 | order | AGR-3036 | 2025-01-01 | 2025-01-01 |  |  | service_class=S1\nAGR-3036 | AC-1072 | master |  | 2025-01-26 | 2025-02-01 | 2028-01-31 |  | service_class=S3; group_cover=N; notice_days=60\nAGR-3125 | AC-1072 | amendment | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  | notice_days=120\nAGR-3049 | AC-1102 | master |  | 2023-01-28 | 2023-02-01 | 2026-01-31 |  | service_class=S3; group_cover=N; notice_days=60\nAGR-3143 | AC-1102 | order | AGR-3049 | 2025-05-01 | 2025-05-01 |  |  | service_class=S2\nAGR-3050 | AC-1103 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | service_class=S1; notice_days=14\nAGR-3051 | AC-1104 | master |  | 2024-02-20 | 2024-03-01 | 2026-06-30 |  | service_class=S1; group_cover=N; notice_days=60\nAGR-3146 | AC-1104 | order | AGR-3052 | 2026-04-01 | 2026-04-01 |  |  | service_class=S1\nAGR-3144 | AC-1104 | amendment | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | uptime_pct=99.95\nAGR-3145 | AC-1104 | amendment | AGR-3052 | 2026-06-04 | 2026-06-04 |  |  | service_class=S2\nAGR-3052 | AC-1104 | master |  | 2026-06-06 | 2026-07-01 | 2028-06-30 |  | service_class=S3; group_cover=N; notice_days=30\nAGR-3058 | AC-1111 | master |  | 2023-03-23 | 2023-04-01 |  |  | service_class=S1; group_cover=N; notice_days=90\nAGR-3155 | AC-1111 | order | AGR-3058 | 2026-01-01 | 2026-01-01 |  |  | service_class=S2\nAGR-3153 | AC-1111 | amendment | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | uptime_pct=99.7\nAGR-3154 | AC-1111 | amendment | AGR-3058 | 2026-04-14 | 2026-04-14 |  |  | service_class=S2\nAGR-3069 | AC-1121 | master |  | 2023-01-27 | 2023-02-01 |  |  | service_class=S3; group_cover=N; notice_days=30\nAGR-3165 | AC-1121 | order | AGR-3069 | 2026-02-01 | 2026-02-01 |  |  | service_class=S2\nAGR-3075 | AC-1126 | master |  | 2023-09-28 | 2023-10-01 | 2026-09-30 |  | service_class=S3; group_cover=N; notice_days=60\nAGR-3167 | AC-1126 | amendment | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  | credit_cap_pct=30\n(25 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select a.*, g.*, (select group_concat(term_key||'='||term_value,'; ') from crm_agreement_terms t where t.agr_id=g.agr_id) terms from crm_accounts a left join crm_agreements g on g.acct_id=a.acct_id where a.kind='customer' and a.lifecycle_cd in ('L','W') and not exists (select 1 from bill_customers c where c.crm_ref=a.acct_id)"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | terms\nAC-1105 | Cedar Taverns | customer | Hospitality | SG |  | L | AGR-3053 | AC-1105 | master |  | 2023-10-23 | 2023-11-01 | 2026-10-31 |  | service_class=S1; group_cover=N; notice_days=30\nAC-1105 | Cedar Taverns | customer | Hospitality | SG |  | L | AGR-3147 | AC-1105 | amendment | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  | notice_days=120\nAC-1105 | Cedar Taverns | customer | Hospitality | SG |  | L | AGR-3148 | AC-1105 | order | AGR-3053 | 2026-02-01 | 2026-02-01 |  |  | service_class=S1\nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L | AGR-3079 | AC-1131 | master |  | 2022-12-25 | 2023-01-01 | 2026-03-31 |  | service_class=S2; group_cover=N; notice_days=60\nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L | AGR-3080 | AC-1131 | master |  | 2026-03-14 | 2026-04-01 | 2028-03-31 |  | service_class=S1; group_cover=N; notice_days=90\nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L | AGR-3169 | AC-1131 | amendment | AGR-3080 | 2026-04-21 | 2026-05-05 |  |  | service_class=S2\nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L | AGR-3170 | AC-1131 | order | AGR-3080 | 2026-03-01 | 2026-03-01 |  |  | service_class=S2\n(7 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select c.*, s.*, t.* from bill_customers c left join bill_subscriptions s using(cust_no) left join prod_tenants t on t.bill_cust_no=c.cust_no where c.crm_ref is null or c.crm_ref not in (select acct_id from crm_accounts)"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | tenant_key | label | bill_cust_no | home_region | env\n50938 | CEDAR TAVERNS LTD |  | AUD | 700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | t-cedartave-938 | Cedar Taverns | 50938 | ap | live\n50938 | CEDAR TAVERNS LTD |  | AUD | 700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | t-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox\n50938 | CEDAR TAVERNS LTD |  | AUD | 700171 | 50938 | MX-40 | 470.0 | 2023-10-01 |  | A | t-cedartave-938 | Cedar Taverns | 50938 | ap | live\n50938 | CEDAR TAVERNS LTD |  | AUD | 700171 | 50938 | MX-40 | 470.0 | 2023-10-01 |  | A | t-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox\n51120 | OTTER COURIERS INC |  | USD | 700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | t-ottercour-120 | Otter Couriers | 51120 | us | live\n51120 | OTTER COURIERS INC |  | USD | 700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | t-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:UnlinkedBillingRecord"
+   },
+   "output": "## mp:UnlinkedBillingRecord: Unlinked billing record\nA billing record that has lost its CRM reference.\nIs a kind of: mp:BillingRecord\nProperties from it: none declared\nLeads to: mp:BillingRecord (CP-30)\nWorked out from: mp:BillingRecord (CP-30), mp:billedAs\n\n## mp:usesBillingRecord: uses billing record\nLinks: mp:Workspace -> mp:BillingRecord\nReverse: mp:workspaceOn\nExample: workspace/t-marlpitte-211 mp:usesBillingRecord billing/51211\nLeads to: mp:workspaceOn\nWorked out from: mp:workspaceOn\n\n## mp:BillingRecord: Billing record\nAlso called: billing customer\nLinks an account to what it pays. If a customer has no linked billing record, its fees and entitlements cannot be determined.\nPolicy: CP-30\nKinds of it: mp:UnlinkedBillingRecord\nProperties from it: mp:hasSubscription\nProperties pointing to it: mp:billedAs, mp:usesBillingRecord\nLeads to: mp:UnlinkedBillingRecord\nWorked out from: mp:UnlinkedBillingRecord\n\n## mp:billingState: billing state\nA active, G grace, C cancelled, S suspended.\nLinks: any -> value\nExample: subscription/700265 mp:billingState A\nLeads to: mp:CancelledSubscription, mp:CurrentSubscription, mp:GraceSubscription, mp:SuspendedSubscription\n\n## mp:recordId: record ID\nThe ID used in the source system. Give this in answers.\nLinks: any -> value\nExample: region/ap mp:recordId ap\n\nOther matches: mp:OrderForm, https://marlpit.example/ontology",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:MasterAgreement"
+   },
+   "output": "## mp:MasterAgreement: Master agreement\nAlso called: main contract, MSA\nThe agreement that carries our promises. In force on a day when startsOn <= day, day <= the end date (no end date means open-ended), and any terminatedOn is after the day.\nPolicy: CP-03\nIs a kind of: mp:Agreement\nKinds of it: mp:GroupCoverAgreement, mp:OpenEndedAgreement\nProperties from it: none declared\nProperties pointing to it: mp:coverCandidate (CP-04), mp:orderedUnder\nLeads to: mp:Agreement, mp:OpenEndedAgreement, mp:coverCandidate (CP-04)\nWorked out from: mp:GroupCoverAgreement, mp:OpenEndedAgreement\n\n## mp:GroupCoverAgreement: Group cover agreement\nA master agreement that also covers accounts owned by its holder.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03), mp:coverCandidate (CP-04)\nWorked out from: mp:groupCover\n\n## mp:OpenEndedAgreement: Open-ended agreement\nA master agreement with no end date, either on itself or from an amendment.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03)\nWorked out from: mp:MasterAgreement (CP-03), mp:amends, mp:endsOn, mp:newEndsOn\n\n## mp:coverCandidate: cover candidate\nAlso called: governing agreement\nEvery master agreement that could govern the account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See procedure FindGoverningAgreement.\nPolicy: CP-04\nLinks: mp:Account -> mp:MasterAgreement\nExample: account/AC-1083 mp:coverCandidate agreement/AGR-3038\nWorked out from: mp:GroupCoverAgreement, mp:MasterAgreement (CP-03), mp:partyTo, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:FindGoverningAgreement\n\n## mp:amends: amends\nNormally a MasterAgreement. Not declared as a range, so that a reference to a missing agreement stays visible as an error.\nLinks: mp:Amendment -> value\nReverse: mp:amendedBy\nExample: agreement/AGR-3181 mp:amends agreement/AGR-9999\nLeads to: mp:OpenEndedAgreement, mp:amendedBy\nWorked out from: mp:amendedBy\n\nOther matches: mp:Agreement, mp:PilotAgreement, mp:Amendment, mp:FindGoverningAgreement, mp:ServiceClass, mp:partyTo, mp:NoticeRule, mp:FindNoticeDeadline, mp:ResponseTarget",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "in force"
+   },
+   "output": "## mp:FindGoverningAgreement: Find the governing agreement\nAlso called: which contract applies\n1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: mp:amendedBy, mp:coverCandidate, mp:ownedBy, mp:serviceClass\n\n## mp:inRegion: in region\nLinks: any -> mp:Region\nExample: maintenance/MW-136 mp:inRegion region/eu\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:raisedIn: raised in\nLinks: mp:SupportCase -> mp:Workspace\nExample: case/88800 mp:raisedIn workspace/t-fenwickma-169x\nLeads to: mp:SandboxCase (CP-25), mp:raisedBy\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:MasterAgreement: Master agreement\nAlso called: main contract, MSA\nThe agreement that carries our promises. In force on a day when startsOn <= day, day <= the end date (no end date means open-ended), and any terminatedOn is after the day.\nPolicy: CP-03\nIs a kind of: mp:Agreement\nKinds of it: mp:GroupCoverAgreement, mp:OpenEndedAgreement\nProperties from it: none declared\nProperties pointing to it: mp:coverCandidate (CP-04), mp:orderedUnder\nLeads to: mp:Agreement, mp:OpenEndedAgreement, mp:coverCandidate (CP-04)\nWorked out from: mp:GroupCoverAgreement, mp:OpenEndedAgreement\n\nOther matches: mp:coverCandidate, mp:noticeDays, mp:GraceSubscription, mp:recordId, mp:Outage, mp:Account, mp:includes, mp:ServiceClass, mp:UsableSubscription",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:OrderForm"
+   },
+   "output": "## mp:OrderForm: Order form\nRecords a purchase. Never changes commitments, even if a service class is written on it.\nPolicy: CP-06\nIs a kind of: mp:Agreement\nProperties from it: mp:orderedUnder\nLeads to: mp:Agreement",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?id ?c ?m ?sc ?a ?asc ?as WHERE { ?x a mp:Customer; mp:recordId ?id; mp:coverCandidate ?c . ?c mp:recordId ?m . OPTIONAL{?c mp:serviceClass ?sc} OPTIONAL{?a mp:amends ?c . OPTIONAL{?a mp:serviceClass ?asc} OPTIONAL{?a mp:startsOn ?as}} FILTER(?id IN (\"AC-1022\",\"AC-1058\",\"AC-1071\",\"AC-1072\",\"AC-1102\",\"AC-1103\",\"AC-1104\",\"AC-1111\",\"AC-1121\",\"AC-1126\")) } ORDER BY ?id"
+   },
+   "output": "id | c | m | sc | a | asc | as\nAC-1022 | agreement/AGR-3011 | AGR-3011 | mp:Assured | agreement/AGR-3100 | mp:Standard | 2026-02-14\nAC-1022 | agreement/AGR-3011 | AGR-3011 | mp:Assured | agreement/AGR-3099 |  | 2026-01-11\nAC-1058 | agreement/AGR-3026 | AGR-3026 | mp:Standard | agreement/AGR-3117 |  | 2026-09-29\nAC-1071 | agreement/AGR-3035 | AGR-3035 | mp:Assured |  |  | \nAC-1072 | agreement/AGR-3035 | AGR-3035 | mp:Assured |  |  | \nAC-1072 | agreement/AGR-3036 | AGR-3036 | mp:Basic | agreement/AGR-3125 |  | 2026-04-06\nAC-1102 | agreement/AGR-3049 | AGR-3049 | mp:Basic |  |  | \nAC-1104 | agreement/AGR-3051 | AGR-3051 | mp:Assured |  |  | \nAC-1104 | agreement/AGR-3052 | AGR-3052 | mp:Basic | agreement/AGR-3145 | mp:Standard | 2026-06-04\nAC-1104 | agreement/AGR-3052 | AGR-3052 | mp:Basic | agreement/AGR-3144 |  | 2026-04-14\nAC-1111 | agreement/AGR-3058 | AGR-3058 | mp:Assured | agreement/AGR-3154 | mp:Standard | 2026-04-14\nAC-1111 | agreement/AGR-3058 | AGR-3058 | mp:Assured | agreement/AGR-3153 |  | 2026-03-06\nAC-1121 | agreement/AGR-3069 | AGR-3069 | mp:Basic |  |  | \nAC-1126 | agreement/AGR-3075 | AGR-3075 | mp:Basic | agreement/AGR-3167 |  | 2026-09-08\n(14 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 23.2,
+   "kind": "tool",
+   "tool": "check_records",
+   "input": {
+    "ids": [
+     "AC-1022",
+     "AC-1058",
+     "AC-1071",
+     "AC-1072",
+     "AC-1102",
+     "AC-1103",
+     "AC-1104",
+     "AC-1111",
+     "AC-1121",
+     "AC-1126"
+    ]
+   },
+   "output": "AC-1022: no problems found\nAC-1058: no problems found\nAC-1071: no problems found\nAC-1072: no problems found\nAC-1102: no problems found\nAC-1103: no problems found\nAC-1104: no problems found\nAC-1111: no problems found\nAC-1121: no problems found\nworkspace/t-kestrelnu-085eu (mp:hasWorkspace): WorkspaceHasRegion. No home region recorded.",
+   "failed": false,
+   "ms": 16
+  },
+  {
+   "at": 30.7,
+   "kind": "thinking",
+   "text": "Sorting the tiers: S1 is Assured, S2 is Standard, and S3 is Basic. Contract 1022 has no active link because 3011 ended on 2026-04-15, so it falls to Basic. The Standard, Assured and Basic calls line up across 1058, 1071 and 1072. For 1104, 3052 is still in force and its amendment moves it to Standard, which matches 1111. I'm leaving 1105 out since it's unlinked and its entitlement can't be pinned down.\n\nI'm checking the remaining items: the 1131 Standard amendment doesn't make it short either way. Contract 1105 stays out, and the rest of the wording and SKU checks look fine.\n\n"
+  },
+  {
+   "at": 30.7,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1071"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1105"
+   ],
+   "explanation": "Absence trends was announced on 2026-07-20 and retires on 2026-12-31, which is 164 days: short only for customers on Assured (180 days) that day. Of the customers with an active MX-50 subscription and no existing entitlement to the replacement, Group insights (via MX-55, including group-wide), only AC-1071 was governed by an Assured agreement after applying amendments and ignoring order forms and pilots (CP-26, CP-04, CP-07). AC-1105 was Assured but has no linked billing record, so its entitlement cannot be determined (CP-30); AC-1131 is also unlinked but was Standard, so its notice would not be short either way."
+  }
+ ],
+ "calls": 4,
+ "usd": 0.203898,
+ "usage": {
+  "input": 10,
+  "cache_write": 25690,
+  "cache_read": 30338,
+  "output": 3467
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 30.7
+}

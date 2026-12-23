@@ -1,0 +1,145 @@
+{
+ "qid": "E2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "5de0b927ce55",
+ "tag": "pilot/E2/C/1",
+ "setup": "C",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which customers were given short notice of the retirement of Absence trends? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1071"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1105"
+  ],
+  "explanation": "Absence trends was announced on 2026-07-20 and retires on 2026-12-31, which is 164 days' notice, so only customers on Assured (180 days) that day could be short. Among customers entitled through a usable MX-50 on that day, those also reached by MX-55 already had the replacement (Group comparison) and are exempt, which leaves AC-1071 as the only Assured one. AC-1105 was Assured that day but has no linked billing record, so its entitlement cannot be determined; AC-1131 also has no billing record but was on Standard (90 days), so it was not short either way."
+ },
+ "steps": [
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT r.*, f.name, f.stage, f2.name rn FROM prod_retirements r LEFT JOIN prod_features f USING(feature_key) LEFT JOIN prod_features f2 ON f2.feature_key=r.replaced_by"
+   },
+   "output": "feature_key | announced_on | retires_on | replaced_by | name | stage | rn\nlegacy-csv | 2026-09-14 | 2027-01-31 | rest-api | Classic pay file | ga | Data API\nlegacy-feed | 2026-10-05 | 2026-12-28 | custom-reports | Nightly data feed | ga | Report designer\nsms-alerts | 2026-10-19 | 2027-02-14 | push-alerts | Text alerts | ga | Push alerts\nrota-templates | 2026-08-03 | 2026-12-31 | multi-site | Rota templates | ga | Multi-site planning\nbulk-import | 2026-11-02 | 2027-01-29 |  | Bulk import | ga | \nabsence-trends | 2026-07-20 | 2026-12-31 | group-insights | Absence trends | ga | Group comparison\ndoc-vault | 2026-09-28 | 2027-01-15 |  | Staff document vault | ga | \n(7 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, group_concat(f.feature_key) feats FROM bill_skus s LEFT JOIN prod_sku_features f USING(sku) GROUP BY s.sku"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd | feats\nMP-100 | Marlpit Core | plan |  | O | email-alerts,leave-requests,mobile-rota,rota-builder,rota-templates,shift-publish,staff-profiles,web-clock\nMP-200 | Marlpit Plus | plan | MP-100 | O | break-tracking,doc-vault,geo-clock,open-shifts,push-alerts,shift-swaps,sms-alerts,timesheet-approve\nMP-300 | Marlpit Enterprise | plan | MP-200 | O | audit-log,bulk-import,multi-language,multi-site,role-design,rota-assistant,sso\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G | group-directory,group-rollup,staff-lending\nMX-10 | Demand Forecasting add-on | addon |  | O | auto-staffing,demand-forecast,weather-adjust\nMX-20 | Pay Export add-on | addon |  | O | legacy-csv,overtime-rules,pay-export\nMX-30 | Working Time Compliance add-on | addon |  | O | hours-cap,inspection-pack,rest-checks\nMX-40 | Open Integrations add-on | addon |  | O | legacy-feed,rest-api,webhooks\nMX-50 | Insights add-on | addon |  | O | absence-trends,custom-reports,labour-dash\nMX-55 | Insights for Groups add-on | addon | MX-50 | G | group-insights\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_features WHERE name LIKE '%bsence%' OR name LIKE '%trend%'"
+   },
+   "output": "feature_key | name | module | stage\nabsence-trends | Absence trends | Insights | ga\n(1 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, b.cust_no FROM crm_accounts a LEFT JOIN bill_customers b ON b.crm_ref=a.acct_id WHERE kind='customer' AND lifecycle_cd IN ('L','W') AND b.cust_no IS NULL"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | cust_no\nAC-1105 | Cedar Taverns | customer | Hospitality | SG |  | L | \nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L | \n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.7,
+   "kind": "thinking",
+   "text": "I'm counting the days from 2026-07-20 to 2026-12-31, which comes to 164, so only the Assured class (180 days) falls short. I'm treating the entitlement as coming through MX-50 rather than MX-55, since MX-55 also covers absence-trends and is group-wide. That puts holders of MX-50 active on 2026-07-20 in the Assured class for that day, and MX-50 sits in scope O. The subscriptions might be attached to unlinked billing records.\n\nIf AC-1105 and AC-1131 aren't in the Assured class, the answer is no, though they might also be exempt. Next I'll pull the data.\n\n"
+  },
+  {
+   "at": 10.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, b.legal_name,b.crm_ref,a.name,a.kind,a.lifecycle_cd,a.parent_acct_id FROM bill_subscriptions s LEFT JOIN bill_customers b USING(cust_no) LEFT JOIN crm_accounts a ON a.acct_id=b.crm_ref WHERE s.sku IN ('MX-50','MX-55') ORDER BY s.sku,b.crm_ref"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | legal_name | crm_ref | name | kind | lifecycle_cd | parent_acct_id\n700021 | 50301 | MX-50 | 1060.0 | 2025-01-01 |  | S | BARROW SADDLER CARE HOMES | AC-1014 | Barrow Saddler Care Homes | customer | L | AC-1011\n700032 | 50357 | MX-50 | 530.0 | 2024-11-01 |  | A | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | Cedar Ember Warehousing | customer | L | AC-1021\n700051 | 50427 | MX-50 | 940.0 | 2024-09-01 |  | A | DUNMORE GROUP | AC-1032 | Dunmore Group | customer | L | \n700056 | 50455 | MX-50 | 520.0 | 2025-03-01 |  | A | EMBER GROUP BV | AC-1036 | Ember Group | customer | L | \n700063 | 50497 | MX-50 | 840.0 | 2024-08-01 | 2026-09-28 | C | FENWICK SADDLER HAULAGE BV | AC-1042 | Fenwick Saddler Haulage | customer | L | AC-1039\n700068 | 50539 | MX-50 | 1140.0 | 2024-01-01 | 2026-10-28 | C | GARNET YARROW GROCERS INC | AC-1048 | Garnet Yarrow Grocers | customer | L | AC-1045\n700077 | 50588 | MX-50 | 990.0 | 2023-03-01 | 2026-03-28 | C | HALLAM FENWICK OUTFITTERS BV | AC-1055 | Hallam Fenwick Outfitters | customer | L | AC-1054\n700085 | 50609 | MX-50 | 870.0 | 2023-06-01 |  | A | HALLAM OTTER OUTFITTERS BV | AC-1058 | Hallam Otter Outfitters | customer | W | AC-1053\n700098 | 50644 | MX-50 | 390.0 | 2025-09-01 |  | A | IVYBRIDGE GROUP LIMITED | AC-1063 | Ivybridge Group | customer | L | \n700102 | 50658 | MX-50 | 1170.0 | 2024-07-01 |  | A | IVYBRIDGE HARBOUR GROCERS | AC-1065 | Ivybridge Harbour Grocers | customer | L | AC-1064\n700112 | 50700 | MX-50 | 710.0 | 2024-09-01 |  | A | LARCH GROUP LTD | AC-1071 | Larch Group | customer | L | \n700114 | 50707 | MX-50 | 930.0 | 2024-11-01 |  | A | LARCH SADDLER TAVERNS INC | AC-1072 | Larch Saddler Taverns | customer | L | AC-1071\n700143 | 50854 | MX-50 | 780.0 | 2024-04-01 |  | A | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | Orchard Upton Kitchens | customer | L | AC-1092\n700161 | 50917 | MX-50 | 300.0 | 2023-08-01 |  | A | WAINWRIGHT HOTELS LTD | AC-1102 | Wainwright Hotels | customer | L | \n700165 | 50924 | MX-50 | 360.0 | 2023-01-01 |  | A | MAPLE TAVERNS LTD | AC-1103 | Maple Taverns | customer | L | \n700169 | 50931 | MX-50 | 1160.0 | 2025-08-01 |  | A | SADDLER TAVERNS LIMITED | AC-1104 | Saddler Taverns | customer | W | \n700175 | 50945 | MX-50 | 940.0 | 2023-11-01 | 2026-05-28 | C | HAZEL CARE HOMES LTD | AC-1106 | Hazel Care Homes | customer | X | \n700185 | 50980 | MX-50 | 520.0 | 2025-04-01 | 2026-08-28 | C | JUNIPER WAREHOUSING LIMITED | AC-1111 | Juniper Warehousing | customer | L | \n700196 | 51008 | MX-50 | 950.0 | 2025-01-01 | 2026-04-28 | C | ALDER HAULAGE LIMITED | AC-1115 | Alder Haulage | customer | L | \n700209 | 51036 | MX-50 | 800.0 | 2023-03-01 | 2026-05-28 | C | CALDER HOMECARE LTD | AC-1119 | Calder Homecare | customer | L | \n700212 | 51050 | MX-50 | 1080.0 | 2024-11-01 |  | A | CORBEL LEISURE INC | AC-1121 | Corbel Leisure | customer | L | \n700224 | 51085 | MX-50 | 460.0 | 2025-10-01 |  | A | KESTREL NURSING LIMITED | AC-1126 | Kestrel Nursing | customer | L | \n700244 | 51155 | MX-50 | 470.0 | 2025-12-01 | 2026-04-28 | C | ALDER NURSING BV | AC-1136 | Alder Nursing | customer | L | \n700263 | 51204 | MX-50 | 1030.0 | 2024-11-01 | 2026-04-28 | C | MARLPIT TEST 5 | AC-1149 | Marlpit Test 5 | internal | L | \n700026 | 50315 | MX-55 | 3780.0 | 2024-08-01 |  | A | BRAMBLE GROUP | AC-1016 | Bramble Group | customer | L | \n700052 | 50427 | MX-55 | 3870.0 | 2024-06-01 |  | A | DUNMORE GROUP | AC-1032 | Dunmore Group | customer | L | \n700058 | 50455 | MX-55 | 1660.0 | 2025-05-01 |  | A | EMBER GROUP BV | AC-1036 | Ember Group | customer | L | \n700062 | 50476 | MX-55 | 3540.0 | 2024-11-01 |  | A | FENWICK GROUP INC | AC-1039 | Fenwick Group | customer | L | \n700067 | 50518 | MX-55 | 3070.0 | 2023-11-01 |  | A | GARNET GROUP | AC-1045 | Garnet Group | customer | L | \n700099 | 50644 | MX-55 | 3850.0 | 2023-03-01 |  | A | IVYBRIDGE GROUP LIMITED | AC-1063 | Ivybridge Group | customer | L | \n700122 | 50728 | MX-55 | 2960.0 | 2024-12-01 |  | A | LOMOND GROUP LTD | AC-1075 | Lomond Group | customer | L | \n700141 | 50819 | MX-55 | 3470.0 | 2024-12-01 |  | A | ORCHARD GROUP LTD | AC-1088 | Orchard Group | customer | L | \n(32 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id,name,kind,lifecycle_cd,parent_acct_id FROM crm_accounts WHERE parent_acct_id IS NOT NULL"
+   },
+   "output": "acct_id | name | kind | lifecycle_cd | parent_acct_id\nAC-1002 | Alder Ashby Markets | customer | W | AC-1001\nAC-1003 | Alder Fairlea Markets | customer | L | AC-1002\nAC-1004 | Alder Sorrel Outfitters | customer | L | AC-1001\nAC-1005 | Alder Silver Markets | customer | L | AC-1001\nAC-1007 | Ashby Silver Stores | customer | L | AC-1006\nAC-1008 | Ashby Thistle Outfitters | customer | L | AC-1007\nAC-1009 | Ashby Willow Markets | customer | L | AC-1006\nAC-1010 | Ashby Wainwright Stores | customer | L | AC-1009\nAC-1012 | Barrow Eastgate Clinics | customer | L | AC-1011\nAC-1013 | Barrow Willow Homecare | customer | L | AC-1012\nAC-1014 | Barrow Saddler Care Homes | customer | L | AC-1011\nAC-1015 | Barrow Heron Care Homes | customer | L | AC-1011\nAC-1017 | Bramble Eastgate Markets | customer | L | AC-1016\nAC-1018 | Bramble Foxley Stores | customer | L | AC-1016\nAC-1019 | Bramble Silver Stores | customer | L | AC-1018\nAC-1021 | Cedar Ashby Freight | customer | L | AC-1020\nAC-1022 | Cedar Ember Warehousing | customer | L | AC-1021\nAC-1023 | Cedar Lomond Warehousing | customer | L | AC-1020\nAC-1024 | Cedar Corbel Couriers | customer | L | AC-1023\nAC-1025 | Cedar Barrow Couriers | customer | L | AC-1020\nAC-1026 | Cedar Quarry Warehousing | customer | L | AC-1020\nAC-1028 | Corbel Ashby Stores | customer | L | AC-1027\nAC-1029 | Corbel Stanton Stores | customer | L | AC-1027\nAC-1030 | Corbel Silver Markets | customer | L | AC-1027\nAC-1031 | Corbel Pemberton Grocers | customer | L | AC-1030\nAC-1033 | Dunmore Sorrel Taverns | customer | L | AC-1032\nAC-1034 | Dunmore Ashby Leisure | customer | L | AC-1032\nAC-1035 | Dunmore Hallam Taverns | customer | L | AC-1034\nAC-1037 | Ember Calder Care Homes | customer | W | AC-1036\nAC-1038 | Ember Thistle Care Homes | customer | L | AC-1036\nAC-1040 | Fenwick Larch Haulage | customer | L | AC-1039\nAC-1041 | Fenwick Ember Freight | customer | L | AC-1040\nAC-1042 | Fenwick Saddler Haulage | customer | L | AC-1039\nAC-1043 | Fenwick Silver Warehousing | customer | L | AC-1042\nAC-1044 | Fenwick Linden Freight | customer | L | AC-1039\nAC-1046 | Garnet Yarrow Stores | customer | L | AC-1045\nAC-1047 | Garnet Thistle Outfitters | customer | L | AC-1046\nAC-1048 | Garnet Yarrow Grocers | customer | L | AC-1045\nAC-1049 | Garnet Linden Markets | customer | L | AC-1048\nAC-1050 | Garnet Glenmoor Grocers | customer | W | AC-1045\nAC-1051 | Garnet Hallam Grocers | customer | L | AC-1050\nAC-1052 | Garnet Kingsmead Outfitters | customer | L | AC-1045\nAC-1054 | Hallam Upton Outfitters | customer | L | AC-1053\nAC-1055 | Hallam Fenwick Outfitters | customer | L | AC-1054\nAC-1056 | Hallam Hallam Outfitters | customer | L | AC-1053\nAC-1057 | Hallam Wainwright Outfitters | customer | L | AC-1056\nAC-1058 | Hallam Otter Outfitters | customer | W | AC-1053\nAC-1059 | Hallam Tarn Outfitters | customer | L | AC-1058\nAC-1061 | Hazel Alder Kitchens | customer | L | AC-1060\nAC-1062 | Hazel Alder Hotels | customer | L | AC-1060\nAC-1064 | Ivybridge Ivybridge Markets | customer | L | AC-1063\nAC-1065 | Ivybridge Harbour Grocers | customer | L | AC-1064\nAC-1066 | Ivybridge Larch Stores | customer | W | AC-1063\nAC-1067 | Ivybridge Linden Markets | customer | L | AC-1063\nAC-1069 | Kestrel Selby Leisure | customer | L | AC-1068\nAC-1070 | Kestrel Lomond Taverns | customer | L | AC-1068\nAC-1072 | Larch Saddler Taverns | customer | L | AC-1071\nAC-1073 | Larch Rowan Kitchens | customer | W | AC-1071\nAC-1074 | Larch Redfern Kitchens | customer | L | AC-1073\nAC-1076 | Lomond Larch Hotels | customer | L | AC-1075\nAC-1077 | Lomond Oakhurst Kitchens | customer | W | AC-1075\nAC-1078 | Lomond Stanton Leisure | customer | L | AC-1075\nAC-1080 | Merrow Orchard Warehousing | customer | L | AC-1079\nAC-1081 | Merrow Tarn Haulage | customer | L | AC-1079\nAC-1082 | Merrow Kestrel Haulage | customer | L | AC-1079\nAC-1083 | Merrow Eastgate Couriers | customer | L | AC-1082\nAC-1085 | Norbury Sorrel Outfitters | customer | L | AC-1084\nAC-1086 | Norbury Norbury Markets | customer | L | AC-1084\nAC-1087 | Norbury Barrow Outfitters | customer | L | AC-1084\nAC-1089 | Orchard Sorrel Kitchens | customer | L | AC-1088\nAC-1090 | Orchard Quarry Leisure | customer | L | AC-1088\nAC-1091 | Orchard Corbel Leisure | customer | L | AC-1088\nAC-1092 | Orchard Barrow Kitchens | customer | W | AC-1088\nAC-1093 | Orchard Upton Kitchens | customer | L | AC-1092\nAC-1095 | Pemberton Dovetail Warehousing | customer | L | AC-1094\nAC-1096 | Pemberton Willow Freight | customer | L | AC-1094\nAC-1097 | Pemberton Copper Couriers | customer | L | AC-1096\n(77 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE h(id) AS (SELECT b.crm_ref FROM bill_subscriptions s JOIN bill_customers b USING(cust_no) WHERE sku IN('MX-50') AND start_date<='2026-07-20' AND (end_date IS NULL OR end_date>='2026-07-20') AND state<>'S' UNION SELECT 'AC-1105' UNION SELECT 'AC-1131' UNION SELECT a.parent_acct_id FROM h JOIN crm_accounts a ON a.acct_id=h.id WHERE a.parent_acct_id IS NOT NULL)\nSELECT g.*, (SELECT group_concat(term_key||'='||term_value) FROM crm_agreement_terms t WHERE t.agr_id=g.agr_id) terms FROM crm_agreements g WHERE g.kind IN('master','amendment') AND (acct_id IN (SELECT id FROM h) OR under_agr_id IN (SELECT agr_id FROM crm_agreements WHERE acct_id IN (SELECT id FROM h))) ORDER BY acct_id, starts_on"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | terms\nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | service_class=S1,group_cover=Y,notice_days=90\nAGR-3099 | AC-1020 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  | credit_cap_pct=30\nAGR-3100 | AC-1020 | amendment | AGR-3011 | 2026-02-14 | 2026-02-14 |  |  | service_class=S2\nAGR-3017 | AC-1032 | master |  | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | service_class=S2,group_cover=Y,notice_days=30\nAGR-3106 | AC-1032 | amendment | AGR-3017 | 2026-11-03 | 2026-11-17 |  |  | service_class=S2\nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | service_class=S1,group_cover=Y,notice_days=60\nAGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  | notice_days=75\nAGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  | ends_on=2027-09-28\nAGR-3021 | AC-1039 | master |  | 2025-02-18 | 2025-03-01 |  |  | service_class=S2,group_cover=Y,notice_days=60\nAGR-3112 | AC-1039 | amendment | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  | notice_days=45\nAGR-3022 | AC-1042 | master |  | 2023-04-16 | 2023-05-01 | 2027-04-30 |  | service_class=S3,group_cover=N,notice_days=30\nAGR-3023 | AC-1045 | master |  | 2025-01-15 | 2025-02-01 | 2028-01-31 |  | service_class=S1,group_cover=Y,notice_days=90\nAGR-3026 | AC-1053 | master |  | 2023-11-26 | 2023-12-01 | 2026-11-30 |  | service_class=S2,group_cover=Y,notice_days=90\nAGR-3117 | AC-1053 | amendment | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  | notice_days=45\nAGR-3032 | AC-1063 | master |  | 2023-12-16 | 2024-01-01 | 2027-12-31 |  | service_class=S1,group_cover=Y,notice_days=30\nAGR-3035 | AC-1071 | master |  | 2025-11-06 | 2025-12-01 |  |  | service_class=S1,group_cover=Y,notice_days=30\nAGR-3036 | AC-1072 | master |  | 2025-01-26 | 2025-02-01 | 2028-01-31 |  | service_class=S3,group_cover=N,notice_days=60\nAGR-3125 | AC-1072 | amendment | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  | notice_days=120\nAGR-3041 | AC-1088 | master |  | 2023-07-17 | 2023-08-01 |  |  | service_class=S1,group_cover=N,notice_days=60\nAGR-3131 | AC-1088 | amendment | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | uptime_pct=99.95\nAGR-3042 | AC-1092 | master |  | 2023-06-15 | 2023-07-01 | 2026-06-30 |  | service_class=S1,group_cover=Y,notice_days=60\nAGR-3133 | AC-1092 | amendment | AGR-3042 | 2026-08-20 | 2026-08-20 |  |  | notice_days=120\nAGR-3049 | AC-1102 | master |  | 2023-01-28 | 2023-02-01 | 2026-01-31 |  | service_class=S3,group_cover=N,notice_days=60\nAGR-3051 | AC-1104 | master |  | 2024-02-20 | 2024-03-01 | 2026-06-30 |  | service_class=S1,group_cover=N,notice_days=60\nAGR-3144 | AC-1104 | amendment | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | uptime_pct=99.95\nAGR-3145 | AC-1104 | amendment | AGR-3052 | 2026-06-04 | 2026-06-04 |  |  | service_class=S2\nAGR-3052 | AC-1104 | master |  | 2026-06-06 | 2026-07-01 | 2028-06-30 |  | service_class=S3,group_cover=N,notice_days=30\nAGR-3053 | AC-1105 | master |  | 2023-10-23 | 2023-11-01 | 2026-10-31 |  | service_class=S1,group_cover=N,notice_days=30\nAGR-3147 | AC-1105 | amendment | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  | notice_days=120\nAGR-3058 | AC-1111 | master |  | 2023-03-23 | 2023-04-01 |  |  | service_class=S1,group_cover=N,notice_days=90\nAGR-3153 | AC-1111 | amendment | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | uptime_pct=99.7\nAGR-3154 | AC-1111 | amendment | AGR-3058 | 2026-04-14 | 2026-04-14 |  |  | service_class=S2\nAGR-3069 | AC-1121 | master |  | 2023-01-27 | 2023-02-01 |  |  | service_class=S3,group_cover=N,notice_days=30\nAGR-3075 | AC-1126 | master |  | 2023-09-28 | 2023-10-01 | 2026-09-30 |  | service_class=S3,group_cover=N,notice_days=60\nAGR-3167 | AC-1126 | amendment | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  | credit_cap_pct=30\nAGR-3079 | AC-1131 | master |  | 2022-12-25 | 2023-01-01 | 2026-03-31 |  | service_class=S2,group_cover=N,notice_days=60\nAGR-3080 | AC-1131 | master |  | 2026-03-14 | 2026-04-01 | 2028-03-31 |  | service_class=S1,group_cover=N,notice_days=90\nAGR-3169 | AC-1131 | amendment | AGR-3080 | 2026-04-21 | 2026-05-05 |  |  | service_class=S2\n(38 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 17.9,
+   "kind": "thinking",
+   "text": "I'm checking each MX-50 account active on 7/20 for an MX-55 above or on it. The 1022 chain has none, and nothing in its recursion includes one, so it goes to Basic. The 1032, 1036, 1042 and 1048 cases are exempt through their own MX-55 or a parent, and I'm now tracing 1058 through S2 via 1053.\n\nI'm going through the remaining accounts and clearing most of them quickly: 1063, 1065, 1072, 1093, 1104, 1111, 1121 and 1126 all check out through their own MX-55 or parent agreements. 1071 has no MX-55 and falls under the short category, while 1102 and 1103 have no agreement and go to Basic. I'm leaving 1105 out for now since its entitlement can't be determined from what's listed.\n\n"
+  },
+  {
+   "at": 17.9,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1071"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1105"
+   ],
+   "explanation": "Absence trends was announced on 2026-07-20 and retires on 2026-12-31, which is 164 days' notice, so only customers on Assured (180 days) that day could be short. Among customers entitled through a usable MX-50 on that day, those also reached by MX-55 already had the replacement (Group comparison) and are exempt, which leaves AC-1071 as the only Assured one. AC-1105 was Assured that day but has no linked billing record, so its entitlement cannot be determined; AC-1131 also has no billing record but was on Standard (90 days), so it was not short either way."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.110666,
+ "usage": {
+  "input": 8,
+  "cache_write": 10134,
+  "cache_read": 76020,
+  "output": 2238
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 17.9
+}

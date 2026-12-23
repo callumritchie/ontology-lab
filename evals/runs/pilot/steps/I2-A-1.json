@@ -1,0 +1,178 @@
+{
+ "qid": "I2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "80ec7264e2c6",
+ "tag": "pilot/I2/A/1",
+ "setup": "A",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which customers are governed by agreement AGR-3020 today? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1036",
+   "AC-1037",
+   "AC-1038"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AGR-3020 is Ember Group's (AC-1036) master agreement, in force from 2023-06-01 to 2027-05-31 and not terminated, with group_cover = Y. I read group cover as extending to subsidiaries without their own agreement: AC-1037 and AC-1038 are its only descendants and neither has one. AC-1037 has lifecycle code W, which the records do not define; I treated it as a current customer because other W accounts still have active subscriptions and agreements, unlike the X accounts, whose subscriptions are all closed."
+ },
+ "steps": [
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_agreements WHERE agr_id='AGR-3020' OR under_agr_id='AGR-3020' OR acct_id IN (SELECT acct_id FROM crm_agreements WHERE agr_id='AGR-3020')"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on\nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 | \nAGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  | \nAGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  | \nAGR-3111 | AC-1036 | order | AGR-3020 | 2026-09-01 | 2026-09-01 |  | \n(4 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_agreement_terms WHERE agr_id='AGR-3020' OR agr_id IN (SELECT agr_id FROM crm_agreements WHERE under_agr_id='AGR-3020')"
+   },
+   "output": "agr_id | term_key | term_value\nAGR-3020 | service_class | S1\nAGR-3020 | group_cover | Y\nAGR-3020 | notice_days | 60\nAGR-3109 | ends_on | 2027-09-28\nAGR-3110 | notice_days | 75\nAGR-3111 | service_class | S2\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE t(id) AS (SELECT acct_id FROM crm_agreements WHERE agr_id='AGR-3020' UNION SELECT a.acct_id FROM crm_accounts a JOIN t ON a.parent_acct_id=t.id) SELECT a.*, g.* FROM crm_accounts a JOIN t ON t.id=a.acct_id LEFT JOIN crm_agreements g ON g.acct_id=a.acct_id"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on\nAC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 | \nAC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  | \nAC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  | \nAC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3111 | AC-1036 | order | AGR-3020 | 2026-09-01 | 2026-09-01 |  | \nAC-1037 | Ember Calder Care Homes | customer | Care | CA | AC-1036 | W |  |  |  |  |  |  |  | \nAC-1038 | Ember Thistle Care Homes | customer | Care | GB | AC-1036 | L |  |  |  |  |  |  |  | \n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT term_key, term_value, count(*) n FROM crm_agreement_terms GROUP BY 1,2 ORDER BY 1"
+   },
+   "output": "term_key | term_value | n\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT type,name,sql FROM sqlite_master"
+   },
+   "output": "type | name | sql\ntable | crm_accounts | CREATE TABLE crm_accounts (acct_id TEXT PRIMARY KEY, name TEXT, kind TEXT, sector TEXT, country TEXT, parent_acct_id TEXT, lifecycle_cd TEXT)\nindex | sqlite_autoindex_crm_accounts_1 | \ntable | crm_agreements | CREATE TABLE crm_agreements (agr_id TEXT PRIMARY KEY, acct_id TEXT, kind TEXT, under_agr_id TEXT, signed_on TEXT, starts_on TEXT, ends_on TEXT, terminated_on TEXT)\nindex | sqlite_autoindex_crm_agreements_1 | \ntable | crm_agreement_terms | CREATE TABLE crm_agreement_terms (agr_id TEXT, term_key TEXT, term_value TEXT)\ntable | bill_customers | CREATE TABLE bill_customers (cust_no INTEGER PRIMARY KEY, legal_name TEXT, crm_ref TEXT, currency TEXT)\ntable | bill_skus | CREATE TABLE bill_skus (sku TEXT PRIMARY KEY, descr TEXT, kind TEXT, builds_on TEXT, scope_cd TEXT)\nindex | sqlite_autoindex_bill_skus_1 | \ntable | bill_subscriptions | CREATE TABLE bill_subscriptions (sub_no INTEGER PRIMARY KEY, cust_no INTEGER, sku TEXT, monthly_fee REAL, start_date TEXT, end_date TEXT, state TEXT)\ntable | prod_tenants | CREATE TABLE prod_tenants (tenant_key TEXT PRIMARY KEY, label TEXT, bill_cust_no INTEGER, home_region TEXT, env TEXT)\nindex | sqlite_autoindex_prod_tenants_1 | \ntable | prod_features | CREATE TABLE prod_features (feature_key TEXT PRIMARY KEY, name TEXT, module TEXT, stage TEXT)\nindex | sqlite_autoindex_prod_features_1 | \ntable | prod_sku_features | CREATE TABLE prod_sku_features (sku TEXT, feature_key TEXT)\ntable | prod_services | CREATE TABLE prod_services (service_key TEXT PRIMARY KEY, name TEXT, tier INTEGER)\nindex | sqlite_autoindex_prod_services_1 | \ntable | prod_service_deps | CREATE TABLE prod_service_deps (service_key TEXT, needs_key TEXT, mode TEXT)\ntable | prod_feature_services | CREATE TABLE prod_feature_services (feature_key TEXT, service_key TEXT, role TEXT)\ntable | prod_retirements | CREATE TABLE prod_retirements (feature_key TEXT, announced_on TEXT, retires_on TEXT, replaced_by TEXT)\ntable | sup_incidents | CREATE TABLE sup_incidents (inc_ref TEXT PRIMARY KEY, title TEXT, service_key TEXT, regions TEXT, impact TEXT, started_at TEXT, ended_at TEXT, cause_cd TEXT)\nindex | sqlite_autoindex_sup_incidents_1 | \ntable | sup_maintenance | CREATE TABLE sup_maintenance (mw_ref TEXT PRIMARY KEY, service_key TEXT, region TEXT, notified_on TEXT, starts_at TEXT, ends_at TEXT)\nindex | sqlite_autoindex_sup_maintenance_1 | \ntable | sup_cases | CREATE TABLE sup_cases (case_no INTEGER PRIMARY KEY, tenant_key TEXT, feature_key TEXT, sev_reported INTEGER, sev_confirmed INTEGER, opened_at TEXT, first_reply_at TEXT, closed_at TEXT)\n(24 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind,lifecycle_cd,count(*) FROM crm_accounts GROUP BY 1,2"
+   },
+   "output": "kind | lifecycle_cd | count(*)\ncustomer | L | 125\ncustomer | P | 4\ncustomer | W | 11\ncustomer | X | 2\ninternal | L | 6\npartner | L | 6\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind,count(*),count(under_agr_id),count(ends_on),count(terminated_on) FROM crm_agreements GROUP BY 1"
+   },
+   "output": "kind | count(*) | count(under_agr_id) | count(ends_on) | count(terminated_on)\namendment | 35 | 35 | 0 | 0\nmaster | 85 | 0 | 48 | 5\norder | 55 | 55 | 0 | 0\npilot | 6 | 0 | 6 | 0\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.4,
+   "kind": "thinking",
+   "text": "I'm trying to pin down what \"W\" means in the lifecycle field, since it could be winding down or something else, with L as live, P as prospect, and X as exited. I'll check the subscriptions on the W accounts and look into AC-1037 as well.\n\n"
+  },
+  {
+   "at": 10.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.acct_id,a.name,a.kind,a.parent_acct_id,a.lifecycle_cd,b.cust_no,s.sub_no,s.sku,s.start_date,s.end_date,s.state FROM crm_accounts a LEFT JOIN bill_customers b ON b.crm_ref=a.acct_id LEFT JOIN bill_subscriptions s ON s.cust_no=b.cust_no WHERE a.lifecycle_cd<>'L' OR a.acct_id IN ('AC-1036','AC-1038')"
+   },
+   "output": "acct_id | name | kind | parent_acct_id | lifecycle_cd | cust_no | sub_no | sku | start_date | end_date | state\nAC-1002 | Alder Ashby Markets | customer | AC-1001 | W | 50217 | 700004 | MP-300 | 2025-11-01 |  | A\nAC-1002 | Alder Ashby Markets | customer | AC-1001 | W | 50217 | 700005 | MX-10 | 2023-05-01 |  | A\nAC-1036 | Ember Group | customer |  | L | 50455 | 700055 | MP-350 | 2025-03-01 |  | A\nAC-1036 | Ember Group | customer |  | L | 50455 | 700057 | MX-10 | 2024-01-01 |  | A\nAC-1036 | Ember Group | customer |  | L | 50455 | 700056 | MX-50 | 2025-03-01 |  | A\nAC-1036 | Ember Group | customer |  | L | 50455 | 700058 | MX-55 | 2025-05-01 |  | A\nAC-1037 | Ember Calder Care Homes | customer | AC-1036 | W | 50462 |  |  |  |  | \nAC-1038 | Ember Thistle Care Homes | customer | AC-1036 | L | 50469 |  |  |  |  | \nAC-1050 | Garnet Glenmoor Grocers | customer | AC-1045 | W | 50553 |  |  |  |  | \nAC-1058 | Hallam Otter Outfitters | customer | AC-1053 | W | 50609 | 700084 | MP-100 | 2025-01-01 |  | A\nAC-1058 | Hallam Otter Outfitters | customer | AC-1053 | W | 50609 | 700085 | MX-50 | 2023-06-01 |  | A\nAC-1066 | Ivybridge Larch Stores | customer | AC-1063 | W | 50665 | 700103 | MX-20 | 2025-06-01 |  | A\nAC-1073 | Larch Rowan Kitchens | customer | AC-1071 | W | 50714 | 700115 | MP-100 | 2025-02-01 |  | A\nAC-1073 | Larch Rowan Kitchens | customer | AC-1071 | W | 50714 | 700116 | MX-10 | 2024-11-01 |  | G\nAC-1077 | Lomond Oakhurst Kitchens | customer | AC-1075 | W | 50742 |  |  |  |  | \nAC-1092 | Orchard Barrow Kitchens | customer | AC-1088 | W | 50847 |  |  |  |  | \nAC-1104 | Saddler Taverns | customer |  | W | 50931 | 700167 | MP-300 | 2025-03-01 |  | A\nAC-1104 | Saddler Taverns | customer |  | W | 50931 | 700168 | MX-10 | 2025-04-01 |  | A\nAC-1104 | Saddler Taverns | customer |  | W | 50931 | 700169 | MX-50 | 2025-08-01 |  | A\nAC-1106 | Hazel Care Homes | customer |  | X | 50945 | 700172 | MP-300 | 2023-02-01 | 2026-05-28 | C\nAC-1106 | Hazel Care Homes | customer |  | X | 50945 | 700173 | MX-30 | 2023-04-01 | 2026-05-28 | C\nAC-1106 | Hazel Care Homes | customer |  | X | 50945 | 700174 | MX-40 | 2024-07-01 | 2026-05-28 | C\nAC-1106 | Hazel Care Homes | customer |  | X | 50945 | 700175 | MX-50 | 2023-11-01 | 2026-05-28 | C\nAC-1114 | Bramble Grocers | customer |  | W | 51001 | 700191 | MP-100 | 2024-10-01 |  | A\nAC-1114 | Bramble Grocers | customer |  | W | 51001 | 700192 | MX-20 | 2025-03-01 |  | A\nAC-1133 | Millbrook Warehousing | customer |  | W | 51134 | 700237 | MP-100 | 2024-05-01 |  | A\nAC-1133 | Millbrook Warehousing | customer |  | W | 51134 | 700238 | MX-30 | 2023-12-01 |  | A\nAC-1137 | Upton Nursing | customer |  | X | 51162 | 700246 | MP-200 | 2023-07-01 | 2026-01-28 | C\nAC-1137 | Upton Nursing | customer |  | X | 51162 | 700248 | MX-10 | 2025-06-01 | 2026-01-28 | C\nAC-1137 | Upton Nursing | customer |  | X | 51162 | 700249 | MX-30 | 2025-06-01 | 2026-01-28 | C\nAC-1137 | Upton Nursing | customer |  | X | 51162 | 700247 | MX-40 | 2024-01-01 | 2026-01-28 | C\nAC-1151 | Dovetail Hotels | customer |  | P |  |  |  |  |  | \nAC-1152 | Birch Nursing | customer |  | P |  |  |  |  |  | \nAC-1153 | Pemberton Clinics | customer |  | P |  |  |  |  |  | \nAC-1154 | Amber Markets | customer |  | P |  |  |  |  |  | \n(35 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.acct_id,a.lifecycle_cd,a.parent_acct_id,g.* FROM crm_accounts a JOIN crm_agreements g ON g.acct_id=a.acct_id WHERE a.lifecycle_cd<>'L'"
+   },
+   "output": "acct_id | lifecycle_cd | parent_acct_id | agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on\nAC-1002 | W | AC-1001 | AGR-3002 | AC-1002 | master |  | 2023-08-26 | 2023-09-01 |  | \nAC-1092 | W | AC-1088 | AGR-3042 | AC-1092 | master |  | 2023-06-15 | 2023-07-01 | 2026-06-30 | \nAC-1104 | W |  | AGR-3051 | AC-1104 | master |  | 2024-02-20 | 2024-03-01 | 2026-06-30 | \nAC-1104 | W |  | AGR-3052 | AC-1104 | master |  | 2026-06-06 | 2026-07-01 | 2028-06-30 | \nAC-1114 | W |  | AGR-3062 | AC-1114 | master |  | 2023-10-07 | 2023-11-01 |  | \nAC-1133 | W |  | AGR-3082 | AC-1133 | master |  | 2024-09-25 | 2024-10-01 | 2026-09-30 | \nAC-1133 | W |  | AGR-3083 | AC-1133 | master |  | 2026-09-26 | 2026-10-01 | 2028-09-30 | \nAC-1002 | W | AC-1001 | AGR-3090 | AC-1002 | amendment | AGR-3002 | 2026-08-01 | 2026-08-01 |  | \nAC-1002 | W | AC-1001 | AGR-3091 | AC-1002 | order | AGR-3002 | 2026-10-01 | 2026-10-01 |  | \nAC-1092 | W | AC-1088 | AGR-3133 | AC-1092 | amendment | AGR-3042 | 2026-08-20 | 2026-08-20 |  | \nAC-1092 | W | AC-1088 | AGR-3134 | AC-1092 | order | AGR-3042 | 2026-10-01 | 2026-10-01 |  | \nAC-1104 | W |  | AGR-3144 | AC-1104 | amendment | AGR-3052 | 2026-04-09 | 2026-04-14 |  | \nAC-1104 | W |  | AGR-3145 | AC-1104 | amendment | AGR-3052 | 2026-06-04 | 2026-06-04 |  | \nAC-1104 | W |  | AGR-3146 | AC-1104 | order | AGR-3052 | 2026-04-01 | 2026-04-01 |  | \nAC-1114 | W |  | AGR-3158 | AC-1114 | amendment | AGR-3062 | 2026-02-09 | 2026-02-14 |  | \nAC-1114 | W |  | AGR-3159 | AC-1114 | order | AGR-3062 | 2026-10-01 | 2026-10-01 |  | \nAC-1133 | W |  | AGR-3172 | AC-1133 | order | AGR-3083 | 2026-04-01 | 2026-04-01 |  | \n(17 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.acct_id,a.name,a.lifecycle_cd,a.parent_acct_id,b.*,t.* FROM crm_accounts a LEFT JOIN bill_customers b ON b.crm_ref=a.acct_id LEFT JOIN prod_tenants t ON t.bill_cust_no=b.cust_no WHERE a.name LIKE '%Ember%' OR b.legal_name LIKE '%Ember%' OR t.label LIKE '%Ember%'"
+   },
+   "output": "acct_id | name | lifecycle_cd | parent_acct_id | cust_no | legal_name | crm_ref | currency | tenant_key | label | bill_cust_no | home_region | env\nAC-1022 | Cedar Ember Warehousing | L | AC-1021 | 50357 | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | GBP | t-cedarembe-357 | Cedar Ember Warehousing | 50357 | uk | live\nAC-1031 | Corbel Pemberton Grocers | L | AC-1030 | 50420 | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | AUD | t-corbelpem-420 | Corbel Pemberton Grocers | 50420 | ap | live\nAC-1031 | Corbel Pemberton Grocers | L | AC-1030 | 50420 | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | AUD | t-corbelpem-420x | Corbel Pemberton Grocers trial area | 50420 | us | sandbox\nAC-1036 | Ember Group | L |  | 50455 | EMBER GROUP BV | AC-1036 | GBP | t-embergrou-455 | Ember Group | 50455 | uk | live\nAC-1037 | Ember Calder Care Homes | W | AC-1036 | 50462 | EMBER CALDER CARE HOMES BV | AC-1037 | USD | t-embercald-462 | Ember Calder Care Homes | 50462 | us | live\nAC-1038 | Ember Thistle Care Homes | L | AC-1036 | 50469 | EMBER THISTLE CARE HOMES INC | AC-1038 | GBP | t-emberthis-469 | Ember Thistle Care Homes | 50469 | uk | live\nAC-1041 | Fenwick Ember Freight | L | AC-1040 | 50490 | FENWICK EMBER FREIGHT | AC-1041 | EUR | t-fenwickem-490 | Fenwick Ember Freight | 50490 | eu | live\nAC-1094 | Pemberton Group | L |  | 50861 | PEMBERTON GROUP | AC-1094 | USD | t-pemberton-861 | Pemberton Group | 50861 | us | live\nAC-1095 | Pemberton Dovetail Warehousing | L | AC-1094 | 50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR | t-pemberton-868 | Pemberton Dovetail Warehousing | 50868 | eu | live\nAC-1096 | Pemberton Willow Freight | L | AC-1094 | 50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR | t-pemberton-875 | Pemberton Willow Freight | 50875 | eu | live\nAC-1097 | Pemberton Copper Couriers | L | AC-1096 | 50882 | PEMBERTON COPPER COURIERS | AC-1097 | GBP | t-pemberton-882 | Pemberton Copper Couriers | 50882 | uk | live\nAC-1097 | Pemberton Copper Couriers | L | AC-1096 | 50882 | PEMBERTON COPPER COURIERS | AC-1097 | GBP | t-pemberton-882x | Pemberton Copper Couriers trial area | 50882 | us | sandbox\nAC-1128 | Ember Warehousing | L |  | 51099 | EMBER WAREHOUSING | AC-1128 | USD | t-emberware-099 | Ember Warehousing | 51099 | us | live\nAC-1128 | Ember Warehousing | L |  | 51099 | EMBER WAREHOUSING | AC-1128 | USD | t-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live\nAC-1153 | Pemberton Clinics | P |  |  |  |  |  |  |  |  |  | \n(15 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 14.0,
+   "kind": "thinking",
+   "text": "I'm marking W as still active, covering the winding-down and watch states, and including the active subscriptions in that set.\n\n"
+  },
+  {
+   "at": 14.0,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1036",
+    "AC-1037",
+    "AC-1038"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AGR-3020 is Ember Group's (AC-1036) master agreement, in force from 2023-06-01 to 2027-05-31 and not terminated, with group_cover = Y. I read group cover as extending to subsidiaries without their own agreement: AC-1037 and AC-1038 are its only descendants and neither has one. AC-1037 has lifecycle code W, which the records do not define; I treated it as a current customer because other W accounts still have active subscriptions and agreements, unlike the X accounts, whose subscriptions are all closed."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.083298,
+ "usage": {
+  "input": 8,
+  "cache_write": 8881,
+  "cache_read": 10006,
+  "output": 1843
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 14.0
+}

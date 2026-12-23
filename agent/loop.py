@@ -12,11 +12,12 @@ from agent.setups import Toolbox, system, tools
 EFFORT = "medium"
 MAX_CALLS = 30
 MAX_TRIES, RETRY_WAIT = 5, 4
+TIMEOUT = 180  # seconds. Calls normally take under 30, and a full-length reply about two minutes
 
 
 def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: None):
     """Returns a full record. status: submitted, no_answer, refused, truncated, step_limit, budget or error."""
-    ledger, client = ledger or Ledger(), client or anthropic.Anthropic(max_retries=0)
+    ledger, client = ledger or Ledger(), client or anthropic.Anthropic(max_retries=0, timeout=TIMEOUT)
     box, rid = Toolbox(setup), uuid.uuid4().hex[:12]
     messages = [{"role": "user", "content": question}]
     out = dict(run_id=rid, tag=tag, setup=setup, model=MODEL, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0,

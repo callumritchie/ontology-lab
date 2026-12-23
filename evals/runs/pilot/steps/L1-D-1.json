@@ -1,0 +1,71 @@
+{
+ "qid": "L1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 530, correct is 530.0"
+ },
+ "run_id": "c931a828d4e9",
+ "tag": "pilot/L1/D/1",
+ "setup": "D",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What is the monthly fee on subscription 700050?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 530,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "The billing record for subscription 700050 (Dunmore Group, MX-40 Open Integrations add-on, active) shows a monthly fee of 530. The customer is billed in EUR. No further rules were needed."
+ },
+ "steps": [
+  {
+   "at": 2.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, c.currency, c.legal_name, c.crm_ref, k.descr, k.kind FROM bill_subscriptions s LEFT JOIN bill_customers c USING(cust_no) LEFT JOIN bill_skus k ON k.sku=s.sku WHERE sub_no=700050"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | currency | legal_name | crm_ref | descr | kind\n700050 | 50427 | MX-40 | 530.0 | 2024-11-01 |  | A | EUR | DUNMORE GROUP | AC-1032 | Open Integrations add-on | addon\n(1 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 2.0,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "monthly fee"
+   },
+   "output": "## mp:monthlyFee: monthly fee\nLinks: any -> value\nExample: subscription/700265 mp:monthlyFee 4090\nUsed by procedures: mp:CalculateCredit\n\n## mp:holds: holds\nA subscription the account pays for itself. Use this for monthly fees.\nLinks: any -> value\nExample: account/AC-1001 mp:holds subscription/700001\nLeads to: mp:benefitsFrom (CP-12)\nWorked out from: mp:billedAs, mp:hasSubscription\nUsed by procedures: mp:CalculateCredit\n\n## mp:creditCapPct: credit cap\nPercent of monthly fees. 20 if not stated.\nLinks: any -> value\nExample: agreement/AGR-3167 mp:creditCapPct 30\nUsed by procedures: mp:CalculateCredit\n\n## mp:CreditBand: Credit band\nShare of monthly fees credited, by how many percentage points uptime fell below the commitment.\nPolicy: CP-22\nProperties from it: none declared\n  mp:BandLarge: mp:creditPct 25; mp:shortfallOver 1\n  mp:BandMedium: mp:creditPct 10; mp:shortfallUpTo 1; mp:shortfallOver 0.25\n  mp:BandSmall: mp:creditPct 5; mp:shortfallUpTo 0.25; mp:shortfallOver 0\nUsed by procedures: mp:CalculateCredit\n\n## mp:CalculateCredit: Calculate a service credit\nAlso called: refund, compensation\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take creditPct from the matching CreditBand, limited to the creditCapPct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthlyFee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: mp:CreditBand, mp:creditCapPct, mp:holds, mp:monthlyFee\n\nOther matches: mp:CalculateUptime, mp:BillingRecord, mp:UnclosedIncident",
+   "failed": false,
+   "ms": 7
+  },
+  {
+   "at": 4.5,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 530,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "The billing record for subscription 700050 (Dunmore Group, MX-40 Open Integrations add-on, active) shows a monthly fee of 530. The customer is billed in EUR. No further rules were needed."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.016258,
+ "usage": {
+  "input": 6,
+  "cache_write": 1215,
+  "cache_read": 5195,
+  "output": 456
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 4.5
+}

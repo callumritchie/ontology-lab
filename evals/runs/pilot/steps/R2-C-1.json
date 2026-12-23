@@ -1,0 +1,104 @@
+{
+ "qid": "R2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "64b131b4bce3",
+ "tag": "pilot/R2/C/1",
+ "setup": "C",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which generally available features did incident INC-0714-36 impair? Give the feature keys.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "absence-trends",
+   "leave-requests",
+   "overtime-rules",
+   "pay-export"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "The incident began at sv-leave, and sv-pay has a hard dependency on it, so both went down (CP-14); nothing else hard-depends on either. The features that require either service (CP-15) are the four listed, and all are generally available (CP-17)."
+ },
+ "steps": [
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE inc_ref='INC-0714-36'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0714-36 | Leave ledger down | sv-leave | eu,ap | outage | 2026-07-14T08:00 | 2026-07-14T08:35 | CAP\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE d(s) AS (SELECT service_key FROM sup_incidents WHERE inc_ref='INC-0714-36' UNION SELECT x.service_key FROM prod_service_deps x JOIN d ON x.needs_key=d.s WHERE x.mode='hard') SELECT d.s, fs.feature_key, fs.role, f.stage FROM d LEFT JOIN prod_feature_services fs ON fs.service_key=d.s LEFT JOIN prod_features f ON f.feature_key=fs.feature_key ORDER BY 2"
+   },
+   "output": "s | feature_key | role | stage\nsv-leave | absence-trends | required | ga\nsv-leave | leave-requests | required | ga\nsv-pay | overtime-rules | required | ga\nsv-pay | pay-export | required | ga\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT stage, role, count(*) FROM prod_feature_services LEFT JOIN prod_features USING(feature_key) GROUP BY 1,2"
+   },
+   "output": "stage | role | count(*)\nbeta | required | 2\nga | enhancing | 11\nga | required | 51\n(3 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.1,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "absence-trends",
+    "leave-requests",
+    "overtime-rules",
+    "pay-export"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "The incident began at sv-leave, and sv-pay has a hard dependency on it, so both went down (CP-14); nothing else hard-depends on either. The features that require either service (CP-15) are the four listed, and all are generally available (CP-17)."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.032366,
+ "usage": {
+  "input": 6,
+  "cache_write": 1437,
+  "cache_read": 49587,
+  "output": 762
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 6.1
+}

@@ -1,14 +1,19 @@
-"""The 48 questions and how each correct answer is worked out. 12 are for development, 36 are the locked test."""
+"""All the questions and how each correct answer is worked out.
+
+dev and test: the portfolio questions, 12 for practice and 36 locked. These are the experiment.
+first_dev: the first 12 practice questions, which every setup with the rules got right. first_test: their 36 partners, which no agent ever saw.
+"""
 import hashlib
 import json
 from datetime import date
 from pathlib import Path
 
+from evals import portfolio
 from evals.reference import TODAY, Unknown, World, collect, d, dt
 
 HERE = Path(__file__).parent
 TYPES = {"lookup": "Simple lookup", "term": "Ambiguous term", "trace": "Multi-step trace", "exception": "Rule with exceptions",
-         "inherited": "Inherited or inferred", "gaps": "Missing or conflicting data"}
+         "inherited": "Inherited or inferred", "gaps": "Missing or conflicting data", **portfolio.TYPES}
 CLASS = {"S1": "Assured", "S2": "Standard", "S3": "Basic", None: "None"}
 D = date
 w = World()
@@ -113,7 +118,8 @@ def solve(fn):
 
 
 def build():
-    return [dict(id=i, type=t, split=s, kind=k, question=q, answer=solve(f)) for i, t, s, k, q, f in Q]
+    first = [dict(id=i, type=t, split=f"first_{s}", kind=k, question=q, answer=solve(f)) for i, t, s, k, q, f in Q]
+    return first + [dict(id=i, type=t, split=s, kind=k, question=q, answer=solve(f), family=fam) for i, t, s, k, q, f, fam, _ in portfolio.rows()]
 
 
 def digest(qs):

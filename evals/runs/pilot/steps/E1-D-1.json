@@ -1,0 +1,336 @@
+{
+ "qid": "E1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 540, correct is 540.0"
+ },
+ "run_id": "538143770dd6",
+ "tag": "pilot/E1/D/1",
+ "setup": "D",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What service credit do we owe AC-1112 for October 2026? Give the amount in its billing currency.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 540,
+  "date": null,
+  "text": "EUR",
+  "left_out": [],
+  "explanation": "AGR-3060 (Assured, 99.9%) governs, and the only live workspace is in the EU. INC-1003-51 counts 180 minutes (240 less 60 inside protected window MW-120) via location clock-in, and INC-1008-52 counts 420 minutes via mobile rota, which MP-200 inherits from MP-100. That is 600 of 44,640 minutes, so uptime is 98.656% and the shortfall 1.244 points: the 25% band, capped at the default 20%. 20% of the EUR 2,700 monthly fee is EUR 540."
+ },
+ "steps": [
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "service credit"
+   },
+   "output": "## mp:CalculateCredit: Calculate a service credit\nAlso called: refund, compensation\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take creditPct from the matching CreditBand, limited to the creditCapPct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthlyFee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: mp:CreditBand, mp:creditCapPct, mp:holds, mp:monthlyFee\n\n## mp:creditPct: credit percent\nLinks: any -> value\n\n## mp:creditCapPct: credit cap\nPercent of monthly fees. 20 if not stated.\nLinks: any -> value\nExample: agreement/AGR-3167 mp:creditCapPct 30\nUsed by procedures: mp:CalculateCredit\n\n## mp:CreditBand: Credit band\nShare of monthly fees credited, by how many percentage points uptime fell below the commitment.\nPolicy: CP-22\nProperties from it: none declared\n  mp:BandLarge: mp:creditPct 25; mp:shortfallOver 1\n  mp:BandMedium: mp:creditPct 10; mp:shortfallUpTo 1; mp:shortfallOver 0.25\n  mp:BandSmall: mp:creditPct 5; mp:shortfallUpTo 0.25; mp:shortfallOver 0\nUsed by procedures: mp:CalculateCredit\n\n## mp:serviceClass: service class\nLinks: any -> mp:ServiceClass\nExample: agreement/AGR-3181 mp:serviceClass mp:Assured\nUsed by procedures: mp:FindGoverningAgreement\n\nOther matches: mp:Service, mp:CriticalService, mp:ServiceClass, mp:failed, mp:takesDown, mp:PilotAgreement, mp:impairs, mp:prefers, mp:propsUp",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "downtime"
+   },
+   "output": "## mp:Outage: Outage\nCounts in full towards downtime.\nPolicy: CP-18\nIs a kind of: mp:Incident\nKinds of it: mp:CriticalOutage\nProperties from it: none declared\nLeads to: mp:CriticalOutage (CP-28), mp:Incident\nWorked out from: mp:CriticalOutage (CP-28), mp:impact\nUsed by procedures: mp:CalculateUptime\n\n## mp:ExcusedIncident: Excused incident\nCaused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused.\nPolicy: CP-20\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:causeCode\nUsed by procedures: mp:CalculateUptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "availability commitment"
+   },
+   "output": "## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:classUptimePct: class uptime commitment\nLinks: mp:ServiceClass -> value\n\n## mp:Basic: Basic\nAlso called: S3\nNo uptime commitment and no response targets.\n  mp:NoticeBasic: mp:minimumDays 30\n\n## mp:PilotAgreement: Pilot agreement\nNever carries commitments. Ignore any service class on it.\nPolicy: CP-05\nIs a kind of: mp:Agreement\nProperties from it: none declared\nLeads to: mp:Agreement\n\n## mp:BetaFeature: Beta feature\nCarries no commitments. Leave out of incident impact and uptime.\nPolicy: CP-17\nIs a kind of: mp:Feature\nProperties from it: none declared\nLeads to: mp:Feature\nWorked out from: mp:stage\n\nOther matches: mp:CreditBand, mp:OrderForm, mp:uptimePct, mp:ServiceClass, mp:CalculateCredit",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, b.*, s.*, k.* FROM crm_accounts a LEFT JOIN bill_customers b ON b.crm_ref=a.acct_id LEFT JOIN bill_subscriptions s ON s.cust_no=b.cust_no LEFT JOIN bill_skus k ON k.sku=s.sku WHERE a.acct_id='AC-1112' OR a.parent_acct_id='AC-1112'"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | cust_no | legal_name | crm_ref | currency | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | sku | descr | kind | builds_on | scope_cd\nAC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L | 50987 | TARN HOTELS | AC-1112 | EUR | 700187 | 50987 | MP-200 | 2700.0 | 2024-09-01 |  | A | MP-200 | Marlpit Plus | plan | MP-100 | O\n(1 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT g.*, t.term_key, t.term_value FROM crm_agreements g LEFT JOIN crm_agreement_terms t ON t.agr_id=g.agr_id WHERE g.acct_id IN ('AC-1112',(SELECT parent_acct_id FROM crm_accounts WHERE acct_id='AC-1112'))"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | group_cover | N\nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | notice_days | 30\nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | service_class | S3\nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | group_cover | N\nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | notice_days | 30\nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | service_class | S1\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at<'2026-11-01' AND (ended_at>='2026-10-01' OR ended_at IS NULL)"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0302-11 | Search index down | sv-search | eu,us | outage | 2026-03-02T15:25 |  | SUP\nINC-0408-18 | Shift sync down | sv-sync | eu,ap | outage | 2026-04-08T03:10 |  | CAP\nINC-1003-51 | Site locator down | sv-geo | uk,eu,us,ap | outage | 2026-10-03T10:05 | 2026-10-03T14:05 | CHG\nINC-1008-52 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-10-08T11:10 | 2026-10-08T18:10 | CAP\nINC-1014-53 | Event queue display fault | sv-queue | us | cosmetic | 2026-10-14T11:20 | 2026-10-14T12:55 | SUP\nINC-1019-54 | Notification sender slow | sv-notify | ap | degraded | 2026-10-19T15:00 | 2026-10-19T17:30 | CHG\nINC-1026-55 | Site locator slow | sv-geo | uk | degraded | 2026-10-26T08:20 | 2026-10-26T08:55 | BUG\n(7 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at<'2026-11-02' AND ends_at>='2026-09-30'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-119 | sv-geo | uk | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-120 | sv-geo | eu | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-121 | sv-geo | us | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-122 | sv-geo | ap | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T14:35\nMW-127 | sv-gate | eu | 2026-10-18 | 2026-10-28T22:00 | 2026-10-28T23:30\nMW-133 | sv-weather | uk | 2026-10-02 | 2026-10-09T22:00 | 2026-10-09T23:30\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.* FROM prod_tenants t JOIN bill_customers b ON b.cust_no=t.bill_cust_no WHERE b.crm_ref='AC-1112'"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-tarnhotel-987 | Tarn Hotels | 50987 | eu | live\nt-tarnhotel-987x | Tarn Hotels trial area | 50987 | ap | sandbox\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.1,
+   "kind": "tool",
+   "tool": "check_records",
+   "input": {
+    "ids": [
+     "AC-1112"
+    ]
+   },
+   "output": "AC-1112: no problems found",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 16.6,
+   "kind": "thinking",
+   "text": "I still need to pin down what each term means: which records count as affected, what countsAtRate is, the protected window, the S1 class, the credit amount, which region the incidents fall in, and what role the feature plays.\n\n"
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "incident affects customer"
+   },
+   "output": "## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:ExcusedIncident: Excused incident\nCaused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused.\nPolicy: CP-20\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:causeCode\nUsed by procedures: mp:CalculateUptime\n\n## mp:Incident: Incident\nKinds of it: mp:CosmeticFault, mp:ExcusedIncident, mp:Outage, mp:Slowdown, mp:UnclosedIncident\nProperties from it: mp:failed, mp:impairs, mp:takesDown\nLeads to: mp:UnclosedIncident (CP-29)\nWorked out from: mp:CosmeticFault (CP-18), mp:ExcusedIncident (CP-20), mp:Outage (CP-18), mp:Slowdown (CP-18), mp:UnclosedIncident (CP-29)\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\nOther matches: mp:LiveCustomer, mp:WindingDownCustomer, mp:Customer, mp:CalculateUptime, mp:BillingRecord, https://marlpit.example/ontology, mp:CriticalOutage, mp:failed, mp:BetaFeature",
+   "failed": false,
+   "ms": 8
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:ProtectedWindow"
+   },
+   "output": "## mp:ProtectedWindow: Protected window\nNotified at least 5 days before the day it started. Incident minutes inside it, for the same service and region, don't count. Windows with shorter notice give no protection.\nPolicy: CP-19\nIs a kind of: mp:MaintenanceWindow\nProperties from it: none declared\nLeads to: mp:MaintenanceWindow\nWorked out from: mp:MaintenanceWindow, mp:notifiedOn, mp:startedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:MaintenanceWindow: Maintenance window\nKinds of it: mp:ProtectedWindow\nProperties from it: mp:maintains\nLeads to: mp:ProtectedWindow (CP-19)\nWorked out from: mp:ProtectedWindow (CP-19)\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:countsAtRate"
+   },
+   "output": "## mp:countsAtRate: counts at rate\n\n## mp:Slowdown: Slowdown\nAlso called: degraded\nCounts at half its length, after taking off maintenance.\nPolicy: CP-18\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:impact\nUsed by procedures: mp:CalculateUptime\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:closedAt: closed at\nLinks: any -> xsd:dateTime\nExample: case/88800 mp:closedAt 2026-04-18T02:04:00\n\n## mp:endedAt: ended at\nLinks: any -> xsd:dateTime\nExample: maintenance/MW-136 mp:endedAt 2026-09-09T23:30:00\nLeads to: mp:UnclosedIncident (CP-29)\nUsed by procedures: mp:FindMajorIncidents\n\nOther matches: mp:openedAt, mp:startedAt, mp:firstReplyAt, mp:ProtectedWindow, mp:Outage, mp:CosmeticFault, mp:CommittedFeature, mp:SandboxWorkspace, mp:SuspendedSubscription",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:Slowdown"
+   },
+   "output": "## mp:Slowdown: Slowdown\nAlso called: degraded\nCounts at half its length, after taking off maintenance.\nPolicy: CP-18\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:impact\nUsed by procedures: mp:CalculateUptime\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:classUptimePct"
+   },
+   "output": "## mp:classUptimePct: class uptime commitment\nLinks: mp:ServiceClass -> value\n\n## mp:uptimePct: negotiated uptime\nReplaces the figure that comes with the service class. This applies to Basic too, which then has an uptime commitment.\nPolicy: CP-09\nLinks: any -> value\nExample: agreement/AGR-3153 mp:uptimePct 99.7\n\n## mp:ServiceClass: Service class\nThe level of promise in the governing agreement. A customer with no governing agreement has no uptime commitment and no response targets.\nPolicy: CP-08\nProperties from it: mp:classUptimePct\nProperties pointing to it: mp:forClass, mp:serviceClass\n  mp:Basic\n  mp:Standard: mp:classUptimePct 99.5\n  mp:Assured: mp:classUptimePct 99.9\n\n## mp:creditPct: credit percent\nLinks: any -> value\n\n## mp:creditCapPct: credit cap\nPercent of monthly fees. 20 if not stated.\nLinks: any -> value\nExample: agreement/AGR-3167 mp:creditCapPct 30\nUsed by procedures: mp:CalculateCredit\n\nOther matches: mp:forClass, mp:serviceClass, mp:CalculateCredit, mp:CalculateUptime, mp:Basic, mp:BetaFeature, mp:impairs, mp:PilotAgreement, mp:CommittedFeature",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "S1"
+   },
+   "output": "## mp:Assured: Assured\nAlso called: gold, S1\nmp:classUptimePct: 99.9\n  mp:NoticeAssured: mp:minimumDays 180\n  mp:TargetAssured1: mp:forSeverity 1; mp:withinMinutes 30\n  mp:TargetAssured2: mp:forSeverity 2; mp:withinMinutes 120\n  mp:TargetAssured3: mp:forSeverity 3; mp:withinMinutes 480\n  mp:TargetAssured4: mp:forSeverity 4; mp:withinMinutes 1440",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:FindGoverningAgreement"
+   },
+   "output": "## mp:FindGoverningAgreement: Find the governing agreement\nAlso called: which contract applies\n1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: mp:amendedBy, mp:coverCandidate, mp:ownedBy, mp:serviceClass\n\n## mp:coverCandidate: cover candidate\nAlso called: governing agreement\nEvery master agreement that could govern the account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See procedure FindGoverningAgreement.\nPolicy: CP-04\nLinks: mp:Account -> mp:MasterAgreement\nExample: account/AC-1083 mp:coverCandidate agreement/AGR-3038\nWorked out from: mp:GroupCoverAgreement, mp:MasterAgreement (CP-03), mp:partyTo, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:FindGoverningAgreement\n\n## mp:ServiceClass: Service class\nThe level of promise in the governing agreement. A customer with no governing agreement has no uptime commitment and no response targets.\nPolicy: CP-08\nProperties from it: mp:classUptimePct\nProperties pointing to it: mp:forClass, mp:serviceClass\n  mp:Basic\n  mp:Standard: mp:classUptimePct 99.5\n  mp:Assured: mp:classUptimePct 99.9\n\n## mp:FindNoticeDeadline: Find the last day to give notice\nAlso called: renewal\nEnd date minus noticeDays, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: mp:endsOn, mp:newEndsOn, mp:noticeDays\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\nOther matches: mp:FindAffectedCustomers, mp:NoticeRule, mp:Agreement, mp:PilotAgreement, mp:GroupCoverAgreement, mp:OpenEndedAgreement, mp:MasterAgreement, mp:ResponseTarget, mp:amends",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:takesDown"
+   },
+   "output": "## mp:takesDown: takes down\nEvery service hit, directly or through the chain.\nPolicy: CP-14\nLinks: mp:Incident -> mp:Service\nExample: incident/INC-0122-04 mp:takesDown service/sv-pay\nLeads to: mp:CriticalOutage (CP-28), mp:impairs (CP-15)\nWorked out from: mp:failed, mp:propsUp\n\n## mp:prefers: prefers\nAlso called: soft dependency\nLosing the other service does not take this one down.\nLinks: mp:Service -> mp:Service\nExample: service/sv-search mp:prefers service/sv-dir\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:CriticalOutage: Critical outage\nAn outage that takes down a critical service, directly or through the chain. Not every one is a major incident: that also depends on how long it lasted. See procedure FindMajorIncidents.\nPolicy: CP-28\nIs a kind of: mp:Outage\nProperties from it: none declared\nLeads to: mp:Outage (CP-18)\nWorked out from: mp:CriticalService, mp:Outage (CP-18), mp:takesDown (CP-14)\nUsed by procedures: mp:FindMajorIncidents\n\n## mp:lifecycle: lifecycle code\nL live, W winding down, P prospect, X closed.\nLinks: mp:Account -> value\nExample: account/AC-1154 mp:lifecycle P\nLeads to: mp:ClosedAccount, mp:LiveCustomer, mp:Prospect, mp:WindingDownCustomer\n\nOther matches: mp:propsUp, mp:Customer, mp:FindGoverningAgreement, mp:CalculateCredit, mp:CalculateUptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:impairs"
+   },
+   "output": "## mp:impairs: impairs\nEvery feature that lost a service it requires. Filter to CommittedFeature for impact and uptime.\nPolicy: CP-15\nLinks: mp:Incident -> mp:Feature\nExample: incident/INC-1122-60 mp:impairs feature/overtime-rules\nWorked out from: mp:requiredFor, mp:takesDown (CP-14)\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:enhancedBy: enhanced by\nNice to have. Losing the service does not impair the feature.\nLinks: mp:Feature -> mp:Service\nExample: feature/custom-reports mp:enhancedBy service/sv-export",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:UnclosedIncident"
+   },
+   "output": "## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:Incident: Incident\nKinds of it: mp:CosmeticFault, mp:ExcusedIncident, mp:Outage, mp:Slowdown, mp:UnclosedIncident\nProperties from it: mp:failed, mp:impairs, mp:takesDown\nLeads to: mp:UnclosedIncident (CP-29)\nWorked out from: mp:CosmeticFault (CP-18), mp:ExcusedIncident (CP-20), mp:Outage (CP-18), mp:Slowdown (CP-18), mp:UnclosedIncident (CP-29)\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\n## mp:ExcusedIncident: Excused incident\nCaused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused.\nPolicy: CP-20\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:causeCode\nUsed by procedures: mp:CalculateUptime\n\n## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\nOther matches: mp:CriticalOutage, mp:failed, mp:BetaFeature, mp:CommittedFeature, mp:UnplacedWorkspace, mp:SandboxWorkspace, mp:ProtectedWindow, mp:CalculateUptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:failed"
+   },
+   "output": "## mp:failed: failed\nThe service where the incident began.\nLinks: mp:Incident -> mp:Service\nExample: incident/INC-1122-60 mp:failed service/sv-queue\nLeads to: mp:takesDown (CP-14)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT f.*, sf.sku, fs.service_key, fs.role FROM prod_features f JOIN prod_sku_features sf USING(feature_key) LEFT JOIN prod_feature_services fs USING(feature_key) WHERE sf.sku IN ('MP-200','MP-100')"
+   },
+   "output": "feature_key | name | module | stage | sku | service_key | role\nrota-builder | Rota builder | Planning | ga | MP-100 | sv-rota | required\nrota-builder | Rota builder | Planning | ga | MP-100 | sv-search | enhancing\nrota-templates | Rota templates | Planning | ga | MP-100 | sv-rota | required\nshift-publish | Shift publishing | Planning | ga | MP-100 | sv-push | enhancing\nshift-publish | Shift publishing | Planning | ga | MP-100 | sv-sync | required\nstaff-profiles | Staff profiles | People | ga | MP-100 | sv-dir | required\nstaff-profiles | Staff profiles | People | ga | MP-100 | sv-files | enhancing\nleave-requests | Leave requests | People | ga | MP-100 | sv-email | enhancing\nleave-requests | Leave requests | People | ga | MP-100 | sv-leave | required\nweb-clock | Web clock-in | Time | ga | MP-100 | sv-clock | required\nmobile-rota | Mobile rota | Planning | ga | MP-100 | sv-gate | required\nmobile-rota | Mobile rota | Planning | ga | MP-100 | sv-push | enhancing\nemail-alerts | Email alerts | Messaging | ga | MP-100 | sv-email | required\nshift-swaps | Shift swaps | Planning | ga | MP-200 | sv-push | enhancing\nshift-swaps | Shift swaps | Planning | ga | MP-200 | sv-swap | required\nopen-shifts | Open shift board | Planning | ga | MP-200 | sv-geo | enhancing\nopen-shifts | Open shift board | Planning | ga | MP-200 | sv-swap | required\ngeo-clock | Location clock-in | Time | ga | MP-200 | sv-clock | required\ngeo-clock | Location clock-in | Time | ga | MP-200 | sv-geo | required\npush-alerts | Push alerts | Messaging | ga | MP-200 | sv-push | required\nsms-alerts | Text alerts | Messaging | ga | MP-200 | sv-sms | required\ndoc-vault | Staff document vault | People | ga | MP-200 | sv-files | required\ndoc-vault | Staff document vault | People | ga | MP-200 | sv-search | enhancing\nbreak-tracking | Break tracking | Time | ga | MP-200 | sv-clock | required\ntimesheet-approve | Timesheet approval | Time | ga | MP-200 | sv-clock | required\ntimesheet-approve | Timesheet approval | Time | ga | MP-200 | sv-dir | required\n(26 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 17.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?s ?p ?o WHERE { ?s mp:recordId ?id . FILTER(?id IN (\"INC-1003-51\",\"INC-1008-52\",\"MW-120\",\"AC-1112\",\"AGR-3060\",\"t-tarnhotel-987\")) ?s ?p ?o }"
+   },
+   "output": "s | p | o\nmaintenance/MW-120 | mp:endedAt | 2026-10-03T11:05:00\nmaintenance/MW-120 | mp:startedAt | 2026-10-03T09:35:00\nmaintenance/MW-120 | mp:notifiedOn | 2026-09-26\nmaintenance/MW-120 | mp:inRegion | region/eu\nmaintenance/MW-120 | mp:maintains | service/sv-geo\nmaintenance/MW-120 | mp:recordId | MW-120\nmaintenance/MW-120 | rdf:type | mp:MaintenanceWindow\nmaintenance/MW-120 | rdf:type | mp:ProtectedWindow\nincident/INC-1008-52 | mp:causeCode | CAP\nincident/INC-1008-52 | mp:endedAt | 2026-10-08T18:10:00\nincident/INC-1008-52 | mp:startedAt | 2026-10-08T11:10:00\nincident/INC-1008-52 | mp:impact | outage\nincident/INC-1008-52 | mp:inRegion | region/ap\nincident/INC-1008-52 | mp:inRegion | region/us\nincident/INC-1008-52 | mp:inRegion | region/eu\nincident/INC-1008-52 | mp:inRegion | region/uk\nincident/INC-1008-52 | mp:failed | service/sv-ident\nincident/INC-1008-52 | mp:recordId | INC-1008-52\nincident/INC-1008-52 | rdfs:label | Sign-in down\nincident/INC-1008-52 | rdf:type | mp:Incident\nincident/INC-1008-52 | mp:impairs | feature/rest-api\nincident/INC-1008-52 | mp:takesDown | service/sv-api\nincident/INC-1008-52 | mp:impairs | feature/mobile-rota\nincident/INC-1008-52 | mp:takesDown | service/sv-gate\nincident/INC-1008-52 | mp:impairs | feature/sso\nincident/INC-1008-52 | rdf:type | mp:CriticalOutage\nincident/INC-1008-52 | mp:takesDown | service/sv-ident\nincident/INC-1008-52 | rdf:type | mp:Outage\nincident/INC-1003-51 | mp:causeCode | CHG\nincident/INC-1003-51 | mp:endedAt | 2026-10-03T14:05:00\nincident/INC-1003-51 | mp:startedAt | 2026-10-03T10:05:00\nincident/INC-1003-51 | mp:impact | outage\nincident/INC-1003-51 | mp:inRegion | region/ap\nincident/INC-1003-51 | mp:inRegion | region/us\nincident/INC-1003-51 | mp:inRegion | region/eu\nincident/INC-1003-51 | mp:inRegion | region/uk\nincident/INC-1003-51 | mp:failed | service/sv-geo\nincident/INC-1003-51 | mp:recordId | INC-1003-51\nincident/INC-1003-51 | rdfs:label | Site locator down\nincident/INC-1003-51 | rdf:type | mp:Incident\nincident/INC-1003-51 | mp:impairs | feature/geo-clock\nincident/INC-1003-51 | mp:takesDown | service/sv-geo\nincident/INC-1003-51 | rdf:type | mp:Outage\nworkspace/t-tarnhotel-987 | mp:environment | live\nworkspace/t-tarnhotel-987 | mp:homeRegion | region/eu\nworkspace/t-tarnhotel-987 | mp:usesBillingRecord | billing/50987\nworkspace/t-tarnhotel-987 | mp:recordId | t-tarnhotel-987\nworkspace/t-tarnhotel-987 | rdfs:label | Tarn Hotels\nworkspace/t-tarnhotel-987 | rdf:type | mp:Workspace\nworkspace/t-tarnhotel-987 | mp:workspaceOf | account/AC-1112\nworkspace/t-tarnhotel-987 | rdf:type | mp:LiveWorkspace\nagreement/AGR-3060 | mp:noticeDays | 30\nagreement/AGR-3060 | mp:groupCover | N\nagreement/AGR-3060 | mp:serviceClass | mp:Assured\nagreement/AGR-3060 | mp:endsOn | 2028-05-31\nagreement/AGR-3060 | mp:startsOn | 2026-06-01\nagreement/AGR-3060 | mp:signedOn | 2026-05-18\nagreement/AGR-3060 | mp:recordId | AGR-3060\nagreement/AGR-3060 | rdf:type | mp:MasterAgreement\nagreement/AGR-3060 | rdf:type | mp:Agreement\naccount/AC-1112 | mp:billedAs | billing/50987\naccount/AC-1112 | mp:partyTo | agreement/AGR-3060\naccount/AC-1112 | mp:partyTo | agreement/AGR-3059\naccount/AC-1112 | mp:country | NL\naccount/AC-1112 | mp:sector | Hospitality\naccount/AC-1112 | mp:lifecycle | L\naccount/AC-1112 | mp:accountKind | customer\naccount/AC-1112 | mp:recordId | AC-1112\naccount/AC-1112 | rdfs:label | Tarn Hotels\naccount/AC-1112 | rdf:type | mp:Account\naccount/AC-1112 | mp:hasWorkspace | workspace/t-tarnhotel-987x\naccount/AC-1112 | mp:hasWorkspace | workspace/t-tarnhotel-987\naccount/AC-1112 | mp:benefitsFrom | subscription/700187\naccount/AC-1112 | rdf:type | mp:Customer\naccount/AC-1112 | mp:coverCandidate | agreement/AGR-3059\naccount/AC-1112 | mp:coverCandidate | agreement/AGR-3060\naccount/AC-1112 | mp:holds | subscription/700187\naccount/AC-1112 | rdf:type | mp:LiveCustomer\n(78 rows)",
+   "failed": false,
+   "ms": 1117
+  },
+  {
+   "at": 22.2,
+   "kind": "thinking",
+   "text": "I'm folding the MP-100 mobile-rota and geo outages into the MP-200 total: 600 minutes out of 44,640, about 1.344% downtime. That drops uptime to 98.656%, a shortfall of 1.244 points, which hits the 25% band but gets capped at 20%, giving 540. I've ruled out the slow-notification and queue causes. Now I'm checking how MP-100's inheritance comes through builds_on.\n\nI'm confirming that MP-200's builds_on link brings in MP-100's outages, and checking the total without them: 180 minutes gives a 20-point band of 270. I'll do one check on whether builds_on really means inheritance here, since that could be a trap.\n\n"
+  },
+  {
+   "at": 22.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "builds on"
+   },
+   "output": "## mp:buildsOn: builds on\nLinks: mp:Product -> mp:Product\nExample: product/MX-55 mp:buildsOn product/MX-50\nLeads to: mp:includes (CP-11)\n\n## mp:includes: includes\nEvery feature in the product, including those from the products it builds on.\nPolicy: CP-11\nLinks: mp:Product -> mp:Feature\nExample: product/MP-350 mp:includes feature/email-alerts\nWorked out from: mp:adds, mp:buildsOn\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:announcedOn: announced on\nLinks: any -> xsd:date\nExample: retirement/doc-vault mp:announcedOn 2026-09-28\n\n## mp:notifiedOn: notified on\nLinks: any -> xsd:date\nExample: maintenance/MW-136 mp:notifiedOn 2026-09-05\nLeads to: mp:ProtectedWindow (CP-19)\n\n## mp:retiresOn: retires on\nLinks: any -> xsd:date\nExample: retirement/doc-vault mp:retiresOn 2027-01-15\n\nOther matches: mp:signedOn, mp:startedOn, mp:startsOn, mp:endedOn, mp:terminatedOn, mp:endsOn, mp:workspaceOn, mp:AddOn, mp:newEndsOn",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 22.2,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?p ?f WHERE { ?p mp:recordId \"MP-200\" . ?p mp:includes ?f }"
+   },
+   "output": "p | f\nproduct/MP-200 | feature/email-alerts\nproduct/MP-200 | feature/mobile-rota\nproduct/MP-200 | feature/web-clock\nproduct/MP-200 | feature/leave-requests\nproduct/MP-200 | feature/staff-profiles\nproduct/MP-200 | feature/shift-publish\nproduct/MP-200 | feature/rota-templates\nproduct/MP-200 | feature/rota-builder\nproduct/MP-200 | feature/shift-swaps\nproduct/MP-200 | feature/open-shifts\nproduct/MP-200 | feature/geo-clock\nproduct/MP-200 | feature/push-alerts\nproduct/MP-200 | feature/sms-alerts\nproduct/MP-200 | feature/doc-vault\nproduct/MP-200 | feature/break-tracking\nproduct/MP-200 | feature/timesheet-approve\n(16 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 25.3,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 540,
+   "date": null,
+   "text": "EUR",
+   "left_out": [],
+   "explanation": "AGR-3060 (Assured, 99.9%) governs, and the only live workspace is in the EU. INC-1003-51 counts 180 minutes (240 less 60 inside protected window MW-120) via location clock-in, and INC-1008-52 counts 420 minutes via mobile rota, which MP-200 inherits from MP-100. That is 600 of 44,640 minutes, so uptime is 98.656% and the shortfall 1.244 points: the 25% band, capped at the default 20%. 20% of the EUR 2,700 monthly fee is EUR 540."
+  }
+ ],
+ "calls": 4,
+ "usd": 0.138574,
+ "usage": {
+  "input": 10,
+  "cache_write": 16159,
+  "cache_read": 30197,
+  "output": 2585
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 25.3
+}

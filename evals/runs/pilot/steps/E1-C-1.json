@@ -1,0 +1,153 @@
+{
+ "qid": "E1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 540, correct is 540.0"
+ },
+ "run_id": "b73a0150183f",
+ "tag": "pilot/E1/C/1",
+ "setup": "C",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What service credit do we owe AC-1112 for October 2026? Give the amount in its billing currency.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 540,
+  "date": null,
+  "text": "EUR",
+  "left_out": [],
+  "explanation": "AGR-3060 (Assured, 99.9%) governs on 31 October. INC-1003-51 counts 180 minutes (240 less 60 inside protected window MW-120, hitting geo-clock) and INC-1008-52 counts 420 minutes (sign-in takes down the gateway, hitting mobile-rota), so 600 of 44,640 minutes gives 98.656% uptime. The 1.244-point shortfall falls in the 25% band, limited by the default 20% cap, so the credit is 20% of the EUR 2,700 monthly fee = EUR 540."
+ },
+ "steps": [
+  {
+   "at": 11.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE up(id,p,l) AS (SELECT acct_id,parent_acct_id,0 FROM crm_accounts WHERE acct_id='AC-1112' UNION SELECT a.acct_id,a.parent_acct_id,l+1 FROM crm_accounts a JOIN up ON a.acct_id=up.p) SELECT up.l,a.*,g.*,t.term_key,t.term_value FROM up JOIN crm_accounts a ON a.acct_id=up.id LEFT JOIN crm_agreements g ON g.acct_id=a.acct_id LEFT JOIN crm_agreement_terms t ON t.agr_id=g.agr_id"
+   },
+   "output": "l | acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\n0 | AC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L | AGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | group_cover | N\n0 | AC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L | AGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | notice_days | 30\n0 | AC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L | AGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | service_class | S3\n0 | AC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L | AGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | group_cover | N\n0 | AC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L | AGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | notice_days | 30\n0 | AC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L | AGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | service_class | S1\n(6 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 11.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE up(id,p,l) AS (SELECT acct_id,parent_acct_id,0 FROM crm_accounts WHERE acct_id='AC-1112' UNION SELECT a.acct_id,a.parent_acct_id,l+1 FROM crm_accounts a JOIN up ON a.acct_id=up.p) SELECT up.l,b.*,s.*,k.* FROM up JOIN bill_customers b ON b.crm_ref=up.id LEFT JOIN bill_subscriptions s ON s.cust_no=b.cust_no LEFT JOIN bill_skus k ON k.sku=s.sku"
+   },
+   "output": "l | cust_no | legal_name | crm_ref | currency | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | sku | descr | kind | builds_on | scope_cd\n0 | 50987 | TARN HOTELS | AC-1112 | EUR | 700187 | 50987 | MP-200 | 2700.0 | 2024-09-01 |  | A | MP-200 | Marlpit Plus | plan | MP-100 | O\n(1 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 11.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.* FROM prod_tenants t JOIN bill_customers b ON b.cust_no=t.bill_cust_no WHERE b.crm_ref='AC-1112'"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-tarnhotel-987 | Tarn Hotels | 50987 | eu | live\nt-tarnhotel-987x | Tarn Hotels trial area | 50987 | ap | sandbox\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 11.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at LIKE '2026-10%'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-1003-51 | Site locator down | sv-geo | uk,eu,us,ap | outage | 2026-10-03T10:05 | 2026-10-03T14:05 | CHG\nINC-1008-52 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-10-08T11:10 | 2026-10-08T18:10 | CAP\nINC-1014-53 | Event queue display fault | sv-queue | us | cosmetic | 2026-10-14T11:20 | 2026-10-14T12:55 | SUP\nINC-1019-54 | Notification sender slow | sv-notify | ap | degraded | 2026-10-19T15:00 | 2026-10-19T17:30 | CHG\nINC-1026-55 | Site locator slow | sv-geo | uk | degraded | 2026-10-26T08:20 | 2026-10-26T08:55 | BUG\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 11.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at >= '2026-09-29' AND starts_at<'2026-11-03'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-119 | sv-geo | uk | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-120 | sv-geo | eu | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-121 | sv-geo | us | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-122 | sv-geo | ap | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T14:35\nMW-127 | sv-gate | eu | 2026-10-18 | 2026-10-28T22:00 | 2026-10-28T23:30\nMW-133 | sv-weather | uk | 2026-10-02 | 2026-10-09T22:00 | 2026-10-09T23:30\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 11.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 11.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT f.feature_key,f.stage,(SELECT group_concat(service_key||':'||role) FROM prod_feature_services x WHERE x.feature_key=f.feature_key) sv,(SELECT group_concat(sku) FROM prod_sku_features x WHERE x.feature_key=f.feature_key) skus FROM prod_features f"
+   },
+   "output": "feature_key | stage | sv | skus\nrota-builder | ga | sv-rota:required,sv-search:enhancing | MP-100\nrota-templates | ga | sv-rota:required | MP-100\nshift-publish | ga | sv-sync:required,sv-push:enhancing | MP-100\nstaff-profiles | ga | sv-dir:required,sv-files:enhancing | MP-100\nleave-requests | ga | sv-leave:required,sv-email:enhancing | MP-100\nweb-clock | ga | sv-clock:required | MP-100\nmobile-rota | ga | sv-gate:required,sv-push:enhancing | MP-100\nemail-alerts | ga | sv-email:required | MP-100\nshift-swaps | ga | sv-swap:required,sv-push:enhancing | MP-200\nopen-shifts | ga | sv-swap:required,sv-geo:enhancing | MP-200\ngeo-clock | ga | sv-clock:required,sv-geo:required | MP-200\npush-alerts | ga | sv-push:required | MP-200\nsms-alerts | ga | sv-sms:required | MP-200\ndoc-vault | ga | sv-files:required,sv-search:enhancing | MP-200\nbreak-tracking | ga | sv-clock:required | MP-200\ntimesheet-approve | ga | sv-clock:required,sv-dir:required | MP-200\nmulti-site | ga | sv-rota:required,sv-geo:enhancing | MP-300\naudit-log | ga | sv-audit:required | MP-300\nsso | ga | sv-ident:required | MP-300\nrole-design | ga | sv-dir:required | MP-300\nbulk-import | ga | sv-files:required,sv-dir:required | MP-300\nmulti-language | ga | sv-trans:required | MP-300\nrota-assistant | beta | sv-assist:required | MP-300\ngroup-directory | ga | sv-dir:required,sv-search:required | MP-350\nstaff-lending | ga | sv-swap:required,sv-dir:required | MP-350\ngroup-rollup | ga | sv-rota:required,sv-lake:required | MP-350\ndemand-forecast | ga | sv-demand:required,sv-weather:enhancing | MX-10\nauto-staffing | ga | sv-demand:required,sv-rota:required | MX-10\nweather-adjust | beta | sv-weather:required | MX-10\npay-export | ga | sv-pay:required,sv-export:required | MX-20\novertime-rules | ga | sv-pay:required | MX-20\nlegacy-csv | ga | sv-export:required | MX-20\nrest-checks | ga | sv-rules:required | MX-30\nhours-cap | ga | sv-rules:required,sv-clock:required | MX-30\ninspection-pack | ga | sv-audit:required,sv-export:required | MX-30\nrest-api | ga | sv-api:required | MX-40\nwebhooks | ga | sv-hooks:required | MX-40\nlegacy-feed | ga | sv-export:required | MX-40\nlabour-dash | ga | sv-dash:required | MX-50\nabsence-trends | ga | sv-dash:required,sv-leave:required | MX-50\ncustom-reports | ga | sv-lake:required,sv-export:enhancing | MX-50\ngroup-insights | ga | sv-dash:required | MX-55\n(42 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 11.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.7,
+   "kind": "thinking",
+   "text": "The geo outage is 240 minutes, but 60 of those overlap with the 10:05\u201311:05 window, leaving 180 minutes that count. Maintenance was notified on 09-26 for a 10-03 start, which is 7 days of notice, so the geo-clock is covered under MP-200 and that outage is affected. The 420-minute ident outage also counts, since mobile-rota depends on sv-gate, which depends on ident, and it isn't protected. Together that's 600 minutes against a 44,640-minute month, about 1.344% downtime, leaving uptime at 98.656% against a 99.9% commitment, a shortfall of 1 point.\n\nThe shortfall works out to 1.244 points, which means the 25% penalty applies but gets capped at 20%, so the credit comes to 540 EUR. Next I want to check whether any maintenance window started earlier overlaps the ident outage, and whether AGR-3060 has any amendments under a different account ID, which seems unlikely but is quick to confirm.\n\n"
+  },
+  {
+   "at": 15.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT g.*,t.term_key,t.term_value FROM crm_agreements g LEFT JOIN crm_agreement_terms t USING(agr_id) WHERE under_agr_id='AGR-3060'"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 976.9,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 540,
+   "date": null,
+   "text": "EUR",
+   "left_out": [],
+   "explanation": "AGR-3060 (Assured, 99.9%) governs on 31 October. INC-1003-51 counts 180 minutes (240 less 60 inside protected window MW-120, hitting geo-clock) and INC-1008-52 counts 420 minutes (sign-in takes down the gateway, hitting mobile-rota), so 600 of 44,640 minutes gives 98.656% uptime. The 1.244-point shortfall falls in the 25% band, limited by the default 20% cap, so the credit is 20% of the EUR 2,700 monthly fee = EUR 540."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.670554,
+ "usage": {
+  "input": 8,
+  "cache_write": 34960,
+  "cache_read": 49591,
+  "output": 1843
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 976.9
+}

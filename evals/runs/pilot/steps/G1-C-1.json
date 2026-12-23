@@ -1,0 +1,76 @@
+{
+ "qid": "G1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "correctly said it can't be determined"
+ },
+ "run_id": "783600902847",
+ "tag": "pilot/G1/C/1",
+ "setup": "C",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What is AC-1117's service class today? Answer Assured, Standard, Basic or None.",
+ "status": "submitted",
+ "answer": {
+  "status": "cannot_be_determined",
+  "ids": [],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AC-1117 has two of its own open-ended master agreements in force on 2026-11-30: AGR-3065 (Basic, from 2025-02-01) and AGR-3178 (Assured, from 2025-12-01), with no termination or amendment on either. Under CP-10, when two candidates are in force for the same account, the service class cannot be determined. The S1 on order form AGR-3161 is ignored because order forms never change commitments (CP-06)."
+ },
+ "steps": [
+  {
+   "at": 6.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE up(id,lvl) AS (SELECT 'AC-1117',0 UNION ALL SELECT a.parent_acct_id,lvl+1 FROM up JOIN crm_accounts a ON a.acct_id=up.id WHERE a.parent_acct_id IS NOT NULL AND lvl<10) SELECT up.lvl,c.name,c.kind ckind,c.lifecycle_cd,g.*,t.term_key,t.term_value FROM up LEFT JOIN crm_accounts c ON c.acct_id=up.id LEFT JOIN crm_agreements g ON g.acct_id=up.id LEFT JOIN crm_agreement_terms t ON t.agr_id=g.agr_id ORDER BY lvl,g.agr_id"
+   },
+   "output": "lvl | name | ckind | lifecycle_cd | agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\n0 | Fairlea Outfitters | customer | L | AGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | group_cover | N\n0 | Fairlea Outfitters | customer | L | AGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | notice_days | 30\n0 | Fairlea Outfitters | customer | L | AGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | service_class | S3\n0 | Fairlea Outfitters | customer | L | AGR-3161 | AC-1117 | order | AGR-3065 | 2026-02-01 | 2026-02-01 |  |  | service_class | S1\n0 | Fairlea Outfitters | customer | L | AGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | group_cover | N\n0 | Fairlea Outfitters | customer | L | AGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | notice_days | 60\n0 | Fairlea Outfitters | customer | L | AGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | service_class | S1\n(7 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 6.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE up(id,lvl) AS (SELECT 'AC-1117',0 UNION ALL SELECT a.parent_acct_id,lvl+1 FROM up JOIN crm_accounts a ON a.acct_id=up.id WHERE a.parent_acct_id IS NOT NULL AND lvl<10) SELECT x.*,t.term_key,t.term_value FROM crm_agreements x LEFT JOIN crm_agreement_terms t ON t.agr_id=x.agr_id WHERE x.under_agr_id IN (SELECT agr_id FROM crm_agreements WHERE acct_id IN (SELECT id FROM up))"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAGR-3161 | AC-1117 | order | AGR-3065 | 2026-02-01 | 2026-02-01 |  |  | service_class | S1\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 9.6,
+   "kind": "thinking",
+   "text": "I'm noting that two of the items are still in force, but it isn't possible to tell from what I have what their status is.\n\n"
+  },
+  {
+   "at": 9.6,
+   "kind": "answer",
+   "status": "cannot_be_determined",
+   "ids": [],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AC-1117 has two of its own open-ended master agreements in force on 2026-11-30: AGR-3065 (Basic, from 2025-02-01) and AGR-3178 (Assured, from 2025-12-01), with no termination or amendment on either. Under CP-10, when two candidates are in force for the same account, the service class cannot be determined. The S1 on order form AGR-3161 is ignored because order forms never change commitments (CP-06)."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.035917,
+ "usage": {
+  "input": 6,
+  "cache_write": 1415,
+  "cache_read": 49588,
+  "output": 945
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 9.6
+}

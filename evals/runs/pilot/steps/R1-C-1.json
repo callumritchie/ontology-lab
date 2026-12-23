@@ -1,0 +1,99 @@
+{
+ "qid": "R1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "9479dc21e2d6",
+ "tag": "pilot/R1/C/1",
+ "setup": "C",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "If the Event queue service failed, which other services would go down with it? Give the service keys.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "sv-sync",
+   "sv-notify",
+   "sv-audit",
+   "sv-hooks",
+   "sv-clock",
+   "sv-swap",
+   "sv-pay",
+   "sv-push",
+   "sv-sms",
+   "sv-email"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "Followed hard dependencies transitively from sv-queue (CP-14). sv-sync, sv-notify, sv-audit and sv-hooks need it directly; sv-clock, sv-swap, sv-pay, sv-push, sv-sms and sv-email go down through the chain. Soft dependencies, such as sv-export on sv-email, do not take a service down."
+ },
+ "steps": [
+  {
+   "at": 2.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 2.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.8,
+   "kind": "text",
+   "text": "Direct: sync, notify, audit, hooks. Through sync: clock, swap, then pay through clock. Through notify: push, sms, email. Nothing depends hard on the rest."
+  },
+  {
+   "at": 6.8,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "sv-sync",
+    "sv-notify",
+    "sv-audit",
+    "sv-hooks",
+    "sv-clock",
+    "sv-swap",
+    "sv-pay",
+    "sv-push",
+    "sv-sms",
+    "sv-email"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "Followed hard dependencies transitively from sv-queue (CP-14). sv-sync, sv-notify, sv-audit and sv-hooks need it directly; sv-clock, sv-swap, sv-pay, sv-push, sv-sms and sv-email go down through the chain. Soft dependencies, such as sv-export on sv-email, do not take a service down."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.027041,
+ "usage": {
+  "input": 6,
+  "cache_write": 1260,
+  "cache_read": 49585,
+  "output": 540
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 6.8
+}

@@ -42,11 +42,12 @@ class World:
         for a in self.accounts.values():
             if a["parent_acct_id"]:
                 self.children[a["parent_acct_id"]].append(a["acct_id"])
-        self.cust_of, self.acct_of = {}, {}
+        self.cust_of, self.acct_of, self.currency = {}, {}, {}
         for r in q("bill_customers"):
             self.acct_of[r["cust_no"]] = r["crm_ref"]
             if r["crm_ref"]:
                 self.cust_of[r["crm_ref"]] = r["cust_no"]
+                self.currency[r["crm_ref"]] = r["currency"]
         self.skus = {r["sku"]: r for r in q("bill_skus")}
         self.subs = defaultdict(list)
         for r in q("bill_subscriptions"):

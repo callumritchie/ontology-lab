@@ -1,0 +1,113 @@
+{
+ "qid": "I2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "1e82fa571d6e",
+ "tag": "pilot/I2/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which customers are governed by agreement AGR-3020 today? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1036",
+   "AC-1037",
+   "AC-1038"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AGR-3020 is AC-1036's only master agreement, is in force on 2026-11-30 and has group cover, which no started amendment changes. Its subsidiaries AC-1037 (winding down, still a customer) and AC-1038 (live) have no agreements of their own, so they take cover from it (CP-01, CP-03, CP-04)."
+ },
+ "steps": [
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_agreements WHERE agr_id='AGR-3020' OR under_agr_id='AGR-3020' OR acct_id=(SELECT acct_id FROM crm_agreements WHERE agr_id='AGR-3020')"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on\nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 | \nAGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  | \nAGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  | \nAGR-3111 | AC-1036 | order | AGR-3020 | 2026-09-01 | 2026-09-01 |  | \n(4 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE t(id) AS (SELECT acct_id FROM crm_agreements WHERE agr_id='AGR-3020' UNION SELECT a.acct_id FROM crm_accounts a JOIN t ON a.parent_acct_id=t.id) SELECT a.*, g.* FROM crm_accounts a JOIN t ON t.id=a.acct_id LEFT JOIN crm_agreements g ON g.acct_id=a.acct_id"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on\nAC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 | \nAC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  | \nAC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  | \nAC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3111 | AC-1036 | order | AGR-3020 | 2026-09-01 | 2026-09-01 |  | \nAC-1037 | Ember Calder Care Homes | customer | Care | CA | AC-1036 | W |  |  |  |  |  |  |  | \nAC-1038 | Ember Thistle Care Homes | customer | Care | GB | AC-1036 | L |  |  |  |  |  |  |  | \n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_agreement_terms WHERE agr_id='AGR-3020' OR term_value LIKE '%3020%' OR agr_id IN (SELECT agr_id FROM crm_agreements WHERE under_agr_id='AGR-3020')"
+   },
+   "output": "agr_id | term_key | term_value\nAGR-3020 | service_class | S1\nAGR-3020 | group_cover | Y\nAGR-3020 | notice_days | 60\nAGR-3109 | ends_on | 2027-09-28\nAGR-3110 | notice_days | 75\nAGR-3111 | service_class | S2\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.8,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1036",
+    "AC-1037",
+    "AC-1038"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AGR-3020 is AC-1036's only master agreement, is in force on 2026-11-30 and has group cover, which no started amendment changes. Its subsidiaries AC-1037 (winding down, still a customer) and AC-1038 (live) have no agreements of their own, so they take cover from it (CP-01, CP-03, CP-04)."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.031869,
+ "usage": {
+  "input": 6,
+  "cache_write": 2590,
+  "cache_read": 4775,
+  "output": 897
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 6.8
+}

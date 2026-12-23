@@ -1,0 +1,80 @@
+{
+ "qid": "I2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "e72d4d875442",
+ "tag": "pilot/I2/C/1",
+ "setup": "C",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which customers are governed by agreement AGR-3020 today? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1036",
+   "AC-1037",
+   "AC-1038"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AGR-3020 is AC-1036's own master agreement, in force on 2026-11-30 (2023-06-01 to 2027-05-31, not terminated), with group cover. Its subsidiaries AC-1037 (winding down, still a customer) and AC-1038 (live) have no master agreement of their own, so the group cover governs them (CP-01, CP-04). There are no deeper subsidiaries."
+ },
+ "steps": [
+  {
+   "at": 3.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, t.term_key, t.term_value FROM crm_agreements a LEFT JOIN crm_agreement_terms t USING(agr_id) WHERE a.agr_id='AGR-3020' OR under_agr_id='AGR-3020'"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | group_cover | Y\nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | notice_days | 60\nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | service_class | S1\nAGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  | ends_on | 2027-09-28\nAGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  | notice_days | 75\nAGR-3111 | AC-1036 | order | AGR-3020 | 2026-09-01 | 2026-09-01 |  |  | service_class | S2\n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE d(id,l) AS (SELECT acct_id,0 FROM crm_agreements WHERE agr_id='AGR-3020' UNION SELECT c.acct_id,l+1 FROM crm_accounts c JOIN d ON c.parent_acct_id=d.id) SELECT d.l,c.*,g.agr_id,g.kind gk,g.under_agr_id,g.signed_on,g.starts_on,g.ends_on,g.terminated_on,(SELECT group_concat(term_key||'='||term_value) FROM crm_agreement_terms t WHERE t.agr_id=g.agr_id) terms FROM d JOIN crm_accounts c ON c.acct_id=d.id LEFT JOIN crm_agreements g ON g.acct_id=d.id ORDER BY l,c.acct_id"
+   },
+   "output": "l | acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | agr_id | gk | under_agr_id | signed_on | starts_on | ends_on | terminated_on | terms\n0 | AC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3020 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | service_class=S1,group_cover=Y,notice_days=60\n0 | AC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3109 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  | ends_on=2027-09-28\n0 | AC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3110 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  | notice_days=75\n0 | AC-1036 | Ember Group | customer | Care | GB |  | L | AGR-3111 | order | AGR-3020 | 2026-09-01 | 2026-09-01 |  |  | service_class=S2\n1 | AC-1037 | Ember Calder Care Homes | customer | Care | CA | AC-1036 | W |  |  |  |  |  |  |  | \n1 | AC-1038 | Ember Thistle Care Homes | customer | Care | GB | AC-1036 | L |  |  |  |  |  |  |  | \n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 6.4,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1036",
+    "AC-1037",
+    "AC-1038"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AGR-3020 is AC-1036's own master agreement, in force on 2026-11-30 (2023-06-01 to 2027-05-31, not terminated), with group cover. Its subsidiaries AC-1037 (winding down, still a customer) and AC-1038 (live) have no master agreement of their own, so the group cover governs them (CP-01, CP-04). There are no deeper subsidiaries."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.033746,
+ "usage": {
+  "input": 6,
+  "cache_write": 1545,
+  "cache_read": 49587,
+  "output": 804
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 6.4
+}

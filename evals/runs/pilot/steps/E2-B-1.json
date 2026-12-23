@@ -1,0 +1,260 @@
+{
+ "qid": "E2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "92f00374736c",
+ "tag": "pilot/E2/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which customers were given short notice of the retirement of Absence trends? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1071"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1105"
+  ],
+  "explanation": "Absence trends was announced on 2026-07-20 and retires on 2026-12-31, which is 164 days, so only Assured (S1) customers, who are due 180 days, can be short. Customers with Insights for Groups already had the replacement (group-insights) and are exempt; of the remaining entitled customers only AC-1071 was S1 on the announcement day. AC-1105 was S1 but its billing record has lost its CRM reference, so its entitlement can't be determined; AC-1131 has the same billing gap but was S2, so its notice was sufficient either way."
+ },
+ "steps": [
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "08-retiring-features"
+   },
+   "output": "# Retiring features\n\nWhen we retire a feature we owe notice to every customer who was entitled to it on the day we announced it. The notice period depends on the service class on the announcement day:\n\n- Assured (S1): at least 180 days\n- Standard (S2): at least 90 days\n- Basic (S3), or no governing agreement: at least 30 days\n\nCount the days from the announcement to the retirement date. If there are fewer than the customer is due, the customer has been given **short notice**.\n\nThere is one exception. If a replacement feature has been named and the customer was already entitled to it on the announcement day, no notice is owed, so it can't be short. *(CP-26)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "04-plans-and-entitlement"
+   },
+   "output": "# Plans, add-ons and what customers can use\n\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n**Plans build on each other.** Plus contains everything in Core, Enterprise contains everything in Plus, and Enterprise Group contains everything in Enterprise. The price book lists only what each plan adds, so follow the \"builds on\" link all the way down. Add-ons can build on other add-ons in the same way. *(CP-11)*\n\n**Who a subscription reaches.** Most products (scope O) serve only the account that pays for them. Group products (scope G) serve the paying account and every account beneath it, at any depth. *(CP-12)*\n\n**Is the subscription active?** It has to have started, and any end date must not have passed. The end date itself still counts. After that, look at the state:\n\n- A, active: counts.\n- G, in grace because a payment is late: still counts. We don't cut people off in grace.\n- C, cancelled: still counts up to and including the end date.\n- S, suspended: does not count at all.\n\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "03-service-classes"
+   },
+   "output": "# Service classes and uptime\n\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*\n\nSome customers negotiated their own uptime figure, recorded as `uptime_pct` on the master agreement or an amendment. Where there is one, it replaces the figure that comes with the class. This applies to Basic too: a Basic customer with its own figure does have an uptime commitment. *(CP-09)*\n\nA customer with no governing agreement has no uptime commitment and no response targets.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select f.*, r.*, sf.sku, s.* from prod_features f left join prod_retirements r using(feature_key) left join prod_sku_features sf using(feature_key) left join bill_skus s on s.sku=sf.sku where f.name like '%bsence%'"
+   },
+   "output": "feature_key | name | module | stage | feature_key | announced_on | retires_on | replaced_by | sku | sku | descr | kind | builds_on | scope_cd\nabsence-trends | Absence trends | Insights | ga | absence-trends | 2026-07-20 | 2026-12-31 | group-insights | MX-50 | MX-50 | Insights add-on | addon |  | O\n(1 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select * from bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select term_key, term_value, count(*) from crm_agreement_terms group by 1,2"
+   },
+   "output": "term_key | term_value | count(*)\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 14.7,
+   "kind": "thinking",
+   "text": "Only S1 gets the short notice, since July 20 to December 31 is 164 days. I still need to check which SKU the replacement group-insights is under, probably MX-55, and I'll set aside the notice_days terms because they apply to renewals. Next I'm pulling the entitlements, and I'm checking whether the customer status is current as of now, then looking at the customers who lost their CRM reference and might be identified by legal name, plus the ones with no billing link.\n\nI'm also checking the subsidiaries of any customers who might be on MX-55, since they could be affected as well.\n\n"
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select * from prod_sku_features where feature_key in ('absence-trends','group-insights')"
+   },
+   "output": "sku | feature_key\nMX-50 | absence-trends\nMX-55 | group-insights\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select s.*, b.legal_name, b.crm_ref, a.name, a.kind, a.lifecycle_cd, a.parent_acct_id from bill_subscriptions s join bill_customers b using(cust_no) left join crm_accounts a on a.acct_id=b.crm_ref where sku in ('MX-50','MX-55') order by crm_ref"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | legal_name | crm_ref | name | kind | lifecycle_cd | parent_acct_id\n700021 | 50301 | MX-50 | 1060.0 | 2025-01-01 |  | S | BARROW SADDLER CARE HOMES | AC-1014 | Barrow Saddler Care Homes | customer | L | AC-1011\n700026 | 50315 | MX-55 | 3780.0 | 2024-08-01 |  | A | BRAMBLE GROUP | AC-1016 | Bramble Group | customer | L | \n700032 | 50357 | MX-50 | 530.0 | 2024-11-01 |  | A | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | Cedar Ember Warehousing | customer | L | AC-1021\n700051 | 50427 | MX-50 | 940.0 | 2024-09-01 |  | A | DUNMORE GROUP | AC-1032 | Dunmore Group | customer | L | \n700052 | 50427 | MX-55 | 3870.0 | 2024-06-01 |  | A | DUNMORE GROUP | AC-1032 | Dunmore Group | customer | L | \n700056 | 50455 | MX-50 | 520.0 | 2025-03-01 |  | A | EMBER GROUP BV | AC-1036 | Ember Group | customer | L | \n700058 | 50455 | MX-55 | 1660.0 | 2025-05-01 |  | A | EMBER GROUP BV | AC-1036 | Ember Group | customer | L | \n700062 | 50476 | MX-55 | 3540.0 | 2024-11-01 |  | A | FENWICK GROUP INC | AC-1039 | Fenwick Group | customer | L | \n700063 | 50497 | MX-50 | 840.0 | 2024-08-01 | 2026-09-28 | C | FENWICK SADDLER HAULAGE BV | AC-1042 | Fenwick Saddler Haulage | customer | L | AC-1039\n700067 | 50518 | MX-55 | 3070.0 | 2023-11-01 |  | A | GARNET GROUP | AC-1045 | Garnet Group | customer | L | \n700068 | 50539 | MX-50 | 1140.0 | 2024-01-01 | 2026-10-28 | C | GARNET YARROW GROCERS INC | AC-1048 | Garnet Yarrow Grocers | customer | L | AC-1045\n700077 | 50588 | MX-50 | 990.0 | 2023-03-01 | 2026-03-28 | C | HALLAM FENWICK OUTFITTERS BV | AC-1055 | Hallam Fenwick Outfitters | customer | L | AC-1054\n700085 | 50609 | MX-50 | 870.0 | 2023-06-01 |  | A | HALLAM OTTER OUTFITTERS BV | AC-1058 | Hallam Otter Outfitters | customer | W | AC-1053\n700098 | 50644 | MX-50 | 390.0 | 2025-09-01 |  | A | IVYBRIDGE GROUP LIMITED | AC-1063 | Ivybridge Group | customer | L | \n700099 | 50644 | MX-55 | 3850.0 | 2023-03-01 |  | A | IVYBRIDGE GROUP LIMITED | AC-1063 | Ivybridge Group | customer | L | \n700102 | 50658 | MX-50 | 1170.0 | 2024-07-01 |  | A | IVYBRIDGE HARBOUR GROCERS | AC-1065 | Ivybridge Harbour Grocers | customer | L | AC-1064\n700112 | 50700 | MX-50 | 710.0 | 2024-09-01 |  | A | LARCH GROUP LTD | AC-1071 | Larch Group | customer | L | \n700114 | 50707 | MX-50 | 930.0 | 2024-11-01 |  | A | LARCH SADDLER TAVERNS INC | AC-1072 | Larch Saddler Taverns | customer | L | AC-1071\n700122 | 50728 | MX-55 | 2960.0 | 2024-12-01 |  | A | LOMOND GROUP LTD | AC-1075 | Lomond Group | customer | L | \n700141 | 50819 | MX-55 | 3470.0 | 2024-12-01 |  | A | ORCHARD GROUP LTD | AC-1088 | Orchard Group | customer | L | \n700143 | 50854 | MX-50 | 780.0 | 2024-04-01 |  | A | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | Orchard Upton Kitchens | customer | L | AC-1092\n700161 | 50917 | MX-50 | 300.0 | 2023-08-01 |  | A | WAINWRIGHT HOTELS LTD | AC-1102 | Wainwright Hotels | customer | L | \n700165 | 50924 | MX-50 | 360.0 | 2023-01-01 |  | A | MAPLE TAVERNS LTD | AC-1103 | Maple Taverns | customer | L | \n700169 | 50931 | MX-50 | 1160.0 | 2025-08-01 |  | A | SADDLER TAVERNS LIMITED | AC-1104 | Saddler Taverns | customer | W | \n700175 | 50945 | MX-50 | 940.0 | 2023-11-01 | 2026-05-28 | C | HAZEL CARE HOMES LTD | AC-1106 | Hazel Care Homes | customer | X | \n700185 | 50980 | MX-50 | 520.0 | 2025-04-01 | 2026-08-28 | C | JUNIPER WAREHOUSING LIMITED | AC-1111 | Juniper Warehousing | customer | L | \n700196 | 51008 | MX-50 | 950.0 | 2025-01-01 | 2026-04-28 | C | ALDER HAULAGE LIMITED | AC-1115 | Alder Haulage | customer | L | \n700209 | 51036 | MX-50 | 800.0 | 2023-03-01 | 2026-05-28 | C | CALDER HOMECARE LTD | AC-1119 | Calder Homecare | customer | L | \n700212 | 51050 | MX-50 | 1080.0 | 2024-11-01 |  | A | CORBEL LEISURE INC | AC-1121 | Corbel Leisure | customer | L | \n700224 | 51085 | MX-50 | 460.0 | 2025-10-01 |  | A | KESTREL NURSING LIMITED | AC-1126 | Kestrel Nursing | customer | L | \n700244 | 51155 | MX-50 | 470.0 | 2025-12-01 | 2026-04-28 | C | ALDER NURSING BV | AC-1136 | Alder Nursing | customer | L | \n700263 | 51204 | MX-50 | 1030.0 | 2024-11-01 | 2026-04-28 | C | MARLPIT TEST 5 | AC-1149 | Marlpit Test 5 | internal | L | \n(32 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select b.*, a.acct_id, a.name, a.kind, a.lifecycle_cd, a.parent_acct_id from bill_customers b left join crm_accounts a on a.name=b.legal_name where b.crm_ref is null or b.crm_ref='' or b.crm_ref not in (select acct_id from crm_accounts)"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | acct_id | name | kind | lifecycle_cd | parent_acct_id\n50938 | CEDAR TAVERNS LTD |  | AUD |  |  |  |  | \n51120 | OTTER COURIERS INC |  | USD |  |  |  |  | \n(2 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select distinct kind, lifecycle_cd, count(*) from crm_accounts group by 1,2"
+   },
+   "output": "kind | lifecycle_cd | count(*)\ncustomer | L | 125\ncustomer | P | 4\ncustomer | W | 11\ncustomer | X | 2\ninternal | L | 6\npartner | L | 6\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "with recursive ent as (\nselect b.crm_ref acct, s.sku from bill_subscriptions s join bill_customers b using(cust_no) where s.sku in('MX-50','MX-55') and s.state<>'S' and s.start_date<='2026-07-20' and (s.end_date is null or s.end_date='' or s.end_date>='2026-07-20')\nunion select a.acct_id, ent.sku from ent join crm_accounts a on a.parent_acct_id=ent.acct where ent.sku='MX-55')\nselect ent.acct, group_concat(sku) skus, a.name,a.kind,a.lifecycle_cd,a.parent_acct_id from ent join crm_accounts a on a.acct_id=ent.acct group by 1"
+   },
+   "output": "acct | skus | name | kind | lifecycle_cd | parent_acct_id\nAC-1016 | MX-55 | Bramble Group | customer | L | \nAC-1017 | MX-55 | Bramble Eastgate Markets | customer | L | AC-1016\nAC-1018 | MX-55 | Bramble Foxley Stores | customer | L | AC-1016\nAC-1019 | MX-55 | Bramble Silver Stores | customer | L | AC-1018\nAC-1022 | MX-50 | Cedar Ember Warehousing | customer | L | AC-1021\nAC-1032 | MX-50,MX-55 | Dunmore Group | customer | L | \nAC-1033 | MX-55 | Dunmore Sorrel Taverns | customer | L | AC-1032\nAC-1034 | MX-55 | Dunmore Ashby Leisure | customer | L | AC-1032\nAC-1035 | MX-55 | Dunmore Hallam Taverns | customer | L | AC-1034\nAC-1036 | MX-50,MX-55 | Ember Group | customer | L | \nAC-1037 | MX-55 | Ember Calder Care Homes | customer | W | AC-1036\nAC-1038 | MX-55 | Ember Thistle Care Homes | customer | L | AC-1036\nAC-1039 | MX-55 | Fenwick Group | customer | L | \nAC-1040 | MX-55 | Fenwick Larch Haulage | customer | L | AC-1039\nAC-1041 | MX-55 | Fenwick Ember Freight | customer | L | AC-1040\nAC-1042 | MX-50,MX-55 | Fenwick Saddler Haulage | customer | L | AC-1039\nAC-1043 | MX-55 | Fenwick Silver Warehousing | customer | L | AC-1042\nAC-1044 | MX-55 | Fenwick Linden Freight | customer | L | AC-1039\nAC-1045 | MX-55 | Garnet Group | customer | L | \nAC-1046 | MX-55 | Garnet Yarrow Stores | customer | L | AC-1045\nAC-1047 | MX-55 | Garnet Thistle Outfitters | customer | L | AC-1046\nAC-1048 | MX-50,MX-55 | Garnet Yarrow Grocers | customer | L | AC-1045\nAC-1049 | MX-55 | Garnet Linden Markets | customer | L | AC-1048\nAC-1050 | MX-55 | Garnet Glenmoor Grocers | customer | W | AC-1045\nAC-1051 | MX-55 | Garnet Hallam Grocers | customer | L | AC-1050\nAC-1052 | MX-55 | Garnet Kingsmead Outfitters | customer | L | AC-1045\nAC-1058 | MX-50 | Hallam Otter Outfitters | customer | W | AC-1053\nAC-1063 | MX-50,MX-55 | Ivybridge Group | customer | L | \nAC-1064 | MX-55 | Ivybridge Ivybridge Markets | customer | L | AC-1063\nAC-1065 | MX-50,MX-55 | Ivybridge Harbour Grocers | customer | L | AC-1064\nAC-1066 | MX-55 | Ivybridge Larch Stores | customer | W | AC-1063\nAC-1067 | MX-55 | Ivybridge Linden Markets | customer | L | AC-1063\nAC-1071 | MX-50 | Larch Group | customer | L | \nAC-1072 | MX-50 | Larch Saddler Taverns | customer | L | AC-1071\nAC-1075 | MX-55 | Lomond Group | customer | L | \nAC-1076 | MX-55 | Lomond Larch Hotels | customer | L | AC-1075\nAC-1077 | MX-55 | Lomond Oakhurst Kitchens | customer | W | AC-1075\nAC-1078 | MX-55 | Lomond Stanton Leisure | customer | L | AC-1075\nAC-1088 | MX-55 | Orchard Group | customer | L | \nAC-1089 | MX-55 | Orchard Sorrel Kitchens | customer | L | AC-1088\nAC-1090 | MX-55 | Orchard Quarry Leisure | customer | L | AC-1088\nAC-1091 | MX-55 | Orchard Corbel Leisure | customer | L | AC-1088\nAC-1092 | MX-55 | Orchard Barrow Kitchens | customer | W | AC-1088\nAC-1093 | MX-50,MX-55 | Orchard Upton Kitchens | customer | L | AC-1092\nAC-1102 | MX-50 | Wainwright Hotels | customer | L | \nAC-1103 | MX-50 | Maple Taverns | customer | L | \nAC-1104 | MX-50 | Saddler Taverns | customer | W | \nAC-1111 | MX-50 | Juniper Warehousing | customer | L | \nAC-1121 | MX-50 | Corbel Leisure | customer | L | \nAC-1126 | MX-50 | Kestrel Nursing | customer | L | \n(50 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select a.acct_id,a.name,a.parent_acct_id,a.lifecycle_cd from crm_accounts a where kind like 'cust%' and acct_id not in (select crm_ref from bill_customers where crm_ref is not null)"
+   },
+   "output": "acct_id | name | parent_acct_id | lifecycle_cd\nAC-1105 | Cedar Taverns |  | L\nAC-1131 | Otter Couriers |  | L\nAC-1151 | Dovetail Hotels |  | P\nAC-1152 | Birch Nursing |  | P\nAC-1153 | Pemberton Clinics |  | P\nAC-1154 | Amber Markets |  | P\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "with recursive up as (\nselect distinct b.crm_ref root, b.crm_ref acct, 0 lvl from bill_subscriptions s join bill_customers b using(cust_no) where s.sku='MX-50' and s.state<>'S' and s.start_date<='2026-07-20' and (s.end_date is null or s.end_date='' or s.end_date>='2026-07-20')\nunion all select root, a.parent_acct_id, lvl+1 from up join crm_accounts a on a.acct_id=up.acct where a.parent_acct_id is not null)\nselect up.root, up.lvl, up.acct, g.agr_id,g.kind,g.under_agr_id u,g.signed_on,g.starts_on,g.ends_on,g.terminated_on, (select group_concat(term_key||'='||term_value) from crm_agreement_terms t where t.agr_id=g.agr_id and term_key<>'notice_days') terms from up left join crm_agreements g on g.acct_id=up.acct and g.kind not like '%order%' order by 1,2,g.starts_on"
+   },
+   "output": "root | lvl | acct | agr_id | kind | u | signed_on | starts_on | ends_on | terminated_on | terms\nAC-1022 | 0 | AC-1022 |  |  |  |  |  |  |  | \nAC-1022 | 1 | AC-1021 |  |  |  |  |  |  |  | \nAC-1022 | 2 | AC-1020 | AGR-3011 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | service_class=S1,group_cover=Y\nAC-1022 | 2 | AC-1020 | AGR-3099 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  | credit_cap_pct=30\nAC-1022 | 2 | AC-1020 | AGR-3100 | amendment | AGR-3011 | 2026-02-14 | 2026-02-14 |  |  | service_class=S2\nAC-1032 | 0 | AC-1032 | AGR-3017 | master |  | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | service_class=S2,group_cover=Y\nAC-1032 | 0 | AC-1032 | AGR-3106 | amendment | AGR-3017 | 2026-11-03 | 2026-11-17 |  |  | service_class=S2\nAC-1036 | 0 | AC-1036 | AGR-3020 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | service_class=S1,group_cover=Y\nAC-1036 | 0 | AC-1036 | AGR-3110 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  | \nAC-1036 | 0 | AC-1036 | AGR-3109 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  | ends_on=2027-09-28\nAC-1042 | 0 | AC-1042 | AGR-3022 | master |  | 2023-04-16 | 2023-05-01 | 2027-04-30 |  | service_class=S3,group_cover=N\nAC-1042 | 1 | AC-1039 | AGR-3021 | master |  | 2025-02-18 | 2025-03-01 |  |  | service_class=S2,group_cover=Y\nAC-1042 | 1 | AC-1039 | AGR-3112 | amendment | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  | \nAC-1048 | 0 | AC-1048 |  |  |  |  |  |  |  | \nAC-1048 | 1 | AC-1045 | AGR-3023 | master |  | 2025-01-15 | 2025-02-01 | 2028-01-31 |  | service_class=S1,group_cover=Y\nAC-1058 | 0 | AC-1058 |  |  |  |  |  |  |  | \nAC-1058 | 1 | AC-1053 | AGR-3026 | master |  | 2023-11-26 | 2023-12-01 | 2026-11-30 |  | service_class=S2,group_cover=Y\nAC-1058 | 1 | AC-1053 | AGR-3117 | amendment | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  | \nAC-1063 | 0 | AC-1063 | AGR-3032 | master |  | 2023-12-16 | 2024-01-01 | 2027-12-31 |  | service_class=S1,group_cover=Y\nAC-1065 | 0 | AC-1065 |  |  |  |  |  |  |  | \nAC-1065 | 1 | AC-1064 |  |  |  |  |  |  |  | \nAC-1065 | 2 | AC-1063 | AGR-3032 | master |  | 2023-12-16 | 2024-01-01 | 2027-12-31 |  | service_class=S1,group_cover=Y\nAC-1071 | 0 | AC-1071 | AGR-3035 | master |  | 2025-11-06 | 2025-12-01 |  |  | service_class=S1,group_cover=Y\nAC-1072 | 0 | AC-1072 | AGR-3036 | master |  | 2025-01-26 | 2025-02-01 | 2028-01-31 |  | service_class=S3,group_cover=N\nAC-1072 | 0 | AC-1072 | AGR-3125 | amendment | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  | \nAC-1072 | 1 | AC-1071 | AGR-3035 | master |  | 2025-11-06 | 2025-12-01 |  |  | service_class=S1,group_cover=Y\nAC-1093 | 0 | AC-1093 |  |  |  |  |  |  |  | \nAC-1093 | 1 | AC-1092 | AGR-3042 | master |  | 2023-06-15 | 2023-07-01 | 2026-06-30 |  | service_class=S1,group_cover=Y\nAC-1093 | 1 | AC-1092 | AGR-3133 | amendment | AGR-3042 | 2026-08-20 | 2026-08-20 |  |  | \nAC-1093 | 2 | AC-1088 | AGR-3041 | master |  | 2023-07-17 | 2023-08-01 |  |  | service_class=S1,group_cover=N\nAC-1093 | 2 | AC-1088 | AGR-3131 | amendment | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | uptime_pct=99.95\nAC-1102 | 0 | AC-1102 | AGR-3049 | master |  | 2023-01-28 | 2023-02-01 | 2026-01-31 |  | service_class=S3,group_cover=N\nAC-1103 | 0 | AC-1103 | AGR-3050 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | service_class=S1\nAC-1104 | 0 | AC-1104 | AGR-3051 | master |  | 2024-02-20 | 2024-03-01 | 2026-06-30 |  | service_class=S1,group_cover=N\nAC-1104 | 0 | AC-1104 | AGR-3144 | amendment | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | uptime_pct=99.95\nAC-1104 | 0 | AC-1104 | AGR-3145 | amendment | AGR-3052 | 2026-06-04 | 2026-06-04 |  |  | service_class=S2\nAC-1104 | 0 | AC-1104 | AGR-3052 | master |  | 2026-06-06 | 2026-07-01 | 2028-06-30 |  | service_class=S3,group_cover=N\nAC-1111 | 0 | AC-1111 | AGR-3058 | master |  | 2023-03-23 | 2023-04-01 |  |  | service_class=S1,group_cover=N\nAC-1111 | 0 | AC-1111 | AGR-3153 | amendment | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | uptime_pct=99.7\nAC-1111 | 0 | AC-1111 | AGR-3154 | amendment | AGR-3058 | 2026-04-14 | 2026-04-14 |  |  | service_class=S2\nAC-1121 | 0 | AC-1121 | AGR-3069 | master |  | 2023-01-27 | 2023-02-01 |  |  | service_class=S3,group_cover=N\nAC-1126 | 0 | AC-1126 | AGR-3075 | master |  | 2023-09-28 | 2023-10-01 | 2026-09-30 |  | service_class=S3,group_cover=N\nAC-1126 | 0 | AC-1126 | AGR-3167 | amendment | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  | credit_cap_pct=30\n(43 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 20.2,
+   "kind": "thinking",
+   "text": "I'm checking which MX-50 holders qualify, counting those who also got MX-55 as eligible on announcement day. Going through the list, I'm ruling out 1022 since its master terminated in April, and I'm sorting the remaining accounts by their tier.\n\nI'm checking the remaining MX-50 accounts for the short-tier cases, and AC-1071 is the only one that comes out short. The two accounts I can't classify, 1105 and 1131, have lost their billing data, so I'll look at their agreements and subscriptions before deciding.\n\n"
+  },
+  {
+   "at": 20.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select g.*, (select group_concat(term_key||'='||term_value) from crm_agreement_terms t where t.agr_id=g.agr_id) terms from crm_agreements g where acct_id in ('AC-1105','AC-1131','AC-1071')"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | terms\nAGR-3035 | AC-1071 | master |  | 2025-11-06 | 2025-12-01 |  |  | service_class=S1,group_cover=Y,notice_days=30\nAGR-3053 | AC-1105 | master |  | 2023-10-23 | 2023-11-01 | 2026-10-31 |  | service_class=S1,group_cover=N,notice_days=30\nAGR-3079 | AC-1131 | master |  | 2022-12-25 | 2023-01-01 | 2026-03-31 |  | service_class=S2,group_cover=N,notice_days=60\nAGR-3080 | AC-1131 | master |  | 2026-03-14 | 2026-04-01 | 2028-03-31 |  | service_class=S1,group_cover=N,notice_days=90\nAGR-3147 | AC-1105 | amendment | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  | notice_days=120\nAGR-3148 | AC-1105 | order | AGR-3053 | 2026-02-01 | 2026-02-01 |  |  | service_class=S1\nAGR-3169 | AC-1131 | amendment | AGR-3080 | 2026-04-21 | 2026-05-05 |  |  | service_class=S2\nAGR-3170 | AC-1131 | order | AGR-3080 | 2026-03-01 | 2026-03-01 |  |  | service_class=S2\n(8 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 20.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "select acct_id,name,parent_acct_id,lifecycle_cd from crm_accounts where parent_acct_id in ('AC-1105','AC-1131') or acct_id in ('AC-1105','AC-1131')"
+   },
+   "output": "acct_id | name | parent_acct_id | lifecycle_cd\nAC-1105 | Cedar Taverns |  | L\nAC-1131 | Otter Couriers |  | L\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 23.7,
+   "kind": "thinking",
+   "text": "At 1105, S1 on the announcement comes out undetermined. At 1131, S2 is satisfied at 90 days, so it isn't short regardless.\n\n"
+  },
+  {
+   "at": 23.7,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1071"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1105"
+   ],
+   "explanation": "Absence trends was announced on 2026-07-20 and retires on 2026-12-31, which is 164 days, so only Assured (S1) customers, who are due 180 days, can be short. Customers with Insights for Groups already had the replacement (group-insights) and are exempt; of the remaining entitled customers only AC-1071 was S1 on the announcement day. AC-1105 was S1 but its billing record has lost its CRM reference, so its entitlement can't be determined; AC-1131 has the same billing gap but was S2, so its notice was sufficient either way."
+  }
+ ],
+ "calls": 4,
+ "usd": 0.136047,
+ "usage": {
+  "input": 10,
+  "cache_write": 13866,
+  "cache_read": 25385,
+  "output": 3080
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 23.7
+}

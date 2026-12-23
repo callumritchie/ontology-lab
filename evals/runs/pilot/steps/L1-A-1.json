@@ -1,0 +1,71 @@
+{
+ "qid": "L1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 530, correct is 530.0"
+ },
+ "run_id": "6d109be6e97d",
+ "tag": "pilot/L1/A/1",
+ "setup": "A",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What is the monthly fee on subscription 700050?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 530,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "The billing record for subscription 700050 (customer 50427, Dunmore Group, SKU MX-40 Open Integrations add-on) shows a monthly_fee of 530.00. The customer's billing currency is EUR. This is a direct lookup; no further rules were applied."
+ },
+ "steps": [
+  {
+   "at": 2.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, c.legal_name, c.crm_ref, c.currency, k.descr, k.kind FROM bill_subscriptions s LEFT JOIN bill_customers c USING(cust_no) LEFT JOIN bill_skus k ON k.sku=s.sku WHERE sub_no=700050"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | legal_name | crm_ref | currency | descr | kind\n700050 | 50427 | MX-40 | 530.0 | 2024-11-01 |  | A | DUNMORE GROUP | AC-1032 | EUR | Open Integrations add-on | addon\n(1 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 2.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name, sql FROM sqlite_master"
+   },
+   "output": "name | sql\ncrm_accounts | CREATE TABLE crm_accounts (acct_id TEXT PRIMARY KEY, name TEXT, kind TEXT, sector TEXT, country TEXT, parent_acct_id TEXT, lifecycle_cd TEXT)\nsqlite_autoindex_crm_accounts_1 | \ncrm_agreements | CREATE TABLE crm_agreements (agr_id TEXT PRIMARY KEY, acct_id TEXT, kind TEXT, under_agr_id TEXT, signed_on TEXT, starts_on TEXT, ends_on TEXT, terminated_on TEXT)\nsqlite_autoindex_crm_agreements_1 | \ncrm_agreement_terms | CREATE TABLE crm_agreement_terms (agr_id TEXT, term_key TEXT, term_value TEXT)\nbill_customers | CREATE TABLE bill_customers (cust_no INTEGER PRIMARY KEY, legal_name TEXT, crm_ref TEXT, currency TEXT)\nbill_skus | CREATE TABLE bill_skus (sku TEXT PRIMARY KEY, descr TEXT, kind TEXT, builds_on TEXT, scope_cd TEXT)\nsqlite_autoindex_bill_skus_1 | \nbill_subscriptions | CREATE TABLE bill_subscriptions (sub_no INTEGER PRIMARY KEY, cust_no INTEGER, sku TEXT, monthly_fee REAL, start_date TEXT, end_date TEXT, state TEXT)\nprod_tenants | CREATE TABLE prod_tenants (tenant_key TEXT PRIMARY KEY, label TEXT, bill_cust_no INTEGER, home_region TEXT, env TEXT)\nsqlite_autoindex_prod_tenants_1 | \nprod_features | CREATE TABLE prod_features (feature_key TEXT PRIMARY KEY, name TEXT, module TEXT, stage TEXT)\nsqlite_autoindex_prod_features_1 | \nprod_sku_features | CREATE TABLE prod_sku_features (sku TEXT, feature_key TEXT)\nprod_services | CREATE TABLE prod_services (service_key TEXT PRIMARY KEY, name TEXT, tier INTEGER)\nsqlite_autoindex_prod_services_1 | \nprod_service_deps | CREATE TABLE prod_service_deps (service_key TEXT, needs_key TEXT, mode TEXT)\nprod_feature_services | CREATE TABLE prod_feature_services (feature_key TEXT, service_key TEXT, role TEXT)\nprod_retirements | CREATE TABLE prod_retirements (feature_key TEXT, announced_on TEXT, retires_on TEXT, replaced_by TEXT)\nsup_incidents | CREATE TABLE sup_incidents (inc_ref TEXT PRIMARY KEY, title TEXT, service_key TEXT, regions TEXT, impact TEXT, started_at TEXT, ended_at TEXT, cause_cd TEXT)\nsqlite_autoindex_sup_incidents_1 | \nsup_maintenance | CREATE TABLE sup_maintenance (mw_ref TEXT PRIMARY KEY, service_key TEXT, region TEXT, notified_on TEXT, starts_at TEXT, ends_at TEXT)\nsqlite_autoindex_sup_maintenance_1 | \nsup_cases | CREATE TABLE sup_cases (case_no INTEGER PRIMARY KEY, tenant_key TEXT, feature_key TEXT, sev_reported INTEGER, sev_confirmed INTEGER, opened_at TEXT, first_reply_at TEXT, closed_at TEXT)\n(24 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.4,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 530,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "The billing record for subscription 700050 (customer 50427, Dunmore Group, SKU MX-40 Open Integrations add-on) shows a monthly_fee of 530.00. The customer's billing currency is EUR. This is a direct lookup; no further rules were applied."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.01972,
+ "usage": {
+  "input": 6,
+  "cache_write": 1824,
+  "cache_read": 4181,
+  "output": 487
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 5.4
+}

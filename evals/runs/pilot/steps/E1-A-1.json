@@ -1,0 +1,208 @@
+{
+ "qid": "E1",
+ "rep": 1,
+ "grade": {
+  "outcome": "wrong",
+  "why": "gave up on something that can be determined"
+ },
+ "run_id": "a3944d72fc29",
+ "tag": "pilot/E1/A/1",
+ "setup": "A",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What service credit do we owe AC-1112 for October 2026? Give the amount in its billing currency.",
+ "status": "submitted",
+ "answer": {
+  "status": "cannot_be_determined",
+  "ids": [],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AC-1112 (Tarn Hotels) is on agreement AGR-3060, service class S1, paying EUR 2,700 a month for Marlpit Plus on a live EU tenant. A 7-hour sign-in outage (INC-1008-52) hit the EU on 8 October 2026, alongside a site locator outage partly inside a maintenance window. The records do not define the S1 uptime commitment, how downtime is counted, or the credit percentages and default cap, and this customer has no amendment setting them, so the credit cannot be calculated without guessing."
+ },
+ "steps": [
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE acct_id='AC-1112' OR parent_acct_id='AC-1112' OR acct_id=(SELECT parent_acct_id FROM crm_accounts WHERE acct_id='AC-1112')"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L\n(1 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*,t.term_key,t.term_value FROM crm_agreements a LEFT JOIN crm_agreement_terms t USING(agr_id) WHERE acct_id='AC-1112' OR acct_id=(SELECT parent_acct_id FROM crm_accounts WHERE acct_id='AC-1112')"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | group_cover | N\nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | notice_days | 30\nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | service_class | S3\nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | group_cover | N\nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | notice_days | 30\nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | service_class | S1\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_customers c LEFT JOIN bill_subscriptions s USING(cust_no) LEFT JOIN bill_skus k USING(sku) WHERE crm_ref='AC-1112'"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | sub_no | sku | monthly_fee | start_date | end_date | state | descr | kind | builds_on | scope_cd\n50987 | TARN HOTELS | AC-1112 | EUR | 700187 | MP-200 | 2700.0 | 2024-09-01 |  | A | Marlpit Plus | plan | MP-100 | O\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.* FROM prod_tenants t JOIN bill_customers c ON c.cust_no=t.bill_cust_no WHERE crm_ref='AC-1112'"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-tarnhotel-987 | Tarn Hotels | 50987 | eu | live\nt-tarnhotel-987x | Tarn Hotels trial area | 50987 | ap | sandbox\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at<'2026-11-02' AND (ended_at>='2026-09-30' OR ended_at IS NULL)"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0302-11 | Search index down | sv-search | eu,us | outage | 2026-03-02T15:25 |  | SUP\nINC-0408-18 | Shift sync down | sv-sync | eu,ap | outage | 2026-04-08T03:10 |  | CAP\nINC-1003-51 | Site locator down | sv-geo | uk,eu,us,ap | outage | 2026-10-03T10:05 | 2026-10-03T14:05 | CHG\nINC-1008-52 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-10-08T11:10 | 2026-10-08T18:10 | CAP\nINC-1014-53 | Event queue display fault | sv-queue | us | cosmetic | 2026-10-14T11:20 | 2026-10-14T12:55 | SUP\nINC-1019-54 | Notification sender slow | sv-notify | ap | degraded | 2026-10-19T15:00 | 2026-10-19T17:30 | CHG\nINC-1026-55 | Site locator slow | sv-geo | uk | degraded | 2026-10-26T08:20 | 2026-10-26T08:55 | BUG\nINC-1101-56 | Weather feed down | sv-weather | uk | outage | 2026-11-01T09:50 |  | CAP\n(8 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at<'2026-11-02' AND ends_at>='2026-09-30'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-119 | sv-geo | uk | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-120 | sv-geo | eu | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-121 | sv-geo | us | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-122 | sv-geo | ap | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T14:35\nMW-127 | sv-gate | eu | 2026-10-18 | 2026-10-28T22:00 | 2026-10-28T23:30\nMW-133 | sv-weather | uk | 2026-10-02 | 2026-10-09T22:00 | 2026-10-09T23:30\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name,type,sql FROM sqlite_master"
+   },
+   "output": "name | type | sql\ncrm_accounts | table | CREATE TABLE crm_accounts (acct_id TEXT PRIMARY KEY, name TEXT, kind TEXT, sector TEXT, country TEXT, parent_acct_id TEXT, lifecycle_cd TEXT)\nsqlite_autoindex_crm_accounts_1 | index | \ncrm_agreements | table | CREATE TABLE crm_agreements (agr_id TEXT PRIMARY KEY, acct_id TEXT, kind TEXT, under_agr_id TEXT, signed_on TEXT, starts_on TEXT, ends_on TEXT, terminated_on TEXT)\nsqlite_autoindex_crm_agreements_1 | index | \ncrm_agreement_terms | table | CREATE TABLE crm_agreement_terms (agr_id TEXT, term_key TEXT, term_value TEXT)\nbill_customers | table | CREATE TABLE bill_customers (cust_no INTEGER PRIMARY KEY, legal_name TEXT, crm_ref TEXT, currency TEXT)\nbill_skus | table | CREATE TABLE bill_skus (sku TEXT PRIMARY KEY, descr TEXT, kind TEXT, builds_on TEXT, scope_cd TEXT)\nsqlite_autoindex_bill_skus_1 | index | \nbill_subscriptions | table | CREATE TABLE bill_subscriptions (sub_no INTEGER PRIMARY KEY, cust_no INTEGER, sku TEXT, monthly_fee REAL, start_date TEXT, end_date TEXT, state TEXT)\nprod_tenants | table | CREATE TABLE prod_tenants (tenant_key TEXT PRIMARY KEY, label TEXT, bill_cust_no INTEGER, home_region TEXT, env TEXT)\nsqlite_autoindex_prod_tenants_1 | index | \nprod_features | table | CREATE TABLE prod_features (feature_key TEXT PRIMARY KEY, name TEXT, module TEXT, stage TEXT)\nsqlite_autoindex_prod_features_1 | index | \nprod_sku_features | table | CREATE TABLE prod_sku_features (sku TEXT, feature_key TEXT)\nprod_services | table | CREATE TABLE prod_services (service_key TEXT PRIMARY KEY, name TEXT, tier INTEGER)\nsqlite_autoindex_prod_services_1 | index | \nprod_service_deps | table | CREATE TABLE prod_service_deps (service_key TEXT, needs_key TEXT, mode TEXT)\nprod_feature_services | table | CREATE TABLE prod_feature_services (feature_key TEXT, service_key TEXT, role TEXT)\nprod_retirements | table | CREATE TABLE prod_retirements (feature_key TEXT, announced_on TEXT, retires_on TEXT, replaced_by TEXT)\nsup_incidents | table | CREATE TABLE sup_incidents (inc_ref TEXT PRIMARY KEY, title TEXT, service_key TEXT, regions TEXT, impact TEXT, started_at TEXT, ended_at TEXT, cause_cd TEXT)\nsqlite_autoindex_sup_incidents_1 | index | \nsup_maintenance | table | CREATE TABLE sup_maintenance (mw_ref TEXT PRIMARY KEY, service_key TEXT, region TEXT, notified_on TEXT, starts_at TEXT, ends_at TEXT)\nsqlite_autoindex_sup_maintenance_1 | index | \nsup_cases | table | CREATE TABLE sup_cases (case_no INTEGER PRIMARY KEY, tenant_key TEXT, feature_key TEXT, sev_reported INTEGER, sev_confirmed INTEGER, opened_at TEXT, first_reply_at TEXT, closed_at TEXT)\n(24 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT term_key,term_value,count(*) FROM crm_agreement_terms GROUP BY 1,2"
+   },
+   "output": "term_key | term_value | count(*)\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 13.2,
+   "kind": "thinking",
+   "text": "I'm checking whether the credit rules exist anywhere in the database. The uptime percentage for S1 has no default and no credit schedule, and the only overrides are in specific agreements. None of the term keys define credit rates, so I'm looking at whether an amendment or order for AGR-3060 or another agreement with S1 holds the tier terms.\n\nI'm wondering if the rules are hidden in other columns, but that seems unlikely. I'll check which agreements sit under AGR-3060 and what kinds of accounts exist, in case Marlpit itself holds something relevant.\n\n"
+  },
+  {
+   "at": 13.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_agreements a LEFT JOIN crm_agreement_terms t USING(agr_id) WHERE under_agr_id IN ('AGR-3059','AGR-3060') OR term_key IN ('uptime_pct','credit_cap_pct')"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAGR-3093 | AC-1010 | amendment | AGR-3005 | 2026-02-18 | 2026-03-04 |  |  | credit_cap_pct | 30\nAGR-3099 | AC-1020 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  | credit_cap_pct | 30\nAGR-3105 | AC-1031 | amendment | AGR-3016 | 2026-03-18 | 2026-03-23 |  |  | credit_cap_pct | 30\nAGR-3118 | AC-1056 | amendment | AGR-3027 | 2026-09-01 | 2026-09-01 |  |  | uptime_pct | 99.95\nAGR-3119 | AC-1057 | amendment | AGR-3028 | 2026-06-19 | 2026-07-03 |  |  | uptime_pct | 99.7\nAGR-3130 | AC-1084 | amendment | AGR-3040 | 2026-03-24 | 2026-03-29 |  |  | credit_cap_pct | 10\nAGR-3131 | AC-1088 | amendment | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | uptime_pct | 99.95\nAGR-3135 | AC-1094 | amendment | AGR-3043 | 2026-02-17 | 2026-02-17 |  |  | uptime_pct | 99.95\nAGR-3138 | AC-1099 | amendment | AGR-3046 | 2026-01-21 | 2026-01-21 |  |  | uptime_pct | 99.95\nAGR-3144 | AC-1104 | amendment | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | uptime_pct | 99.95\nAGR-3150 | AC-1109 | amendment | AGR-3056 | 2026-11-21 | 2026-11-26 |  |  | uptime_pct | 99.95\nAGR-3153 | AC-1111 | amendment | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | uptime_pct | 99.7\nAGR-3156 | AC-1113 | amendment | AGR-3061 | 2026-03-16 | 2026-03-30 |  |  | credit_cap_pct | 10\nAGR-3158 | AC-1114 | amendment | AGR-3062 | 2026-02-09 | 2026-02-14 |  |  | credit_cap_pct | 10\nAGR-3167 | AC-1126 | amendment | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  | credit_cap_pct | 30\n(15 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 13.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind,lifecycle_cd,count(*),min(name) FROM crm_accounts GROUP BY 1,2"
+   },
+   "output": "kind | lifecycle_cd | count(*) | min(name)\ncustomer | L | 125 | Alder Fairlea Markets\ncustomer | P | 4 | Amber Markets\ncustomer | W | 11 | Alder Ashby Markets\ncustomer | X | 2 | Hazel Care Homes\ninternal | L | 6 | Marlpit Test 1\npartner | L | 6 | Amber Leisure\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 13.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_features"
+   },
+   "output": "feature_key | name | module | stage\nrota-builder | Rota builder | Planning | ga\nrota-templates | Rota templates | Planning | ga\nshift-publish | Shift publishing | Planning | ga\nstaff-profiles | Staff profiles | People | ga\nleave-requests | Leave requests | People | ga\nweb-clock | Web clock-in | Time | ga\nmobile-rota | Mobile rota | Planning | ga\nemail-alerts | Email alerts | Messaging | ga\nshift-swaps | Shift swaps | Planning | ga\nopen-shifts | Open shift board | Planning | ga\ngeo-clock | Location clock-in | Time | ga\npush-alerts | Push alerts | Messaging | ga\nsms-alerts | Text alerts | Messaging | ga\ndoc-vault | Staff document vault | People | ga\nbreak-tracking | Break tracking | Time | ga\ntimesheet-approve | Timesheet approval | Time | ga\nmulti-site | Multi-site planning | Planning | ga\naudit-log | Audit log | Admin | ga\nsso | Single sign-on | Admin | ga\nrole-design | Custom roles | Admin | ga\nbulk-import | Bulk import | Admin | ga\nmulti-language | Multi-language screens | Admin | ga\nrota-assistant | Rota assistant | Planning | beta\ngroup-directory | Group staff directory | People | ga\nstaff-lending | Cross-company staff lending | Planning | ga\ngroup-rollup | Group rota roll-up | Planning | ga\ndemand-forecast | Demand forecast | Forecasting | ga\nauto-staffing | Automatic staffing levels | Forecasting | ga\nweather-adjust | Weather-adjusted demand | Forecasting | beta\npay-export | Pay export | Pay | ga\novertime-rules | Overtime rules | Pay | ga\nlegacy-csv | Classic pay file | Pay | ga\nrest-checks | Rest period checks | Compliance | ga\nhours-cap | Weekly hours cap | Compliance | ga\ninspection-pack | Inspection pack | Compliance | ga\nrest-api | Data API | Integrations | ga\nwebhooks | Webhooks | Integrations | ga\nlegacy-feed | Nightly data feed | Integrations | ga\nlabour-dash | Labour cost dashboard | Insights | ga\nabsence-trends | Absence trends | Insights | ga\ncustom-reports | Report designer | Insights | ga\ngroup-insights | Group comparison | Insights | ga\n(42 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 17.0,
+   "kind": "answer",
+   "status": "cannot_be_determined",
+   "ids": [],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AC-1112 (Tarn Hotels) is on agreement AGR-3060, service class S1, paying EUR 2,700 a month for Marlpit Plus on a live EU tenant. A 7-hour sign-in outage (INC-1008-52) hit the EU on 8 October 2026, alongside a site locator outage partly inside a maintenance window. The records do not define the S1 uptime commitment, how downtime is counted, or the credit percentages and default cap, and this customer has no amendment setting them, so the credit cannot be calculated without guessing."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.084537,
+ "usage": {
+  "input": 8,
+  "cache_write": 8493,
+  "cache_read": 12099,
+  "output": 1981
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 17.0
+}

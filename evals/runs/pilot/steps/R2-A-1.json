@@ -1,0 +1,120 @@
+{
+ "qid": "R2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "d1818df05810",
+ "tag": "pilot/R2/A/1",
+ "setup": "A",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which generally available features did incident INC-0714-36 impair? Give the feature keys.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "leave-requests",
+   "absence-trends",
+   "pay-export",
+   "overtime-rules"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "INC-0714-36 was a full outage of sv-leave on 14 July 2026. The only service that depends on sv-leave is sv-pay (a hard dependency), and nothing depends on sv-pay. The features that use either service all list it as required and are at ga stage: leave-requests and absence-trends (sv-leave), pay-export and overtime-rules (sv-pay). The database holds no written definition of 'impair', so I read it as a required service being down directly or through a hard dependency; no soft or enhancing links touch these two services, so a broader reading gives the same list."
+ },
+ "steps": [
+  {
+   "at": 3.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE inc_ref='INC-0714-36' OR inc_ref LIKE '%0714%'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0714-36 | Leave ledger down | sv-leave | eu,ap | outage | 2026-07-14T08:00 | 2026-07-14T08:35 | CAP\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT f.*, s.service_key, s.role, r.announced_on, r.retires_on, r.replaced_by FROM prod_features f LEFT JOIN prod_feature_services s USING(feature_key) LEFT JOIN prod_retirements r USING(feature_key)"
+   },
+   "output": "feature_key | name | module | stage | service_key | role | announced_on | retires_on | replaced_by\nrota-builder | Rota builder | Planning | ga | sv-rota | required |  |  | \nrota-builder | Rota builder | Planning | ga | sv-search | enhancing |  |  | \nrota-templates | Rota templates | Planning | ga | sv-rota | required | 2026-08-03 | 2026-12-31 | multi-site\nshift-publish | Shift publishing | Planning | ga | sv-push | enhancing |  |  | \nshift-publish | Shift publishing | Planning | ga | sv-sync | required |  |  | \nstaff-profiles | Staff profiles | People | ga | sv-dir | required |  |  | \nstaff-profiles | Staff profiles | People | ga | sv-files | enhancing |  |  | \nleave-requests | Leave requests | People | ga | sv-email | enhancing |  |  | \nleave-requests | Leave requests | People | ga | sv-leave | required |  |  | \nweb-clock | Web clock-in | Time | ga | sv-clock | required |  |  | \nmobile-rota | Mobile rota | Planning | ga | sv-gate | required |  |  | \nmobile-rota | Mobile rota | Planning | ga | sv-push | enhancing |  |  | \nemail-alerts | Email alerts | Messaging | ga | sv-email | required |  |  | \nshift-swaps | Shift swaps | Planning | ga | sv-push | enhancing |  |  | \nshift-swaps | Shift swaps | Planning | ga | sv-swap | required |  |  | \nopen-shifts | Open shift board | Planning | ga | sv-geo | enhancing |  |  | \nopen-shifts | Open shift board | Planning | ga | sv-swap | required |  |  | \ngeo-clock | Location clock-in | Time | ga | sv-clock | required |  |  | \ngeo-clock | Location clock-in | Time | ga | sv-geo | required |  |  | \npush-alerts | Push alerts | Messaging | ga | sv-push | required |  |  | \nsms-alerts | Text alerts | Messaging | ga | sv-sms | required | 2026-10-19 | 2027-02-14 | push-alerts\ndoc-vault | Staff document vault | People | ga | sv-files | required | 2026-09-28 | 2027-01-15 | \ndoc-vault | Staff document vault | People | ga | sv-search | enhancing | 2026-09-28 | 2027-01-15 | \nbreak-tracking | Break tracking | Time | ga | sv-clock | required |  |  | \ntimesheet-approve | Timesheet approval | Time | ga | sv-clock | required |  |  | \ntimesheet-approve | Timesheet approval | Time | ga | sv-dir | required |  |  | \nmulti-site | Multi-site planning | Planning | ga | sv-geo | enhancing |  |  | \nmulti-site | Multi-site planning | Planning | ga | sv-rota | required |  |  | \naudit-log | Audit log | Admin | ga | sv-audit | required |  |  | \nsso | Single sign-on | Admin | ga | sv-ident | required |  |  | \nrole-design | Custom roles | Admin | ga | sv-dir | required |  |  | \nbulk-import | Bulk import | Admin | ga | sv-dir | required | 2026-11-02 | 2027-01-29 | \nbulk-import | Bulk import | Admin | ga | sv-files | required | 2026-11-02 | 2027-01-29 | \nmulti-language | Multi-language screens | Admin | ga | sv-trans | required |  |  | \nrota-assistant | Rota assistant | Planning | beta | sv-assist | required |  |  | \ngroup-directory | Group staff directory | People | ga | sv-dir | required |  |  | \ngroup-directory | Group staff directory | People | ga | sv-search | required |  |  | \nstaff-lending | Cross-company staff lending | Planning | ga | sv-dir | required |  |  | \nstaff-lending | Cross-company staff lending | Planning | ga | sv-swap | required |  |  | \ngroup-rollup | Group rota roll-up | Planning | ga | sv-lake | required |  |  | \ngroup-rollup | Group rota roll-up | Planning | ga | sv-rota | required |  |  | \ndemand-forecast | Demand forecast | Forecasting | ga | sv-demand | required |  |  | \ndemand-forecast | Demand forecast | Forecasting | ga | sv-weather | enhancing |  |  | \nauto-staffing | Automatic staffing levels | Forecasting | ga | sv-demand | required |  |  | \nauto-staffing | Automatic staffing levels | Forecasting | ga | sv-rota | required |  |  | \nweather-adjust | Weather-adjusted demand | Forecasting | beta | sv-weather | required |  |  | \npay-export | Pay export | Pay | ga | sv-export | required |  |  | \npay-export | Pay export | Pay | ga | sv-pay | required |  |  | \novertime-rules | Overtime rules | Pay | ga | sv-pay | required |  |  | \nlegacy-csv | Classic pay file | Pay | ga | sv-export | required | 2026-09-14 | 2027-01-31 | rest-api\nrest-checks | Rest period checks | Compliance | ga | sv-rules | required |  |  | \nhours-cap | Weekly hours cap | Compliance | ga | sv-clock | required |  |  | \nhours-cap | Weekly hours cap | Compliance | ga | sv-rules | required |  |  | \ninspection-pack | Inspection pack | Compliance | ga | sv-audit | required |  |  | \ninspection-pack | Inspection pack | Compliance | ga | sv-export | required |  |  | \nrest-api | Data API | Integrations | ga | sv-api | required |  |  | \nwebhooks | Webhooks | Integrations | ga | sv-hooks | required |  |  | \nlegacy-feed | Nightly data feed | Integrations | ga | sv-export | required | 2026-10-05 | 2026-12-28 | custom-reports\nlabour-dash | Labour cost dashboard | Insights | ga | sv-dash | required |  |  | \nabsence-trends | Absence trends | Insights | ga | sv-dash | required | 2026-07-20 | 2026-12-31 | group-insights\nabsence-trends | Absence trends | Insights | ga | sv-leave | required | 2026-07-20 | 2026-12-31 | group-insights\ncustom-reports | Report designer | Insights | ga | sv-export | enhancing |  |  | \ncustom-reports | Report designer | Insights | ga | sv-lake | required |  |  | \ngroup-insights | Group comparison | Insights | ga | sv-dash | required |  |  | \n(64 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name, sql FROM sqlite_master"
+   },
+   "output": "name | sql\ncrm_accounts | CREATE TABLE crm_accounts (acct_id TEXT PRIMARY KEY, name TEXT, kind TEXT, sector TEXT, country TEXT, parent_acct_id TEXT, lifecycle_cd TEXT)\nsqlite_autoindex_crm_accounts_1 | \ncrm_agreements | CREATE TABLE crm_agreements (agr_id TEXT PRIMARY KEY, acct_id TEXT, kind TEXT, under_agr_id TEXT, signed_on TEXT, starts_on TEXT, ends_on TEXT, terminated_on TEXT)\nsqlite_autoindex_crm_agreements_1 | \ncrm_agreement_terms | CREATE TABLE crm_agreement_terms (agr_id TEXT, term_key TEXT, term_value TEXT)\nbill_customers | CREATE TABLE bill_customers (cust_no INTEGER PRIMARY KEY, legal_name TEXT, crm_ref TEXT, currency TEXT)\nbill_skus | CREATE TABLE bill_skus (sku TEXT PRIMARY KEY, descr TEXT, kind TEXT, builds_on TEXT, scope_cd TEXT)\nsqlite_autoindex_bill_skus_1 | \nbill_subscriptions | CREATE TABLE bill_subscriptions (sub_no INTEGER PRIMARY KEY, cust_no INTEGER, sku TEXT, monthly_fee REAL, start_date TEXT, end_date TEXT, state TEXT)\nprod_tenants | CREATE TABLE prod_tenants (tenant_key TEXT PRIMARY KEY, label TEXT, bill_cust_no INTEGER, home_region TEXT, env TEXT)\nsqlite_autoindex_prod_tenants_1 | \nprod_features | CREATE TABLE prod_features (feature_key TEXT PRIMARY KEY, name TEXT, module TEXT, stage TEXT)\nsqlite_autoindex_prod_features_1 | \nprod_sku_features | CREATE TABLE prod_sku_features (sku TEXT, feature_key TEXT)\nprod_services | CREATE TABLE prod_services (service_key TEXT PRIMARY KEY, name TEXT, tier INTEGER)\nsqlite_autoindex_prod_services_1 | \nprod_service_deps | CREATE TABLE prod_service_deps (service_key TEXT, needs_key TEXT, mode TEXT)\nprod_feature_services | CREATE TABLE prod_feature_services (feature_key TEXT, service_key TEXT, role TEXT)\nprod_retirements | CREATE TABLE prod_retirements (feature_key TEXT, announced_on TEXT, retires_on TEXT, replaced_by TEXT)\nsup_incidents | CREATE TABLE sup_incidents (inc_ref TEXT PRIMARY KEY, title TEXT, service_key TEXT, regions TEXT, impact TEXT, started_at TEXT, ended_at TEXT, cause_cd TEXT)\nsqlite_autoindex_sup_incidents_1 | \nsup_maintenance | CREATE TABLE sup_maintenance (mw_ref TEXT PRIMARY KEY, service_key TEXT, region TEXT, notified_on TEXT, starts_at TEXT, ends_at TEXT)\nsqlite_autoindex_sup_maintenance_1 | \nsup_cases | CREATE TABLE sup_cases (case_no INTEGER PRIMARY KEY, tenant_key TEXT, feature_key TEXT, sev_reported INTEGER, sev_confirmed INTEGER, opened_at TEXT, first_reply_at TEXT, closed_at TEXT)\n(24 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.7,
+   "kind": "thinking",
+   "text": "I'm checking what breaks if sv-leave goes down: sv-pay is the only hard dependent, and nothing depends on sv-pay. The features that need leave or pay are leave-requests, absence-trends, pay-export, and overtime-rules. There are no rule docs in the database, and I still need to see whether \"impair\" is defined anywhere. The schema looks self-explanatory, and a full outage wouldn't be enhancing any leave or pay uses, which is fine either way.\n\n"
+  },
+  {
+   "at": 7.7,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "leave-requests",
+    "absence-trends",
+    "pay-export",
+    "overtime-rules"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "INC-0714-36 was a full outage of sv-leave on 14 July 2026. The only service that depends on sv-leave is sv-pay (a hard dependency), and nothing depends on sv-pay. The features that use either service all list it as required and are at ga stage: leave-requests and absence-trends (sv-leave), pay-export and overtime-rules (sv-pay). The database holds no written definition of 'impair', so I read it as a required service being down directly or through a hard dependency; no soft or enhancing links touch these two services, so a broader reading gives the same list."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.046703,
+ "usage": {
+  "input": 6,
+  "cache_write": 5468,
+  "cache_read": 4193,
+  "output": 925
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 7.7
+}

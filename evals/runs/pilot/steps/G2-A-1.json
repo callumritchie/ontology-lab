@@ -1,0 +1,235 @@
+{
+ "qid": "G2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "correctly said it can't be determined"
+ },
+ "run_id": "f79447189de9",
+ "tag": "pilot/G2/A/1",
+ "setup": "A",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What was AC-1007's uptime in April 2026? Give a percentage to three decimal places.",
+ "status": "submitted",
+ "answer": {
+  "status": "cannot_be_determined",
+  "ids": [],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AC-1007's live tenant is in the eu region. INC-0408-18, an outage of the tier 1 Shift sync service in eu and ap, started on 2026-04-08T03:10 and has no recorded end. Later Shift sync incidents (27 April onwards) suggest the end time is missing rather than the outage still running, so April downtime can't be totalled. The records available also contain no written definition of how uptime is calculated."
+ },
+ "steps": [
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name, sql FROM sqlite_master"
+   },
+   "output": "name | sql\ncrm_accounts | CREATE TABLE crm_accounts (acct_id TEXT PRIMARY KEY, name TEXT, kind TEXT, sector TEXT, country TEXT, parent_acct_id TEXT, lifecycle_cd TEXT)\nsqlite_autoindex_crm_accounts_1 | \ncrm_agreements | CREATE TABLE crm_agreements (agr_id TEXT PRIMARY KEY, acct_id TEXT, kind TEXT, under_agr_id TEXT, signed_on TEXT, starts_on TEXT, ends_on TEXT, terminated_on TEXT)\nsqlite_autoindex_crm_agreements_1 | \ncrm_agreement_terms | CREATE TABLE crm_agreement_terms (agr_id TEXT, term_key TEXT, term_value TEXT)\nbill_customers | CREATE TABLE bill_customers (cust_no INTEGER PRIMARY KEY, legal_name TEXT, crm_ref TEXT, currency TEXT)\nbill_skus | CREATE TABLE bill_skus (sku TEXT PRIMARY KEY, descr TEXT, kind TEXT, builds_on TEXT, scope_cd TEXT)\nsqlite_autoindex_bill_skus_1 | \nbill_subscriptions | CREATE TABLE bill_subscriptions (sub_no INTEGER PRIMARY KEY, cust_no INTEGER, sku TEXT, monthly_fee REAL, start_date TEXT, end_date TEXT, state TEXT)\nprod_tenants | CREATE TABLE prod_tenants (tenant_key TEXT PRIMARY KEY, label TEXT, bill_cust_no INTEGER, home_region TEXT, env TEXT)\nsqlite_autoindex_prod_tenants_1 | \nprod_features | CREATE TABLE prod_features (feature_key TEXT PRIMARY KEY, name TEXT, module TEXT, stage TEXT)\nsqlite_autoindex_prod_features_1 | \nprod_sku_features | CREATE TABLE prod_sku_features (sku TEXT, feature_key TEXT)\nprod_services | CREATE TABLE prod_services (service_key TEXT PRIMARY KEY, name TEXT, tier INTEGER)\nsqlite_autoindex_prod_services_1 | \nprod_service_deps | CREATE TABLE prod_service_deps (service_key TEXT, needs_key TEXT, mode TEXT)\nprod_feature_services | CREATE TABLE prod_feature_services (feature_key TEXT, service_key TEXT, role TEXT)\nprod_retirements | CREATE TABLE prod_retirements (feature_key TEXT, announced_on TEXT, retires_on TEXT, replaced_by TEXT)\nsup_incidents | CREATE TABLE sup_incidents (inc_ref TEXT PRIMARY KEY, title TEXT, service_key TEXT, regions TEXT, impact TEXT, started_at TEXT, ended_at TEXT, cause_cd TEXT)\nsqlite_autoindex_sup_incidents_1 | \nsup_maintenance | CREATE TABLE sup_maintenance (mw_ref TEXT PRIMARY KEY, service_key TEXT, region TEXT, notified_on TEXT, starts_at TEXT, ends_at TEXT)\nsqlite_autoindex_sup_maintenance_1 | \nsup_cases | CREATE TABLE sup_cases (case_no INTEGER PRIMARY KEY, tenant_key TEXT, feature_key TEXT, sev_reported INTEGER, sev_confirmed INTEGER, opened_at TEXT, first_reply_at TEXT, closed_at TEXT)\n(24 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE acct_id='AC-1007' OR parent_acct_id='AC-1007'"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1007 | Ashby Silver Stores | customer | Retail | IE | AC-1006 | L\nAC-1008 | Ashby Thistle Outfitters | customer | Retail | US | AC-1007 | L\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, t.term_key, t.term_value FROM crm_agreements a LEFT JOIN crm_agreement_terms t USING(agr_id) WHERE acct_id='AC-1007' OR acct_id IN (SELECT parent_acct_id FROM crm_accounts WHERE acct_id='AC-1007')"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | group_cover | Y\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | notice_days | 90\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | service_class | S2\nAGR-3092 | AC-1006 | order | AGR-3004 | 2025-03-01 | 2025-03-01 |  |  | service_class | S1\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.*, s.*, t.* FROM bill_customers c LEFT JOIN bill_subscriptions s USING(cust_no) LEFT JOIN prod_tenants t ON t.bill_cust_no=c.cust_no WHERE crm_ref LIKE '%1007%'"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | tenant_key | label | bill_cust_no | home_region | env\n50252 | ASHBY SILVER STORES LTD | AC-1007 | EUR |  |  |  |  |  |  |  | t-ashbysilv-252 | Ashby Silver Stores | 50252 | eu | live\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at<'2026-05-02' AND (ended_at>='2026-03-31' OR ended_at IS NULL)"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0302-11 | Search index down | sv-search | eu,us | outage | 2026-03-02T15:25 |  | SUP\nINC-0402-17 | Clock-in intake down | sv-clock | uk,us | outage | 2026-04-02T05:05 | 2026-04-02T06:40 | CAP\nINC-0408-18 | Shift sync down | sv-sync | eu,ap | outage | 2026-04-08T03:10 |  | CAP\nINC-0415-19 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-04-15T09:10 | 2026-04-15T12:10 | CHG\nINC-0418-20 | Clock-in intake down | sv-clock | uk,eu,us,ap | outage | 2026-04-18T05:10 | 2026-04-18T08:10 | SUP\nINC-0427-21 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-04-27T09:05 | 2026-04-27T12:05 | CAP\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at<'2026-05-02' AND ends_at>='2026-03-31'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-109 | sv-clock | uk | 2026-03-26 | 2026-04-02T04:35 | 2026-04-02T07:10\nMW-110 | sv-clock | us | 2026-03-26 | 2026-04-02T04:35 | 2026-04-02T05:35\nMW-123 | sv-lake | us | 2026-03-24 | 2026-04-03T22:00 | 2026-04-03T23:30\n(3 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 12.2,
+   "kind": "thinking",
+   "text": "I'm checking whether the company has its own uptime definition anywhere, but no rules documents are available. The terms table may define it, and I also need to see how incident INC-0408-18 has a null end time and whether open incidents were ever recorded as ended.\n\n"
+  },
+  {
+   "at": 12.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT term_key, term_value, count(*) n FROM crm_agreement_terms GROUP BY 1,2"
+   },
+   "output": "term_key | term_value | n\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 12.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents ORDER BY started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0108-01 | Pay calculator display fault | sv-pay | uk | cosmetic | 2026-01-08T12:40 | 2026-01-08T15:10 | CAP\nINC-0113-02 | Pay calculator display fault | sv-pay | uk | cosmetic | 2026-01-13T07:05 | 2026-01-13T07:40 | BUG\nINC-0116-03 | Site locator down | sv-geo | eu,us | outage | 2026-01-16T13:05 | 2026-01-16T18:15 | CUS\nINC-0122-04 | Event queue slow | sv-queue | uk,eu,us,ap | degraded | 2026-01-22T08:50 | 2026-01-22T10:25 | EXT\nINC-0130-05 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-01-30T03:25 | 2026-01-30T05:55 | BUG\nINC-0203-06 | Pay calculator down | sv-pay | uk,eu,us,ap | outage | 2026-02-03T01:20 | 2026-02-03T02:30 | EXT\nINC-0208-07 | Translation service down | sv-trans | uk,eu,us,ap | outage | 2026-02-08T09:50 | 2026-02-08T10:08 | SUP\nINC-0215-08 | Rota assistant down | sv-assist | us,ap | outage | 2026-02-15T13:00 | 2026-02-15T13:50 | CHG\nINC-0220-09 | Leave ledger display fault | sv-leave | uk,eu,us,ap | cosmetic | 2026-02-20T07:20 | 2026-02-20T09:50 | SUP\nINC-0225-10 | Search index down | sv-search | ap | outage | 2026-02-25T02:25 | 2026-02-25T09:25 | CAP\nINC-0302-11 | Search index down | sv-search | eu,us | outage | 2026-03-02T15:25 |  | SUP\nINC-0307-12 | Search index slow | sv-search | eu | degraded | 2026-03-07T01:10 | 2026-03-07T01:28 | CAP\nINC-0312-13 | Shift sync slow | sv-sync | uk | degraded | 2026-03-12T04:00 | 2026-03-12T05:35 | SUP\nINC-0318-14 | Text message relay down | sv-sms | us | outage | 2026-03-18T11:25 | 2026-03-18T15:25 | BUG\nINC-0325-15 | Pay calculator slow | sv-pay | eu | degraded | 2026-03-25T03:40 | 2026-03-25T04:50 | CAP\nINC-0330-16 | File exporter slow | sv-export | us,ap | degraded | 2026-03-30T06:05 | 2026-03-30T08:35 | EXT\nINC-0402-17 | Clock-in intake down | sv-clock | uk,us | outage | 2026-04-02T05:05 | 2026-04-02T06:40 | CAP\nINC-0408-18 | Shift sync down | sv-sync | eu,ap | outage | 2026-04-08T03:10 |  | CAP\nINC-0415-19 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-04-15T09:10 | 2026-04-15T12:10 | CHG\nINC-0418-20 | Clock-in intake down | sv-clock | uk,eu,us,ap | outage | 2026-04-18T05:10 | 2026-04-18T08:10 | SUP\nINC-0427-21 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-04-27T09:05 | 2026-04-27T12:05 | CAP\nINC-0502-22 | Public API down | sv-api | us | outage | 2026-05-02T13:40 | 2026-05-02T16:10 | CHG\nINC-0505-23 | Weather feed down | sv-weather | us,ap | outage | 2026-05-05T08:40 | 2026-05-05T08:58 | CAP\nINC-0512-24 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-05-12T09:00 | 2026-05-12T10:35 | BUG\nINC-0515-25 | Sign-in down | sv-ident | ap | outage | 2026-05-15T11:10 | 2026-05-15T13:10 | BUG\nINC-0521-26 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-05-21T13:05 | 2026-05-21T13:55 | CAP\nINC-0527-27 | Shift sync display fault | sv-sync | uk,us | cosmetic | 2026-05-27T09:00 | 2026-05-27T11:30 | BUG\nINC-0602-28 | Primary datastore down | sv-store | uk | outage | 2026-06-02T08:50 | 2026-06-02T11:50 | CHG\nINC-0607-29 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-06-07T03:50 | 2026-06-07T09:00 | EXT\nINC-0611-30 | Leave ledger slow | sv-leave | us,ap | degraded | 2026-06-11T10:50 | 2026-06-11T11:25 | SUP\nINC-0620-31 | File exporter display fault | sv-export | uk,us | cosmetic | 2026-06-20T06:40 | 2026-06-20T09:40 | BUG\nINC-0622-32 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-06-22T07:50 | 2026-06-22T09:25 | CHG\nINC-0630-33 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-06-30T15:50 | 2026-06-30T16:40 | BUG\nINC-0704-34 | Translation service display fault | sv-trans | us,ap | cosmetic | 2026-07-04T03:40 | 2026-07-04T04:30 | CHG\nINC-0710-35 | Public API slow | sv-api | uk,us | degraded | 2026-07-10T02:25 | 2026-07-10T03:15 | CAP\nINC-0714-36 | Leave ledger down | sv-leave | eu,ap | outage | 2026-07-14T08:00 | 2026-07-14T08:35 | CAP\nINC-0722-37 | Event queue down | sv-queue | us | outage | 2026-07-22T02:40 | 2026-07-22T04:40 | CHG\nINC-0724-38 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-07-24T13:40 | 2026-07-24T14:50 | BUG\nINC-0802-39 | Document store down | sv-files | eu | outage | 2026-08-02T04:10 | 2026-08-02T11:10 | CHG\nINC-0804-40 | File exporter display fault | sv-export | uk | cosmetic | 2026-08-04T08:25 | 2026-08-04T09:35 | SUP\nINC-0812-41 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-08-12T07:50 | 2026-08-12T08:25 | BUG\nINC-0818-42 | Weather feed down | sv-weather | eu,us | outage | 2026-08-18T05:20 | 2026-08-18T05:55 | EXT\nINC-0822-43 | Request gateway down | sv-gate | uk | outage | 2026-08-22T07:20 | 2026-08-22T07:55 | CHG\nINC-0829-44 | Event queue slow | sv-queue | uk,eu,us,ap | degraded | 2026-08-29T13:50 | 2026-08-29T17:50 | BUG\nINC-0831-45 | Staff directory down | sv-dir | ap | outage | 2026-08-31T05:50 | 2026-08-31T07:00 | BUG\nINC-0909-46 | Primary datastore display fault | sv-store | uk | cosmetic | 2026-09-09T02:10 | 2026-09-09T03:45 | BUG\nINC-0911-47 | Rota assistant down | sv-assist | eu,us | outage | 2026-09-11T01:00 | 2026-09-11T02:10 | CAP\nINC-0917-48 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-09-17T03:00 | 2026-09-17T04:35 | EXT\nINC-0922-49 | Clock-in intake slow | sv-clock | uk,us | degraded | 2026-09-22T12:00 | 2026-09-22T12:50 | CHG\nINC-0928-50 | Notification sender display fault | sv-notify | uk,eu,us,ap | cosmetic | 2026-09-28T12:25 | 2026-09-28T13:35 | CHG\nINC-1003-51 | Site locator down | sv-geo | uk,eu,us,ap | outage | 2026-10-03T10:05 | 2026-10-03T14:05 | CHG\nINC-1008-52 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-10-08T11:10 | 2026-10-08T18:10 | CAP\nINC-1014-53 | Event queue display fault | sv-queue | us | cosmetic | 2026-10-14T11:20 | 2026-10-14T12:55 | SUP\nINC-1019-54 | Notification sender slow | sv-notify | ap | degraded | 2026-10-19T15:00 | 2026-10-19T17:30 | CHG\nINC-1026-55 | Site locator slow | sv-geo | uk | degraded | 2026-10-26T08:20 | 2026-10-26T08:55 | BUG\nINC-1101-56 | Weather feed down | sv-weather | uk | outage | 2026-11-01T09:50 |  | CAP\nINC-1105-57 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-11-05T01:05 | 2026-11-05T01:23 | BUG\nINC-1112-58 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-11-12T15:40 | 2026-11-12T16:50 | CHG\nINC-1116-59 | Text message relay display fault | sv-sms | uk,eu,us,ap | cosmetic | 2026-11-16T14:05 | 2026-11-16T18:05 | CHG\nINC-1122-60 | Event queue display fault | sv-queue | ap | cosmetic | 2026-11-22T11:25 | 2026-11-22T12:35 | SUP\n(60 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 12.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, c.crm_ref FROM bill_subscriptions s JOIN bill_customers c USING(cust_no) WHERE crm_ref IN ('AC-1006','AC-1007','AC-1008')"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | crm_ref\n700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | AC-1006\n700016 | 50245 | MX-20 | 810.0 | 2025-01-01 |  | A | AC-1006\n700017 | 50245 | MX-10 | 780.0 | 2024-09-01 |  | A | AC-1006\n(3 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 12.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_features f LEFT JOIN prod_feature_services s USING(feature_key)"
+   },
+   "output": "feature_key | name | module | stage | service_key | role\nrota-builder | Rota builder | Planning | ga | sv-rota | required\nrota-builder | Rota builder | Planning | ga | sv-search | enhancing\nrota-templates | Rota templates | Planning | ga | sv-rota | required\nshift-publish | Shift publishing | Planning | ga | sv-push | enhancing\nshift-publish | Shift publishing | Planning | ga | sv-sync | required\nstaff-profiles | Staff profiles | People | ga | sv-dir | required\nstaff-profiles | Staff profiles | People | ga | sv-files | enhancing\nleave-requests | Leave requests | People | ga | sv-email | enhancing\nleave-requests | Leave requests | People | ga | sv-leave | required\nweb-clock | Web clock-in | Time | ga | sv-clock | required\nmobile-rota | Mobile rota | Planning | ga | sv-gate | required\nmobile-rota | Mobile rota | Planning | ga | sv-push | enhancing\nemail-alerts | Email alerts | Messaging | ga | sv-email | required\nshift-swaps | Shift swaps | Planning | ga | sv-push | enhancing\nshift-swaps | Shift swaps | Planning | ga | sv-swap | required\nopen-shifts | Open shift board | Planning | ga | sv-geo | enhancing\nopen-shifts | Open shift board | Planning | ga | sv-swap | required\ngeo-clock | Location clock-in | Time | ga | sv-clock | required\ngeo-clock | Location clock-in | Time | ga | sv-geo | required\npush-alerts | Push alerts | Messaging | ga | sv-push | required\nsms-alerts | Text alerts | Messaging | ga | sv-sms | required\ndoc-vault | Staff document vault | People | ga | sv-files | required\ndoc-vault | Staff document vault | People | ga | sv-search | enhancing\nbreak-tracking | Break tracking | Time | ga | sv-clock | required\ntimesheet-approve | Timesheet approval | Time | ga | sv-clock | required\ntimesheet-approve | Timesheet approval | Time | ga | sv-dir | required\nmulti-site | Multi-site planning | Planning | ga | sv-geo | enhancing\nmulti-site | Multi-site planning | Planning | ga | sv-rota | required\naudit-log | Audit log | Admin | ga | sv-audit | required\nsso | Single sign-on | Admin | ga | sv-ident | required\nrole-design | Custom roles | Admin | ga | sv-dir | required\nbulk-import | Bulk import | Admin | ga | sv-dir | required\nbulk-import | Bulk import | Admin | ga | sv-files | required\nmulti-language | Multi-language screens | Admin | ga | sv-trans | required\nrota-assistant | Rota assistant | Planning | beta | sv-assist | required\ngroup-directory | Group staff directory | People | ga | sv-dir | required\ngroup-directory | Group staff directory | People | ga | sv-search | required\nstaff-lending | Cross-company staff lending | Planning | ga | sv-dir | required\nstaff-lending | Cross-company staff lending | Planning | ga | sv-swap | required\ngroup-rollup | Group rota roll-up | Planning | ga | sv-lake | required\ngroup-rollup | Group rota roll-up | Planning | ga | sv-rota | required\ndemand-forecast | Demand forecast | Forecasting | ga | sv-demand | required\ndemand-forecast | Demand forecast | Forecasting | ga | sv-weather | enhancing\nauto-staffing | Automatic staffing levels | Forecasting | ga | sv-demand | required\nauto-staffing | Automatic staffing levels | Forecasting | ga | sv-rota | required\nweather-adjust | Weather-adjusted demand | Forecasting | beta | sv-weather | required\npay-export | Pay export | Pay | ga | sv-export | required\npay-export | Pay export | Pay | ga | sv-pay | required\novertime-rules | Overtime rules | Pay | ga | sv-pay | required\nlegacy-csv | Classic pay file | Pay | ga | sv-export | required\nrest-checks | Rest period checks | Compliance | ga | sv-rules | required\nhours-cap | Weekly hours cap | Compliance | ga | sv-clock | required\nhours-cap | Weekly hours cap | Compliance | ga | sv-rules | required\ninspection-pack | Inspection pack | Compliance | ga | sv-audit | required\ninspection-pack | Inspection pack | Compliance | ga | sv-export | required\nrest-api | Data API | Integrations | ga | sv-api | required\nwebhooks | Webhooks | Integrations | ga | sv-hooks | required\nlegacy-feed | Nightly data feed | Integrations | ga | sv-export | required\nlabour-dash | Labour cost dashboard | Insights | ga | sv-dash | required\nabsence-trends | Absence trends | Insights | ga | sv-dash | required\nabsence-trends | Absence trends | Insights | ga | sv-leave | required\ncustom-reports | Report designer | Insights | ga | sv-export | enhancing\ncustom-reports | Report designer | Insights | ga | sv-lake | required\ngroup-insights | Group comparison | Insights | ga | sv-dash | required\n(64 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 12.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_sku_features"
+   },
+   "output": "sku | feature_key\nMP-100 | rota-builder\nMP-100 | rota-templates\nMP-100 | shift-publish\nMP-100 | staff-profiles\nMP-100 | leave-requests\nMP-100 | web-clock\nMP-100 | mobile-rota\nMP-100 | email-alerts\nMP-200 | shift-swaps\nMP-200 | open-shifts\nMP-200 | geo-clock\nMP-200 | push-alerts\nMP-200 | sms-alerts\nMP-200 | doc-vault\nMP-200 | break-tracking\nMP-200 | timesheet-approve\nMP-300 | multi-site\nMP-300 | audit-log\nMP-300 | sso\nMP-300 | role-design\nMP-300 | bulk-import\nMP-300 | multi-language\nMP-300 | rota-assistant\nMP-350 | group-directory\nMP-350 | staff-lending\nMP-350 | group-rollup\nMX-10 | demand-forecast\nMX-10 | auto-staffing\nMX-10 | weather-adjust\nMX-20 | pay-export\nMX-20 | overtime-rules\nMX-20 | legacy-csv\nMX-30 | rest-checks\nMX-30 | hours-cap\nMX-30 | inspection-pack\nMX-40 | rest-api\nMX-40 | webhooks\nMX-40 | legacy-feed\nMX-50 | labour-dash\nMX-50 | absence-trends\nMX-50 | custom-reports\nMX-55 | group-insights\n(42 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 12.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_cases WHERE tenant_key='t-ashbysilv-252' OR (opened_at BETWEEN '2026-04-08' AND '2026-04-30')"
+   },
+   "output": "case_no | tenant_key | feature_key | sev_reported | sev_confirmed | opened_at | first_reply_at | closed_at\n88024 | t-bramblefo-329 | sso | 3 | 3 | 2026-04-08T05:09 | 2026-04-08T18:29 | 2026-04-15T06:29\n88025 | t-merrowgro-057x | webhooks | 2 | 2 | 2026-04-25T13:12 | 2026-04-25T15:26 | 2026-04-27T17:26\n88050 | t-emberware-099eu | rota-templates | 2 | 3 | 2026-04-10T19:24 | 2026-04-10T23:57 | 2026-04-12T15:57\n88062 | t-merroworc-763ap | demand-forecast | 3 | 3 | 2026-04-23T18:48 | 2026-04-24T10:32 | 2026-05-01T00:32\n88074 | t-orchardso-826x | leave-requests | 4 | 4 | 2026-04-15T17:27 | 2026-04-20T07:15 | 2026-04-21T02:15\n88077 | t-larchmark-148x | multi-site | 2 | 2 | 2026-04-22T03:20 | 2026-04-22T07:47 | 2026-04-24T04:47\n88082 | t-bramblesi-336 | webhooks | 4 | 4 | 2026-04-15T21:27 | 2026-04-16T06:28 | 2026-04-21T04:28\n88089 | t-kestrelse-686 | hours-cap | 4 | 4 | 2026-04-10T21:05 | 2026-04-11T01:01 | 2026-04-16T17:01\n88092 | t-pemberton-882 | audit-log | 2 | 2 | 2026-04-24T02:48 | 2026-04-24T04:28 | 2026-04-29T02:28\n88120 | t-hallamgro-574 | labour-dash | 2 | 2 | 2026-04-29T16:22 | 2026-04-29T19:21 | 2026-05-01T06:21\n88123 | t-millbrook-015 | email-alerts | 3 | 4 | 2026-04-23T09:31 | 2026-04-24T18:27 | 2026-05-01T03:27\n88134 | t-corbelsta-406eu | rota-assistant | 1 | 1 | 2026-04-29T16:39 | 2026-04-29T17:22 | 2026-04-30T08:22\n88135 | t-mapletave-924 | pay-export | 3 | 4 | 2026-04-19T08:35 | 2026-04-21T19:40 | 2026-04-29T09:40\n88151 | t-pemberton-882x | group-directory | 3 | 4 | 2026-04-29T07:47 | 2026-04-30T03:24 | 2026-05-02T04:24\n88168 | t-orchardso-826x | group-rollup | 1 | 2 | 2026-04-14T05:19 | 2026-04-14T07:36 | 2026-04-17T23:36\n88173 | t-hallamgro-574us | email-alerts | 4 | 4 | 2026-04-24T16:22 | 2026-04-26T19:25 | 2026-04-28T03:25\n88180 | t-marlpitte-176 | group-rollup | 2 | 2 | 2026-04-17T15:33 | 2026-04-17T18:34 | 2026-04-24T07:34\n88201 | t-corbelsil-413 | auto-staffing | 4 | 4 | 2026-04-18T14:37 | 2026-04-18T21:30 | 2026-04-19T08:30\n88245 | t-glenmoorh-973 | inspection-pack | 2 | 2 | 2026-04-26T08:32 | 2026-04-26T12:00 | 2026-04-28T12:00\n88310 | t-merrowgro-756 | sso | 4 | 4 | 2026-04-29T16:33 | 2026-05-01T21:40 | 2026-05-07T19:40\n88360 | t-barrowwil-294 | geo-clock | 3 | 3 | 2026-04-27T17:09 | 2026-04-28T06:22 | 2026-05-02T12:22\n88433 | t-corbelgro-392x | multi-site | 3 | 3 | 2026-04-08T12:11 | 2026-04-09T08:06 | 2026-04-10T16:06\n88444 | t-garnetkin-567x | multi-site | 3 | 3 | 2026-04-10T19:13 | 2026-04-11T19:20 | 2026-04-14T21:20\n88449 | t-ashbywain-273x | overtime-rules | 2 | 2 | 2026-04-14T18:12 | 2026-04-14T18:38 | 2026-04-17T11:38\n88456 | t-dunmoregr-427 | sms-alerts | 3 | 4 | 2026-04-25T14:45 | 2026-04-26T10:17 | 2026-04-28T02:17\n88469 | t-wainwrigh-917x | labour-dash | 3 | 3 | 2026-04-08T05:27 | 2026-04-08T13:02 | 2026-04-16T09:02\n88485 | t-cedarkitc-064x | geo-clock | 1 | 1 | 2026-04-11T17:42 | 2026-04-11T19:21 | 2026-04-14T19:21\n88491 | t-garnetlin-546eu | shift-publish | 2 | 3 | 2026-04-09T08:37 | 2026-04-09T10:34 | 2026-04-13T12:34\n88527 | t-ivybridge-665 | geo-clock | 4 | 4 | 2026-04-13T23:58 | 2026-04-15T02:53 | 2026-04-21T22:53\n88539 | t-orchardso-826 | web-clock | 2 | 2 | 2026-04-18T23:10 | 2026-04-18T23:58 | 2026-04-22T17:58\n88564 | t-corbelgro-392x | shift-publish | 3 | 3 | 2026-04-15T06:57 | 2026-04-15T10:10 | 2026-04-18T02:10\n88586 | t-yarrowcou-903 | webhooks | 2 | 2 | 2026-04-08T18:09 | 2026-04-08T22:39 | 2026-04-16T12:39\n88600 | t-corbelash-399 | pay-export | 1 | 2 | 2026-04-13T22:19 | 2026-04-14T02:11 | 2026-04-20T08:11\n88617 | t-marlpitte-190 | group-directory | 4 | 4 | 2026-04-29T02:21 | 2026-04-30T08:54 | 2026-04-30T11:54\n88619 | t-fenwickli-511x | timesheet-approve | 2 | 1 | 2026-04-23T11:51 | 2026-04-23T12:24 | 2026-04-27T09:24\n88626 | t-alderashb-217 | overtime-rules | 4 | 4 | 2026-04-12T20:22 | 2026-04-13T13:18 | 2026-04-20T18:18\n88638 | t-marlpitte-197 | rota-builder | 1 | 1 | 2026-04-27T03:15 | 2026-04-27T03:36 | 2026-05-03T19:36\n88658 | t-pemberton-882 | legacy-feed | 4 | 4 | 2026-04-20T08:04 | 2026-04-21T11:15 | 2026-04-28T05:15\n88661 | t-kestrelst-952x | rest-api | 4 | 4 | 2026-04-09T11:13 | 2026-04-09T14:52 | 2026-04-13T04:52\n88691 | t-aldersilv-238 | bulk-import | 3 | 4 | 2026-04-23T05:37 | 2026-04-24T04:08 | 2026-04-29T03:08\n88693 | t-lomondsta-749 | staff-profiles | 1 | 1 | 2026-04-09T10:26 | 2026-04-09T10:45 | 2026-04-17T18:45\n88707 | t-ashbysilv-252 | group-rollup | 4 | 4 | 2026-05-02T05:18 | 2026-05-02T20:51 | 2026-05-04T09:51\n88708 | t-yarrowcou-903 | rota-builder | 3 | 3 | 2026-04-10T09:37 | 2026-04-10T15:09 | 2026-04-10T19:09\n88764 | t-garnetgro-518 | absence-trends | 4 | 4 | 2026-04-26T22:00 | 2026-04-27T17:29 | 2026-05-03T07:29\n88777 | t-ashbysilv-252 | sms-alerts | 2 | 2 | 2026-01-19T19:00 | 2026-01-19T21:21 | 2026-01-25T18:21\n88789 | t-larchrowa-714 | rota-templates | 2 | 3 | 2026-04-20T01:41 | 2026-04-20T09:54 | 2026-04-28T09:54\n88791 | t-wainwrigh-910 | staff-lending | 4 | 4 | 2026-04-27T09:22 | 2026-04-28T03:58 | 2026-04-30T14:58\n88800 | t-fenwickma-169x | group-insights | 3 | 3 | 2026-04-12T02:28 | 2026-04-12T15:04 | 2026-04-18T02:04\n(48 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 12.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE acct_id='AC-1006' OR name LIKE '%Ashby%' OR kind<>'customer'"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1002 | Alder Ashby Markets | customer | Retail | DE | AC-1001 | W\nAC-1006 | Ashby Group | customer | Retail | AU |  | L\nAC-1007 | Ashby Silver Stores | customer | Retail | IE | AC-1006 | L\nAC-1008 | Ashby Thistle Outfitters | customer | Retail | US | AC-1007 | L\nAC-1009 | Ashby Willow Markets | customer | Retail | US | AC-1006 | L\nAC-1010 | Ashby Wainwright Stores | customer | Retail | SG | AC-1009 | L\nAC-1021 | Cedar Ashby Freight | customer | Logistics | IE | AC-1020 | L\nAC-1028 | Corbel Ashby Stores | customer | Retail | AU | AC-1027 | L\nAC-1034 | Dunmore Ashby Leisure | customer | Hospitality | IE | AC-1032 | L\nAC-1139 | Millbrook Couriers | partner | Logistics | CA |  | L\nAC-1140 | Amber Leisure | partner | Hospitality | GB |  | L\nAC-1141 | Glenmoor Couriers | partner | Logistics | AU |  | L\nAC-1142 | Barrow Grocers | partner | Retail | GB |  | L\nAC-1143 | Fenwick Hotels | partner | Hospitality | AU |  | L\nAC-1144 | Vale Hotels | partner | Hospitality | US |  | L\nAC-1145 | Marlpit Test 1 | internal | Logistics | US |  | L\nAC-1146 | Marlpit Test 2 | internal | Logistics | CA |  | L\nAC-1147 | Marlpit Test 3 | internal | Hospitality | GB |  | L\nAC-1148 | Marlpit Test 4 | internal | Retail | DE |  | L\nAC-1149 | Marlpit Test 5 | internal | Retail | GB |  | L\nAC-1150 | Marlpit Test 6 | internal | Retail | US |  | L\n(21 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 17.1,
+   "kind": "thinking",
+   "text": "I can't work out an uptime figure from this. The EU tier 1 incident INC-0408-18 never records an end, so I have no closing time to measure against. Later sync incidents did start and stop, which points to a missing end rather than an ongoing outage, but that doesn't settle the duration either.\n\n"
+  },
+  {
+   "at": 17.1,
+   "kind": "answer",
+   "status": "cannot_be_determined",
+   "ids": [],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AC-1007's live tenant is in the eu region. INC-0408-18, an outage of the tier 1 Shift sync service in eu and ap, started on 2026-04-08T03:10 and has no recorded end. Later Shift sync incidents (27 April onwards) suggest the end time is missing rather than the outage still running, so April downtime can't be totalled. The records available also contain no written definition of how uptime is calculated."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.124566,
+ "usage": {
+  "input": 8,
+  "cache_write": 16362,
+  "cache_read": 11122,
+  "output": 2025
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 17.1
+}

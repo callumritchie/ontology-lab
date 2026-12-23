@@ -1,0 +1,131 @@
+{
+ "qid": "T2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 71, correct is 71"
+ },
+ "run_id": "196d3c0b5ace",
+ "tag": "pilot/T2/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "How many master agreements were in force on 15 August 2026?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 71,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "Of 85 master agreements, 1 had not started, 9 had passed their end date and 4 had been terminated on or before 15 August 2026 (the termination date itself is not covered, which excludes AGR-3047), leaving 71 under CP-03. Open-ended agreements count as in force, and amendments that move an end date (CP-07) do not change the result. Where a customer has two overlapping masters, both are in force and both are counted."
+ },
+ "steps": [
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "09-renewals"
+   },
+   "output": "# Renewals and notice\n\nAn agreement with an end date can be stopped by giving notice. The **last day to give notice** is the end date minus the notice period in days (`notice_days`). Take account of any amendments that have started, since they may change the notice period or the end date. An open-ended agreement has no last day for notice. *(CP-27)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, c.name, c.kind ckind, c.lifecycle_cd FROM crm_agreements a LEFT JOIN crm_accounts c USING(acct_id) WHERE a.kind NOT LIKE '%order%' ORDER BY a.kind, a.acct_id"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | name | ckind | lifecycle_cd\nAGR-3090 | AC-1002 | amendment | AGR-3002 | 2026-08-01 | 2026-08-01 |  |  | Alder Ashby Markets | customer | W\nAGR-3093 | AC-1010 | amendment | AGR-3005 | 2026-02-18 | 2026-03-04 |  |  | Ashby Wainwright Stores | customer | L\nAGR-3099 | AC-1020 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  | Cedar Group | customer | L\nAGR-3100 | AC-1020 | amendment | AGR-3011 | 2026-02-14 | 2026-02-14 |  |  | Cedar Group | customer | L\nAGR-3105 | AC-1031 | amendment | AGR-3016 | 2026-03-18 | 2026-03-23 |  |  | Corbel Pemberton Grocers | customer | L\nAGR-3106 | AC-1032 | amendment | AGR-3017 | 2026-11-03 | 2026-11-17 |  |  | Dunmore Group | customer | L\nAGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  | Ember Group | customer | L\nAGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  | Ember Group | customer | L\nAGR-3112 | AC-1039 | amendment | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  | Fenwick Group | customer | L\nAGR-3116 | AC-1051 | amendment | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  | Garnet Hallam Grocers | customer | L\nAGR-3117 | AC-1053 | amendment | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  | Hallam Group | customer | L\nAGR-3118 | AC-1056 | amendment | AGR-3027 | 2026-09-01 | 2026-09-01 |  |  | Hallam Hallam Outfitters | customer | L\nAGR-3119 | AC-1057 | amendment | AGR-3028 | 2026-06-19 | 2026-07-03 |  |  | Hallam Wainwright Outfitters | customer | L\nAGR-3120 | AC-1059 | amendment | AGR-3029 | 2026-09-05 | 2026-09-10 |  |  | Hallam Tarn Outfitters | customer | L\nAGR-3125 | AC-1072 | amendment | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  | Larch Saddler Taverns | customer | L\nAGR-3130 | AC-1084 | amendment | AGR-3040 | 2026-03-24 | 2026-03-29 |  |  | Norbury Group | customer | L\nAGR-3131 | AC-1088 | amendment | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | Orchard Group | customer | L\nAGR-3133 | AC-1092 | amendment | AGR-3042 | 2026-08-20 | 2026-08-20 |  |  | Orchard Barrow Kitchens | customer | W\nAGR-3135 | AC-1094 | amendment | AGR-3043 | 2026-02-17 | 2026-02-17 |  |  | Pemberton Group | customer | L\nAGR-3181 | AC-1098 | amendment | AGR-9999 | 2026-05-05 | 2026-05-05 |  |  | Ivybridge Hotels | customer | L\nAGR-3138 | AC-1099 | amendment | AGR-3046 | 2026-01-21 | 2026-01-21 |  |  | Tarn Care Homes | customer | L\nAGR-3139 | AC-1099 | amendment | AGR-3046 | 2026-03-30 | 2026-03-30 |  |  | Tarn Care Homes | customer | L\nAGR-3144 | AC-1104 | amendment | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | Saddler Taverns | customer | W\nAGR-3145 | AC-1104 | amendment | AGR-3052 | 2026-06-04 | 2026-06-04 |  |  | Saddler Taverns | customer | W\nAGR-3147 | AC-1105 | amendment | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  | Cedar Taverns | customer | L\nAGR-3150 | AC-1109 | amendment | AGR-3056 | 2026-11-21 | 2026-11-26 |  |  | Yarrow Warehousing | customer | L\nAGR-3153 | AC-1111 | amendment | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | Juniper Warehousing | customer | L\nAGR-3154 | AC-1111 | amendment | AGR-3058 | 2026-04-14 | 2026-04-14 |  |  | Juniper Warehousing | customer | L\nAGR-3156 | AC-1113 | amendment | AGR-3061 | 2026-03-16 | 2026-03-30 |  |  | Stanton Leisure | customer | L\nAGR-3158 | AC-1114 | amendment | AGR-3062 | 2026-02-09 | 2026-02-14 |  |  | Bramble Grocers | customer | W\nAGR-3163 | AC-1120 | amendment | AGR-3068 | 2026-11-06 | 2026-11-11 |  |  | Oakhurst Clinics | customer | L\nAGR-3167 | AC-1126 | amendment | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  | Kestrel Nursing | customer | L\nAGR-3169 | AC-1131 | amendment | AGR-3080 | 2026-04-21 | 2026-05-05 |  |  | Otter Couriers | customer | L\nAGR-3174 | AC-1135 | amendment | AGR-3085 | 2026-05-12 | 2026-05-26 |  |  | Larch Markets | customer | L\nAGR-3175 | AC-1136 | amendment | AGR-3086 | 2026-05-01 | 2026-05-06 |  |  | Alder Nursing | customer | L\nAGR-3001 | AC-1001 | master |  | 2025-07-15 | 2025-08-01 |  |  | Alder Group | customer | L\nAGR-3002 | AC-1002 | master |  | 2023-08-26 | 2023-09-01 |  |  | Alder Ashby Markets | customer | W\nAGR-3003 | AC-1005 | master |  | 2023-10-27 | 2023-11-01 | 2026-10-31 |  | Alder Silver Markets | customer | L\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | Ashby Group | customer | L\nAGR-3005 | AC-1010 | master |  | 2025-11-21 | 2025-12-01 |  |  | Ashby Wainwright Stores | customer | L\nAGR-3006 | AC-1011 | master |  | 2023-06-27 | 2023-07-01 | 2027-06-30 |  | Barrow Group | customer | L\nAGR-3007 | AC-1012 | master |  | 2024-04-15 | 2024-05-01 | 2027-04-30 |  | Barrow Eastgate Clinics | customer | L\nAGR-3008 | AC-1015 | master |  | 2024-05-10 | 2024-06-01 | 2028-05-31 |  | Barrow Heron Care Homes | customer | L\nAGR-3009 | AC-1016 | master |  | 2024-06-13 | 2024-07-01 | 2027-06-30 |  | Bramble Group | customer | L\nAGR-3010 | AC-1019 | master |  | 2023-04-10 | 2023-05-01 | 2026-04-30 |  | Bramble Silver Stores | customer | L\nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | Cedar Group | customer | L\nAGR-3012 | AC-1027 | master |  | 2025-03-21 | 2025-04-01 |  |  | Corbel Group | customer | L\nAGR-3013 | AC-1028 | master |  | 2023-04-20 | 2023-05-01 |  | 2026-04-15 | Corbel Ashby Stores | customer | L\nAGR-3014 | AC-1029 | master |  | 2025-10-13 | 2025-11-01 | 2028-10-31 |  | Corbel Stanton Stores | customer | L\nAGR-3015 | AC-1030 | master |  | 2023-03-10 | 2023-04-01 | 2026-03-31 |  | Corbel Silver Markets | customer | L\nAGR-3016 | AC-1031 | master |  | 2023-09-25 | 2023-10-01 | 2026-09-30 |  | Corbel Pemberton Grocers | customer | L\nAGR-3017 | AC-1032 | master |  | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | Dunmore Group | customer | L\nAGR-3018 | AC-1033 | master |  | 2025-03-10 | 2025-04-01 |  |  | Dunmore Sorrel Taverns | customer | L\nAGR-3019 | AC-1034 | master |  | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | Dunmore Ashby Leisure | customer | L\nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | Ember Group | customer | L\nAGR-3021 | AC-1039 | master |  | 2025-02-18 | 2025-03-01 |  |  | Fenwick Group | customer | L\nAGR-3022 | AC-1042 | master |  | 2023-04-16 | 2023-05-01 | 2027-04-30 |  | Fenwick Saddler Haulage | customer | L\nAGR-3023 | AC-1045 | master |  | 2025-01-15 | 2025-02-01 | 2028-01-31 |  | Garnet Group | customer | L\nAGR-3024 | AC-1047 | master |  | 2023-03-07 | 2023-04-01 |  |  | Garnet Thistle Outfitters | customer | L\nAGR-3025 | AC-1051 | master |  | 2025-11-13 | 2025-12-01 |  |  | Garnet Hallam Grocers | customer | L\nAGR-3026 | AC-1053 | master |  | 2023-11-26 | 2023-12-01 | 2026-11-30 |  | Hallam Group | customer | L\nAGR-3027 | AC-1056 | master |  | 2024-08-11 | 2024-09-01 | 2028-08-31 |  | Hallam Hallam Outfitters | customer | L\nAGR-3028 | AC-1057 | master |  | 2022-12-13 | 2023-01-01 | 2026-12-31 |  | Hallam Wainwright Outfitters | customer | L\nAGR-3029 | AC-1059 | master |  | 2023-02-06 | 2023-03-01 |  |  | Hallam Tarn Outfitters | customer | L\nAGR-3030 | AC-1060 | master |  | 2022-12-19 | 2023-01-01 | 2026-12-31 |  | Hazel Group | customer | L\nAGR-3031 | AC-1062 | master |  | 2023-07-26 | 2023-08-01 |  |  | Hazel Alder Hotels | customer | L\nAGR-3032 | AC-1063 | master |  | 2023-12-16 | 2024-01-01 | 2027-12-31 |  | Ivybridge Group | customer | L\nAGR-3033 | AC-1067 | master |  | 2024-03-26 | 2024-04-01 | 2027-03-31 |  | Ivybridge Linden Markets | customer | L\nAGR-3034 | AC-1068 | master |  | 2024-05-07 | 2024-06-01 |  |  | Kestrel Group | customer | L\nAGR-3035 | AC-1071 | master |  | 2025-11-06 | 2025-12-01 |  |  | Larch Group | customer | L\nAGR-3036 | AC-1072 | master |  | 2025-01-26 | 2025-02-01 | 2028-01-31 |  | Larch Saddler Taverns | customer | L\nAGR-3037 | AC-1075 | master |  | 2023-05-18 | 2023-06-01 | 2027-05-31 |  | Lomond Group | customer | L\nAGR-3038 | AC-1079 | master |  | 2024-09-16 | 2024-10-01 |  |  | Merrow Group | customer | L\nAGR-3039 | AC-1080 | master |  | 2025-07-15 | 2025-08-01 |  |  | Merrow Orchard Warehousing | customer | L\nAGR-3040 | AC-1084 | master |  | 2023-08-07 | 2023-09-01 | 2027-08-31 |  | Norbury Group | customer | L\nAGR-3041 | AC-1088 | master |  | 2023-07-17 | 2023-08-01 |  |  | Orchard Group | customer | L\nAGR-3042 | AC-1092 | master |  | 2023-06-15 | 2023-07-01 | 2026-06-30 |  | Orchard Barrow Kitchens | customer | W\nAGR-3043 | AC-1094 | master |  | 2023-11-22 | 2023-12-01 |  |  | Pemberton Group | customer | L\nAGR-3044 | AC-1097 | master |  | 2024-04-09 | 2024-05-01 |  |  | Pemberton Copper Couriers | customer | L\nAGR-3045 | AC-1098 | master |  | 2023-11-11 | 2023-12-01 | 2026-11-30 |  | Ivybridge Hotels | customer | L\nAGR-3046 | AC-1099 | master |  | 2024-05-16 | 2024-06-01 | 2027-05-31 |  | Tarn Care Homes | customer | L\nAGR-3047 | AC-1100 | master |  | 2024-01-19 | 2024-02-01 |  | 2026-08-15 | Yarrow Couriers | customer | L\nAGR-3048 | AC-1101 | master |  | 2023-05-19 | 2023-06-01 |  |  | Wainwright Couriers | customer | L\nAGR-3049 | AC-1102 | master |  | 2023-01-28 | 2023-02-01 | 2026-01-31 |  | Wainwright Hotels | customer | L\nAGR-3051 | AC-1104 | master |  | 2024-02-20 | 2024-03-01 | 2026-06-30 |  | Saddler Taverns | customer | W\nAGR-3052 | AC-1104 | master |  | 2026-06-06 | 2026-07-01 | 2028-06-30 |  | Saddler Taverns | customer | W\nAGR-3053 | AC-1105 | master |  | 2023-10-23 | 2023-11-01 | 2026-10-31 |  | Cedar Taverns | customer | L\nAGR-3055 | AC-1108 | master |  | 2023-08-24 | 2023-09-01 | 2027-08-31 |  | Sorrel Taverns | customer | L\nAGR-3056 | AC-1109 | master |  | 2023-04-15 | 2023-05-01 |  |  | Yarrow Warehousing | customer | L\nAGR-3057 | AC-1110 | master |  | 2024-07-10 | 2024-08-01 |  |  | Glenmoor Homecare | customer | L\nAGR-3058 | AC-1111 | master |  | 2023-03-23 | 2023-04-01 |  |  | Juniper Warehousing | customer | L\nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | Tarn Hotels | customer | L\nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | Tarn Hotels | customer | L\nAGR-3061 | AC-1113 | master |  | 2025-01-20 | 2025-02-01 |  |  | Stanton Leisure | customer | L\nAGR-3179 | AC-1113 | master |  | 2025-11-04 | 2025-12-01 |  |  | Stanton Leisure | customer | L\nAGR-3062 | AC-1114 | master |  | 2023-10-07 | 2023-11-01 |  |  | Bramble Grocers | customer | W\nAGR-3063 | AC-1115 | master |  | 2025-06-24 | 2025-07-01 |  |  | Alder Haulage | customer | L\nAGR-3064 | AC-1116 | master |  | 2025-01-20 | 2025-02-01 |  |  | Millbrook Grocers | customer | L\nAGR-3180 | AC-1116 | master |  | 2025-11-04 | 2025-12-01 |  |  | Millbrook Grocers | customer | L\nAGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | Fairlea Outfitters | customer | L\nAGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | Fairlea Outfitters | customer | L\nAGR-3066 | AC-1118 | master |  | 2024-10-13 | 2024-11-01 |  |  | Yarrow Stores | customer | L\nAGR-3068 | AC-1120 | master |  | 2024-09-22 | 2024-10-01 | 2027-09-30 |  | Oakhurst Clinics | customer | L\nAGR-3069 | AC-1121 | master |  | 2023-01-27 | 2023-02-01 |  |  | Corbel Leisure | customer | L\nAGR-3070 | AC-1122 | master |  | 2024-09-25 | 2024-10-01 |  |  | Merrow Grocers | customer | L\nAGR-3071 | AC-1123 | master |  | 2023-09-13 | 2023-10-01 | 2026-07-31 |  | Cedar Kitchens | customer | L\nAGR-3072 | AC-1123 | master |  | 2026-07-21 | 2026-08-01 | 2028-07-31 |  | Cedar Kitchens | customer | L\nAGR-3074 | AC-1125 | master |  | 2024-02-14 | 2024-03-01 |  | 2026-10-15 | Dunmore Kitchens | customer | L\nAGR-3075 | AC-1126 | master |  | 2023-09-28 | 2023-10-01 | 2026-09-30 |  | Kestrel Nursing | customer | L\nAGR-3077 | AC-1128 | master |  | 2025-07-12 | 2025-08-01 | 2029-07-31 |  | Ember Warehousing | customer | L\nAGR-3079 | AC-1131 | master |  | 2022-12-25 | 2023-01-01 | 2026-03-31 |  | Otter Couriers | customer | L\nAGR-3080 | AC-1131 | master |  | 2026-03-14 | 2026-04-01 | 2028-03-31 |  | Otter Couriers | customer | L\nAGR-3081 | AC-1132 | master |  | 2025-08-11 | 2025-09-01 | 2029-08-31 |  | Rowan Leisure | customer | L\nAGR-3082 | AC-1133 | master |  | 2024-09-25 | 2024-10-01 | 2026-09-30 |  | Millbrook Warehousing | customer | W\nAGR-3083 | AC-1133 | master |  | 2026-09-26 | 2026-10-01 | 2028-09-30 |  | Millbrook Warehousing | customer | W\nAGR-3084 | AC-1134 | master |  | 2024-03-15 | 2024-04-01 |  | 2026-06-15 | Fenwick Kitchens | customer | L\nAGR-3085 | AC-1135 | master |  | 2024-02-17 | 2024-03-01 | 2027-02-28 |  | Larch Markets | customer | L\nAGR-3086 | AC-1136 | master |  | 2023-01-24 | 2023-02-01 |  |  | Alder Nursing | customer | L\nAGR-3087 | AC-1138 | master |  | 2023-07-25 | 2023-08-01 | 2026-07-31 |  | Fenwick Markets | customer | L\nAGR-3088 | AC-1138 | master |  | 2026-07-29 | 2026-08-01 | 2028-07-31 |  | Fenwick Markets | customer | L\nAGR-3050 | AC-1103 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | Maple Taverns | customer | L\nAGR-3054 | AC-1107 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | Kestrel Stores | customer | L\nAGR-3067 | AC-1119 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | Calder Homecare | customer | L\nAGR-3073 | AC-1124 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | Garnet Stores | customer | L\nAGR-3076 | AC-1127 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | Kestrel Leisure | customer | L\nAGR-3078 | AC-1129 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | Silver Warehousing | customer | L\n(126 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, count(*), sum(ends_on is null), sum(terminated_on is not null), sum(signed_on is null) FROM crm_agreements GROUP BY 1"
+   },
+   "output": "kind | count(*) | sum(ends_on is null) | sum(terminated_on is not null) | sum(signed_on is null)\namendment | 35 | 35 | 0 | 0\nmaster | 85 | 37 | 5 | 0\norder | 55 | 55 | 0 | 0\npilot | 6 | 0 | 0 | 0\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT term_key, term_value, count(*) FROM crm_agreement_terms GROUP BY 1,2"
+   },
+   "output": "term_key | term_value | count(*)\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH am AS (SELECT a.under_agr_id m, t.term_value e, a.starts_on, a.signed_on, a.agr_id, a.kind FROM crm_agreement_terms t JOIN crm_agreements a USING(agr_id) WHERE t.term_key='ends_on')\nSELECT m.agr_id, m.ends_on, m.terminated_on, am.* FROM am LEFT JOIN crm_agreements m ON m.agr_id=am.m"
+   },
+   "output": "agr_id | ends_on | terminated_on | m | e | starts_on | signed_on | agr_id | kind\nAGR-3020 | 2027-05-31 |  | AGR-3020 | 2027-09-28 | 2026-12-01 | 2026-11-17 | AGR-3109 | amendment\nAGR-3025 |  |  | AGR-3025 | 2027-05-28 | 2026-07-23 | 2026-07-09 | AGR-3116 | amendment\nAGR-3029 |  |  | AGR-3029 | 2027-12-28 | 2026-09-10 | 2026-09-05 | AGR-3120 | amendment\n(3 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 6.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT count(*), sum(starts_on>'2026-08-15'), sum(terminated_on<='2026-08-15'), sum(ends_on<'2026-08-15'), sum(starts_on<='2026-08-15' AND (ends_on IS NULL OR ends_on>='2026-08-15') AND (terminated_on IS NULL OR terminated_on>'2026-08-15')) ok FROM crm_agreements WHERE kind='master'"
+   },
+   "output": "count(*) | sum(starts_on>'2026-08-15') | sum(terminated_on<='2026-08-15') | sum(ends_on<'2026-08-15') | ok\n85 | 1 | 4 | 9 | 71\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.7,
+   "kind": "thinking",
+   "text": "I'm checking the arithmetic: 85 minus 1, minus 4, minus 9 gives 71. The Orchard Barrow agreement AGR-3042 ended June 30, and the August 20 amendment didn't extend it, so that one's fine. Duplicate accounts are fine too. Masters with two still in force count as active, so I'll count both.\n\n"
+  },
+  {
+   "at": 10.7,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 71,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "Of 85 master agreements, 1 had not started, 9 had passed their end date and 4 had been terminated on or before 15 August 2026 (the termination date itself is not covered, which excludes AGR-3047), leaving 71 under CP-03. Open-ended agreements count as in force, and amendments that move an end date (CP-07) do not change the result. Where a customer has two overlapping masters, both are in force and both are counted."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.080492,
+ "usage": {
+  "input": 8,
+  "cache_write": 10449,
+  "cache_read": 16777,
+  "output": 1243
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 10.7
+}

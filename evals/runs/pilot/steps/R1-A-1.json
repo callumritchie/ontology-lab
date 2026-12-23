@@ -1,0 +1,121 @@
+{
+ "qid": "R1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "42d07568e8da",
+ "tag": "pilot/R1/A/1",
+ "setup": "A",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "If the Event queue service failed, which other services would go down with it? Give the service keys.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "sv-sync",
+   "sv-notify",
+   "sv-audit",
+   "sv-hooks",
+   "sv-clock",
+   "sv-swap",
+   "sv-push",
+   "sv-sms",
+   "sv-email",
+   "sv-pay"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "I followed hard dependencies transitively from sv-queue: sync, notify, audit and hooks need it directly; clock and swap need sync; push, sms and email need notify; pay needs clock. I read soft dependencies as not taking a service down, so sv-export (soft on sv-email) and everything beyond it is excluded. The records hold no written definition of hard and soft, so this uses their ordinary meaning."
+ },
+ "steps": [
+  {
+   "at": 2.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 2.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 2.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name, type, sql FROM sqlite_master"
+   },
+   "output": "name | type | sql\ncrm_accounts | table | CREATE TABLE crm_accounts (acct_id TEXT PRIMARY KEY, name TEXT, kind TEXT, sector TEXT, country TEXT, parent_acct_id TEXT, lifecycle_cd TEXT)\nsqlite_autoindex_crm_accounts_1 | index | \ncrm_agreements | table | CREATE TABLE crm_agreements (agr_id TEXT PRIMARY KEY, acct_id TEXT, kind TEXT, under_agr_id TEXT, signed_on TEXT, starts_on TEXT, ends_on TEXT, terminated_on TEXT)\nsqlite_autoindex_crm_agreements_1 | index | \ncrm_agreement_terms | table | CREATE TABLE crm_agreement_terms (agr_id TEXT, term_key TEXT, term_value TEXT)\nbill_customers | table | CREATE TABLE bill_customers (cust_no INTEGER PRIMARY KEY, legal_name TEXT, crm_ref TEXT, currency TEXT)\nbill_skus | table | CREATE TABLE bill_skus (sku TEXT PRIMARY KEY, descr TEXT, kind TEXT, builds_on TEXT, scope_cd TEXT)\nsqlite_autoindex_bill_skus_1 | index | \nbill_subscriptions | table | CREATE TABLE bill_subscriptions (sub_no INTEGER PRIMARY KEY, cust_no INTEGER, sku TEXT, monthly_fee REAL, start_date TEXT, end_date TEXT, state TEXT)\nprod_tenants | table | CREATE TABLE prod_tenants (tenant_key TEXT PRIMARY KEY, label TEXT, bill_cust_no INTEGER, home_region TEXT, env TEXT)\nsqlite_autoindex_prod_tenants_1 | index | \nprod_features | table | CREATE TABLE prod_features (feature_key TEXT PRIMARY KEY, name TEXT, module TEXT, stage TEXT)\nsqlite_autoindex_prod_features_1 | index | \nprod_sku_features | table | CREATE TABLE prod_sku_features (sku TEXT, feature_key TEXT)\nprod_services | table | CREATE TABLE prod_services (service_key TEXT PRIMARY KEY, name TEXT, tier INTEGER)\nsqlite_autoindex_prod_services_1 | index | \nprod_service_deps | table | CREATE TABLE prod_service_deps (service_key TEXT, needs_key TEXT, mode TEXT)\nprod_feature_services | table | CREATE TABLE prod_feature_services (feature_key TEXT, service_key TEXT, role TEXT)\nprod_retirements | table | CREATE TABLE prod_retirements (feature_key TEXT, announced_on TEXT, retires_on TEXT, replaced_by TEXT)\nsup_incidents | table | CREATE TABLE sup_incidents (inc_ref TEXT PRIMARY KEY, title TEXT, service_key TEXT, regions TEXT, impact TEXT, started_at TEXT, ended_at TEXT, cause_cd TEXT)\nsqlite_autoindex_sup_incidents_1 | index | \nsup_maintenance | table | CREATE TABLE sup_maintenance (mw_ref TEXT PRIMARY KEY, service_key TEXT, region TEXT, notified_on TEXT, starts_at TEXT, ends_at TEXT)\nsqlite_autoindex_sup_maintenance_1 | index | \nsup_cases | table | CREATE TABLE sup_cases (case_no INTEGER PRIMARY KEY, tenant_key TEXT, feature_key TEXT, sev_reported INTEGER, sev_confirmed INTEGER, opened_at TEXT, first_reply_at TEXT, closed_at TEXT)\n(24 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 2.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0108-01 | Pay calculator display fault | sv-pay | uk | cosmetic | 2026-01-08T12:40 | 2026-01-08T15:10 | CAP\nINC-0113-02 | Pay calculator display fault | sv-pay | uk | cosmetic | 2026-01-13T07:05 | 2026-01-13T07:40 | BUG\nINC-0116-03 | Site locator down | sv-geo | eu,us | outage | 2026-01-16T13:05 | 2026-01-16T18:15 | CUS\nINC-0122-04 | Event queue slow | sv-queue | uk,eu,us,ap | degraded | 2026-01-22T08:50 | 2026-01-22T10:25 | EXT\nINC-0130-05 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-01-30T03:25 | 2026-01-30T05:55 | BUG\nINC-0203-06 | Pay calculator down | sv-pay | uk,eu,us,ap | outage | 2026-02-03T01:20 | 2026-02-03T02:30 | EXT\nINC-0208-07 | Translation service down | sv-trans | uk,eu,us,ap | outage | 2026-02-08T09:50 | 2026-02-08T10:08 | SUP\nINC-0215-08 | Rota assistant down | sv-assist | us,ap | outage | 2026-02-15T13:00 | 2026-02-15T13:50 | CHG\nINC-0220-09 | Leave ledger display fault | sv-leave | uk,eu,us,ap | cosmetic | 2026-02-20T07:20 | 2026-02-20T09:50 | SUP\nINC-0225-10 | Search index down | sv-search | ap | outage | 2026-02-25T02:25 | 2026-02-25T09:25 | CAP\nINC-0302-11 | Search index down | sv-search | eu,us | outage | 2026-03-02T15:25 |  | SUP\nINC-0307-12 | Search index slow | sv-search | eu | degraded | 2026-03-07T01:10 | 2026-03-07T01:28 | CAP\nINC-0312-13 | Shift sync slow | sv-sync | uk | degraded | 2026-03-12T04:00 | 2026-03-12T05:35 | SUP\nINC-0318-14 | Text message relay down | sv-sms | us | outage | 2026-03-18T11:25 | 2026-03-18T15:25 | BUG\nINC-0325-15 | Pay calculator slow | sv-pay | eu | degraded | 2026-03-25T03:40 | 2026-03-25T04:50 | CAP\nINC-0330-16 | File exporter slow | sv-export | us,ap | degraded | 2026-03-30T06:05 | 2026-03-30T08:35 | EXT\nINC-0402-17 | Clock-in intake down | sv-clock | uk,us | outage | 2026-04-02T05:05 | 2026-04-02T06:40 | CAP\nINC-0408-18 | Shift sync down | sv-sync | eu,ap | outage | 2026-04-08T03:10 |  | CAP\nINC-0415-19 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-04-15T09:10 | 2026-04-15T12:10 | CHG\nINC-0418-20 | Clock-in intake down | sv-clock | uk,eu,us,ap | outage | 2026-04-18T05:10 | 2026-04-18T08:10 | SUP\nINC-0427-21 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-04-27T09:05 | 2026-04-27T12:05 | CAP\nINC-0502-22 | Public API down | sv-api | us | outage | 2026-05-02T13:40 | 2026-05-02T16:10 | CHG\nINC-0505-23 | Weather feed down | sv-weather | us,ap | outage | 2026-05-05T08:40 | 2026-05-05T08:58 | CAP\nINC-0512-24 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-05-12T09:00 | 2026-05-12T10:35 | BUG\nINC-0515-25 | Sign-in down | sv-ident | ap | outage | 2026-05-15T11:10 | 2026-05-15T13:10 | BUG\nINC-0521-26 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-05-21T13:05 | 2026-05-21T13:55 | CAP\nINC-0527-27 | Shift sync display fault | sv-sync | uk,us | cosmetic | 2026-05-27T09:00 | 2026-05-27T11:30 | BUG\nINC-0602-28 | Primary datastore down | sv-store | uk | outage | 2026-06-02T08:50 | 2026-06-02T11:50 | CHG\nINC-0607-29 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-06-07T03:50 | 2026-06-07T09:00 | EXT\nINC-0611-30 | Leave ledger slow | sv-leave | us,ap | degraded | 2026-06-11T10:50 | 2026-06-11T11:25 | SUP\nINC-0620-31 | File exporter display fault | sv-export | uk,us | cosmetic | 2026-06-20T06:40 | 2026-06-20T09:40 | BUG\nINC-0622-32 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-06-22T07:50 | 2026-06-22T09:25 | CHG\nINC-0630-33 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-06-30T15:50 | 2026-06-30T16:40 | BUG\nINC-0704-34 | Translation service display fault | sv-trans | us,ap | cosmetic | 2026-07-04T03:40 | 2026-07-04T04:30 | CHG\nINC-0710-35 | Public API slow | sv-api | uk,us | degraded | 2026-07-10T02:25 | 2026-07-10T03:15 | CAP\nINC-0714-36 | Leave ledger down | sv-leave | eu,ap | outage | 2026-07-14T08:00 | 2026-07-14T08:35 | CAP\nINC-0722-37 | Event queue down | sv-queue | us | outage | 2026-07-22T02:40 | 2026-07-22T04:40 | CHG\nINC-0724-38 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-07-24T13:40 | 2026-07-24T14:50 | BUG\nINC-0802-39 | Document store down | sv-files | eu | outage | 2026-08-02T04:10 | 2026-08-02T11:10 | CHG\nINC-0804-40 | File exporter display fault | sv-export | uk | cosmetic | 2026-08-04T08:25 | 2026-08-04T09:35 | SUP\nINC-0812-41 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-08-12T07:50 | 2026-08-12T08:25 | BUG\nINC-0818-42 | Weather feed down | sv-weather | eu,us | outage | 2026-08-18T05:20 | 2026-08-18T05:55 | EXT\nINC-0822-43 | Request gateway down | sv-gate | uk | outage | 2026-08-22T07:20 | 2026-08-22T07:55 | CHG\nINC-0829-44 | Event queue slow | sv-queue | uk,eu,us,ap | degraded | 2026-08-29T13:50 | 2026-08-29T17:50 | BUG\nINC-0831-45 | Staff directory down | sv-dir | ap | outage | 2026-08-31T05:50 | 2026-08-31T07:00 | BUG\nINC-0909-46 | Primary datastore display fault | sv-store | uk | cosmetic | 2026-09-09T02:10 | 2026-09-09T03:45 | BUG\nINC-0911-47 | Rota assistant down | sv-assist | eu,us | outage | 2026-09-11T01:00 | 2026-09-11T02:10 | CAP\nINC-0917-48 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-09-17T03:00 | 2026-09-17T04:35 | EXT\nINC-0922-49 | Clock-in intake slow | sv-clock | uk,us | degraded | 2026-09-22T12:00 | 2026-09-22T12:50 | CHG\nINC-0928-50 | Notification sender display fault | sv-notify | uk,eu,us,ap | cosmetic | 2026-09-28T12:25 | 2026-09-28T13:35 | CHG\nINC-1003-51 | Site locator down | sv-geo | uk,eu,us,ap | outage | 2026-10-03T10:05 | 2026-10-03T14:05 | CHG\nINC-1008-52 | Sign-in down | sv-ident | uk,eu,us,ap | outage | 2026-10-08T11:10 | 2026-10-08T18:10 | CAP\nINC-1014-53 | Event queue display fault | sv-queue | us | cosmetic | 2026-10-14T11:20 | 2026-10-14T12:55 | SUP\nINC-1019-54 | Notification sender slow | sv-notify | ap | degraded | 2026-10-19T15:00 | 2026-10-19T17:30 | CHG\nINC-1026-55 | Site locator slow | sv-geo | uk | degraded | 2026-10-26T08:20 | 2026-10-26T08:55 | BUG\nINC-1101-56 | Weather feed down | sv-weather | uk | outage | 2026-11-01T09:50 |  | CAP\nINC-1105-57 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-11-05T01:05 | 2026-11-05T01:23 | BUG\nINC-1112-58 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-11-12T15:40 | 2026-11-12T16:50 | CHG\nINC-1116-59 | Text message relay display fault | sv-sms | uk,eu,us,ap | cosmetic | 2026-11-16T14:05 | 2026-11-16T18:05 | CHG\nINC-1122-60 | Event queue display fault | sv-queue | ap | cosmetic | 2026-11-22T11:25 | 2026-11-22T12:35 | SUP\n(60 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.0,
+   "kind": "thinking",
+   "text": "I'm working through the closure items: sync, notify, audit, and hooks, then clock and swap, then push, SMS, and email, and finally pay. The export is soft on email, so I'm marking that as not counting, and the total comes to 10.\n\n"
+  },
+  {
+   "at": 6.0,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "sv-sync",
+    "sv-notify",
+    "sv-audit",
+    "sv-hooks",
+    "sv-clock",
+    "sv-swap",
+    "sv-push",
+    "sv-sms",
+    "sv-email",
+    "sv-pay"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "I followed hard dependencies transitively from sv-queue: sync, notify, audit and hooks need it directly; clock and swap need sync; push, sms and email need notify; pay needs clock. I read soft dependencies as not taking a service down, so sv-export (soft on sv-email) and everything beyond it is excluded. The records hold no written definition of hard and soft, so this uses their ordinary meaning."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.046947,
+ "usage": {
+  "input": 6,
+  "cache_write": 6565,
+  "cache_read": 4191,
+  "output": 663
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 6.0
+}

@@ -1,0 +1,131 @@
+{
+ "qid": "R2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "7b9114cbe52c",
+ "tag": "pilot/R2/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which generally available features did incident INC-0714-36 impair? Give the feature keys.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "leave-requests",
+   "absence-trends",
+   "pay-export",
+   "overtime-rules"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "The incident took down sv-leave, and through a hard dependency sv-pay (CP-14); nothing else hard-depends on either. GA features that require sv-leave are leave-requests and absence-trends; those that require sv-pay are pay-export and overtime-rules (CP-15). Absence-trends does not retire until 2026-12-31, so it was live at the time."
+ },
+ "steps": [
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE inc_ref='INC-0714-36'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0714-36 | Leave ledger down | sv-leave | eu,ap | outage | 2026-07-14T08:00 | 2026-07-14T08:35 | CAP\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "05-incidents-and-impact"
+   },
+   "output": "# Incidents: what broke and who felt it\n\n**Follow the chain.** A service goes down with anything it has a hard dependency on, and that carries on up the chain: if A needs B and B needs C, losing C takes out A. Soft dependencies don't take a service down. *(CP-14)*\n\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n**Major incident** has a precise meaning here: an outage lasting 60 minutes or more that takes down a tier 1 service, either directly or through the dependency chain. A slowdown is never a major incident, however long it lasts. *(CP-28)*\n\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.*, f.name, f.module, f.stage, r.announced_on, r.retires_on, r.replaced_by FROM prod_features f LEFT JOIN prod_feature_services fs USING(feature_key) LEFT JOIN prod_retirements r USING(feature_key)"
+   },
+   "output": "feature_key | service_key | role | name | module | stage | announced_on | retires_on | replaced_by\nrota-builder | sv-rota | required | Rota builder | Planning | ga |  |  | \nrota-builder | sv-search | enhancing | Rota builder | Planning | ga |  |  | \nrota-templates | sv-rota | required | Rota templates | Planning | ga | 2026-08-03 | 2026-12-31 | multi-site\nshift-publish | sv-push | enhancing | Shift publishing | Planning | ga |  |  | \nshift-publish | sv-sync | required | Shift publishing | Planning | ga |  |  | \nstaff-profiles | sv-dir | required | Staff profiles | People | ga |  |  | \nstaff-profiles | sv-files | enhancing | Staff profiles | People | ga |  |  | \nleave-requests | sv-email | enhancing | Leave requests | People | ga |  |  | \nleave-requests | sv-leave | required | Leave requests | People | ga |  |  | \nweb-clock | sv-clock | required | Web clock-in | Time | ga |  |  | \nmobile-rota | sv-gate | required | Mobile rota | Planning | ga |  |  | \nmobile-rota | sv-push | enhancing | Mobile rota | Planning | ga |  |  | \nemail-alerts | sv-email | required | Email alerts | Messaging | ga |  |  | \nshift-swaps | sv-push | enhancing | Shift swaps | Planning | ga |  |  | \nshift-swaps | sv-swap | required | Shift swaps | Planning | ga |  |  | \nopen-shifts | sv-geo | enhancing | Open shift board | Planning | ga |  |  | \nopen-shifts | sv-swap | required | Open shift board | Planning | ga |  |  | \ngeo-clock | sv-clock | required | Location clock-in | Time | ga |  |  | \ngeo-clock | sv-geo | required | Location clock-in | Time | ga |  |  | \npush-alerts | sv-push | required | Push alerts | Messaging | ga |  |  | \nsms-alerts | sv-sms | required | Text alerts | Messaging | ga | 2026-10-19 | 2027-02-14 | push-alerts\ndoc-vault | sv-files | required | Staff document vault | People | ga | 2026-09-28 | 2027-01-15 | \ndoc-vault | sv-search | enhancing | Staff document vault | People | ga | 2026-09-28 | 2027-01-15 | \nbreak-tracking | sv-clock | required | Break tracking | Time | ga |  |  | \ntimesheet-approve | sv-clock | required | Timesheet approval | Time | ga |  |  | \ntimesheet-approve | sv-dir | required | Timesheet approval | Time | ga |  |  | \nmulti-site | sv-geo | enhancing | Multi-site planning | Planning | ga |  |  | \nmulti-site | sv-rota | required | Multi-site planning | Planning | ga |  |  | \naudit-log | sv-audit | required | Audit log | Admin | ga |  |  | \nsso | sv-ident | required | Single sign-on | Admin | ga |  |  | \nrole-design | sv-dir | required | Custom roles | Admin | ga |  |  | \nbulk-import | sv-dir | required | Bulk import | Admin | ga | 2026-11-02 | 2027-01-29 | \nbulk-import | sv-files | required | Bulk import | Admin | ga | 2026-11-02 | 2027-01-29 | \nmulti-language | sv-trans | required | Multi-language screens | Admin | ga |  |  | \nrota-assistant | sv-assist | required | Rota assistant | Planning | beta |  |  | \ngroup-directory | sv-dir | required | Group staff directory | People | ga |  |  | \ngroup-directory | sv-search | required | Group staff directory | People | ga |  |  | \nstaff-lending | sv-dir | required | Cross-company staff lending | Planning | ga |  |  | \nstaff-lending | sv-swap | required | Cross-company staff lending | Planning | ga |  |  | \ngroup-rollup | sv-lake | required | Group rota roll-up | Planning | ga |  |  | \ngroup-rollup | sv-rota | required | Group rota roll-up | Planning | ga |  |  | \ndemand-forecast | sv-demand | required | Demand forecast | Forecasting | ga |  |  | \ndemand-forecast | sv-weather | enhancing | Demand forecast | Forecasting | ga |  |  | \nauto-staffing | sv-demand | required | Automatic staffing levels | Forecasting | ga |  |  | \nauto-staffing | sv-rota | required | Automatic staffing levels | Forecasting | ga |  |  | \nweather-adjust | sv-weather | required | Weather-adjusted demand | Forecasting | beta |  |  | \npay-export | sv-export | required | Pay export | Pay | ga |  |  | \npay-export | sv-pay | required | Pay export | Pay | ga |  |  | \novertime-rules | sv-pay | required | Overtime rules | Pay | ga |  |  | \nlegacy-csv | sv-export | required | Classic pay file | Pay | ga | 2026-09-14 | 2027-01-31 | rest-api\nrest-checks | sv-rules | required | Rest period checks | Compliance | ga |  |  | \nhours-cap | sv-clock | required | Weekly hours cap | Compliance | ga |  |  | \nhours-cap | sv-rules | required | Weekly hours cap | Compliance | ga |  |  | \ninspection-pack | sv-audit | required | Inspection pack | Compliance | ga |  |  | \ninspection-pack | sv-export | required | Inspection pack | Compliance | ga |  |  | \nrest-api | sv-api | required | Data API | Integrations | ga |  |  | \nwebhooks | sv-hooks | required | Webhooks | Integrations | ga |  |  | \nlegacy-feed | sv-export | required | Nightly data feed | Integrations | ga | 2026-10-05 | 2026-12-28 | custom-reports\nlabour-dash | sv-dash | required | Labour cost dashboard | Insights | ga |  |  | \nabsence-trends | sv-dash | required | Absence trends | Insights | ga | 2026-07-20 | 2026-12-31 | group-insights\nabsence-trends | sv-leave | required | Absence trends | Insights | ga | 2026-07-20 | 2026-12-31 | group-insights\ncustom-reports | sv-export | enhancing | Report designer | Insights | ga |  |  | \ncustom-reports | sv-lake | required | Report designer | Insights | ga |  |  | \ngroup-insights | sv-dash | required | Group comparison | Insights | ga |  |  | \n(64 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.4,
+   "kind": "tool",
+   "tool": "search_handbook",
+   "input": {
+    "query": "feature stage generally available beta retired"
+   },
+   "output": "[page 05-incidents-and-impact]\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n[page 04-plans-and-entitlement]\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n[page 05-incidents-and-impact]\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n[page 08-retiring-features]\nThere is one exception. If a replacement feature has been named and the customer was already entitled to it on the announcement day, no notice is owed, so it can't be short. *(CP-26)*\n\n[page 04-plans-and-entitlement]\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 6.3,
+   "kind": "text",
+   "text": "Down: sv-leave and sv-pay (nothing needs sv-pay)."
+  },
+  {
+   "at": 6.3,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "leave-requests",
+    "absence-trends",
+    "pay-export",
+    "overtime-rules"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "The incident took down sv-leave, and through a hard dependency sv-pay (CP-14); nothing else hard-depends on either. GA features that require sv-leave are leave-requests and absence-trends; those that require sv-pay are pay-export and overtime-rules (CP-15). Absence-trends does not retire until 2026-12-31, so it was live at the time."
+  }
+ ],
+ "calls": 2,
+ "usd": 0.042294,
+ "usage": {
+  "input": 6,
+  "cache_write": 5059,
+  "cache_read": 4775,
+  "output": 801
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 6.3
+}

@@ -148,6 +148,14 @@ def test_billing_when_calls_fail(tmp_path, monkeypatch):
     assert r["status"] == "submitted" and l.spent() > 0.3 and l.held == pytest.approx(0)  # unknown means assume the worst
 
 
+def test_a_call_with_no_reply_is_cut_off_and_tried_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(loop, "RETRY_WAIT", 0)
+    stuck = anthropic.APITimeoutError(request=httpx.Request("POST", "https://x"))
+    l = Ledger(tmp_path / "t.jsonl")
+    r = loop.run("q", "A", l, Flaky([stuck], reply(tool("submit_answer", **ANSWER))))
+    assert r["status"] == "submitted" and r["calls"] == 1 and l.spent() > 0.3 and loop.TIMEOUT <= 180
+
+
 def test_the_database_is_read_only():
     b = Toolbox("A")
     assert b.run("run_sql", {"query": "DELETE FROM crm_accounts"})[1] and b.run("query_graph", {"sparql": "ASK {}"})[1]

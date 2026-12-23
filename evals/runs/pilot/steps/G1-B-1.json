@@ -1,0 +1,131 @@
+{
+ "qid": "G1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "correctly said it can't be determined"
+ },
+ "run_id": "2bc4304dfbd4",
+ "tag": "pilot/G1/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What is AC-1117's service class today? Answer Assured, Standard, Basic or None.",
+ "status": "submitted",
+ "answer": {
+  "status": "cannot_be_determined",
+  "ids": [],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AC-1117 has two of its own master agreements in force on 2026-11-30: AGR-3065 (Basic, S3) and AGR-3178 (Assured, S1). Both are open-ended, not terminated, and have no amendments. Under CP-10 the governing agreement and service class cannot be determined until Legal resolves the conflict. The order form AGR-3161 listing S1 cannot settle it (CP-06)."
+ },
+ "steps": [
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "03-service-classes"
+   },
+   "output": "# Service classes and uptime\n\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*\n\nSome customers negotiated their own uptime figure, recorded as `uptime_pct` on the master agreement or an amendment. Where there is one, it replaces the figure that comes with the class. This applies to Basic too: a Basic customer with its own figure does have an uptime commitment. *(CP-09)*\n\nA customer with no governing agreement has no uptime commitment and no response targets.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "04-plans-and-entitlement"
+   },
+   "output": "# Plans, add-ons and what customers can use\n\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n**Plans build on each other.** Plus contains everything in Core, Enterprise contains everything in Plus, and Enterprise Group contains everything in Enterprise. The price book lists only what each plan adds, so follow the \"builds on\" link all the way down. Add-ons can build on other add-ons in the same way. *(CP-11)*\n\n**Who a subscription reaches.** Most products (scope O) serve only the account that pays for them. Group products (scope G) serve the paying account and every account beneath it, at any depth. *(CP-12)*\n\n**Is the subscription active?** It has to have started, and any end date must not have passed. The end date itself still counts. After that, look at the state:\n\n- A, active: counts.\n- G, in grace because a payment is late: still counts. We don't cut people off in grace.\n- C, cancelled: still counts up to and including the end date.\n- S, suspended: does not count at all.\n\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE up(id) AS (SELECT 'AC-1117' UNION SELECT parent_acct_id FROM crm_accounts JOIN up ON acct_id=id WHERE parent_acct_id IS NOT NULL) SELECT a.*, g.*, t.term_key, t.term_value FROM up JOIN crm_accounts a ON a.acct_id=up.id LEFT JOIN crm_agreements g ON g.acct_id=a.acct_id LEFT JOIN crm_agreement_terms t ON t.agr_id=g.agr_id"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L | AGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | group_cover | N\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L | AGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | notice_days | 30\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L | AGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | service_class | S3\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L | AGR-3161 | AC-1117 | order | AGR-3065 | 2026-02-01 | 2026-02-01 |  |  | service_class | S1\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L | AGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | group_cover | N\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L | AGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | notice_days | 60\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L | AGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | service_class | S1\n(7 rows)",
+   "failed": false,
+   "ms": 13
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.*, s.*, k.* FROM bill_customers c LEFT JOIN bill_subscriptions s ON s.cust_no=c.cust_no LEFT JOIN bill_skus k ON k.sku=s.sku WHERE c.crm_ref LIKE '%1117%'"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | sku | descr | kind | builds_on | scope_cd\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | EUR | 700199 | 51022 | MP-100 | 520.0 | 2024-04-01 |  | A | MP-100 | Marlpit Core | plan |  | O\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | EUR | 700200 | 51022 | MX-20 | 260.0 | 2024-11-01 |  | A | MX-20 | Pay Export add-on | addon |  | O\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.7,
+   "kind": "thinking",
+   "text": "I'm noting that two masters are in force, and I want to check whether any amendments might be linked under a different account. For amendments with an end date, I'll query by under_agr_id to be safe.\n\n"
+  },
+  {
+   "at": 6.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_agreements g LEFT JOIN crm_agreement_terms t ON t.agr_id=g.agr_id WHERE g.under_agr_id IN ('AGR-3065','AGR-3178')"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | agr_id | term_key | term_value\nAGR-3161 | AC-1117 | order | AGR-3065 | 2026-02-01 | 2026-02-01 |  |  | AGR-3161 | service_class | S1\n(1 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 11.1,
+   "kind": "answer",
+   "status": "cannot_be_determined",
+   "ids": [],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AC-1117 has two of its own master agreements in force on 2026-11-30: AGR-3065 (Basic, S3) and AGR-3178 (Assured, S1). Both are open-ended, not terminated, and have no amendments. Under CP-10 the governing agreement and service class cannot be determined until Legal resolves the conflict. The order form AGR-3161 listing S1 cannot settle it (CP-06)."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.042935,
+ "usage": {
+  "input": 8,
+  "cache_write": 3727,
+  "cache_read": 10542,
+  "output": 1108
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 11.1
+}

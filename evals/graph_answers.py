@@ -3,7 +3,8 @@
 If this and reference.py disagree, one of them (or the ontology) is wrong. Shares no code with reference.py.
 """
 import calendar
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from functools import lru_cache
 
 from pipeline.graph import Knowledge, short
 
@@ -88,6 +89,7 @@ class GraphRoute:
     def who_can_use(self, f, day=NOW):
         return self.col(f"SELECT ?x {{ ?a a mp:Customer ; mp:recordId ?x ; mp:benefitsFrom ?sub . ?sub mp:forProduct/mp:includes/mp:recordId '{f}' . {self.ACTIVE.format(day)} }}")
 
+    @lru_cache(None)
     def hit(self, inc, extra=""):
         day = self.col(f"SELECT ?x {{ ?i mp:recordId '{inc}' ; mp:startedAt ?x }}")[0][:10]
         return self.col(f"""SELECT DISTINCT ?x {{ ?i mp:recordId '{inc}' ; mp:impairs ?f ; mp:inRegion ?r . ?f a mp:CommittedFeature . ?a a mp:Customer ; mp:recordId ?x ; mp:hasWorkspace ?w ;
@@ -95,6 +97,7 @@ class GraphRoute:
 
     def minutes(self, a, month):
         total = 0.0
+        self.can_place(a, month)
         rows = self.k.rows(f"""SELECT ?i ?id ?s ?e ?r ?svc ?rate {{ ?i a mp:Incident ; mp:recordId ?id ; mp:startedAt ?s ; mp:failed ?svc ; mp:inRegion ?r . ?i a ?c . ?c mp:countsAtRate ?rate . FILTER(?rate > 0)
             FILTER(STRSTARTS(STR(?s), '{month}')) FILTER NOT EXISTS {{ ?i a mp:ExcusedIncident }} OPTIONAL {{ ?i mp:endedAt ?e }} {self.acct(a)} mp:hasWorkspace ?w . ?w a mp:LiveWorkspace ; mp:homeRegion ?r }}""")
         by = {}
@@ -115,9 +118,41 @@ class GraphRoute:
             total += best
         return total
 
+    def can_place(self, a, month):
+        """Stops if a live workspace has no region and an incident that counts might have hit it."""
+        if a in self.homeless():
+            for r in self.k.rows(f"""SELECT DISTINCT ?id ?day {{ ?i a mp:Incident ; a ?c ; mp:recordId ?id ; mp:startedAt ?s ; mp:impairs ?f . ?f a mp:CommittedFeature ; mp:recordId ?fid . ?c mp:countsAtRate ?rate . FILTER(?rate > 0)
+                  FILTER(STRSTARTS(STR(?s), '{month}')) FILTER NOT EXISTS {{ ?i a mp:ExcusedIncident }} BIND(SUBSTR(STR(?s), 1, 10) AS ?day) }}"""):
+                if a not in self.hit(r["id"].value) and self.can_use(a, r["day"].value) & self.breaks(r["id"].value):
+                    raise CannotTell
+        if a in self.unbilled():
+            raise CannotTell
+
+    @lru_cache(None)
+    def homeless(self):
+        return self.col("SELECT DISTINCT ?x { ?a mp:recordId ?x ; mp:hasWorkspace ?w . ?w a mp:LiveWorkspace FILTER NOT EXISTS { ?w mp:homeRegion ?r } }")
+
+    @lru_cache(None)
+    def unbilled(self):
+        return self.customers("FILTER NOT EXISTS { ?a mp:billedAs ?b }")
+
+    @lru_cache(None)
+    def breaks(self, inc):
+        return set(self.col(f"SELECT ?x {{ ?i mp:recordId '{inc}' ; mp:impairs ?f . ?f a mp:CommittedFeature ; mp:recordId ?x }}"))
+
+    @lru_cache(None)
+    def tally(self, a, month):
+        """minutes(), remembered. None when it can't be told."""
+        try:
+            return self.minutes(a, month)
+        except CannotTell:
+            return None
+
     def uptime(self, a, month):
         y, m = map(int, month.split("-"))
-        return 100 - 100 * self.minutes(a, month) / (calendar.monthrange(y, m)[1] * 24 * 60)
+        if (spent := self.tally(a, month)) is None:
+            raise CannotTell
+        return 100 - 100 * spent / (calendar.monthrange(y, m)[1] * 24 * 60)
 
     def shortfall(self, a, month):
         y, m = map(int, month.split("-"))
@@ -228,8 +263,98 @@ class GraphRoute:
         }
 
 
+class Portfolio(GraphRoute):
+    """The harder questions, one method per family."""
+
+    def __init__(self):
+        super().__init__()
+        self.everyone = self.customers()
+
+    def ym(self, m):
+        return f"2026-{m:02d}"
+
+    def billed_in(self, cur):
+        return self.customers(f"?a mp:billedAs/mp:currency '{cur}' .")
+
+    def broke_promise(self, a, m):
+        return self.shortfall(a, self.ym(m))[0] > 1e-9
+
+    def money(self, a, day):
+        return sum(float(r["f"].value) for r in self.k.rows(f"SELECT ?sub ?f {{ {self.acct(a)} mp:holds ?sub . ?sub mp:monthlyFee ?f . {self.ACTIVE.format(day)} }}"))
+
+    def credit0(self, m, cur):
+        out = 0
+        for a in self.billed_in(cur):
+            try:
+                out += self.credit(a, self.ym(m))
+            except CannotTell:
+                pass
+        return round(out, 2)
+
+    def nocredit(self, m):
+        return self.keep(self.everyone, lambda a: self.broke_promise(a, m) and not self.credit(a, self.ym(m)))
+
+    def fees(self, inc, cur):
+        day = self.col(f"SELECT ?x {{ ?i mp:recordId '{inc}' ; mp:startedAt ?x }}")[0][:10]
+        return round(sum(self.money(a, day) for a in set(self.hit(inc)) & set(self.billed_in(cur))), 2)
+
+    def breach(self, m, sector):
+        return self.keep(self.customers(f"?a mp:sector '{sector}' ."), lambda a: self.broke_promise(a, m))
+
+    def whatif(self, svc, region, start, hours):
+        month, day = start[:7], start[:10]
+        struck = self.col(f"""SELECT DISTINCT ?x {{ ?s mp:recordId '{svc}' . {{ ?f mp:requires ?s }} UNION {{ ?s mp:propsUp ?o . ?f mp:requires ?o }} ?f a mp:CommittedFeature . ?a a mp:Customer ; mp:recordId ?x ;
+            mp:benefitsFrom ?sub ; mp:hasWorkspace ?w . ?w a mp:LiveWorkspace ; mp:homeRegion/mp:recordId '{region}' . ?sub mp:forProduct/mp:includes ?f . {self.ACTIVE.format(day)} }}""")
+        extra = 100 * hours / (24 * calendar.monthrange(int(month[:4]), int(month[5:]))[1])
+        return self.keep(struck, lambda a: (g := self.shortfall(a, month)[0]) <= 1e-9 and self.promise(a, self.shortfall(a, month)[1]) is not None
+                         and self.promise(a, self.shortfall(a, month)[1]) - self.uptime(a, month) + extra > 1e-9)
+
+    def below(self, m, p):
+        return len(self.keep(self.everyone, lambda a: self.uptime(a, self.ym(m)) < p))
+
+    def changed_class(self, x, y):
+        return self.keep(self.everyone, lambda a: self.cls(a, x.isoformat()) != self.cls(a, y.isoformat()))
+
+    def deadline(self, x, y):
+        def inside(a):
+            m = self.governing(a)
+            return m is not None and (self.changed(m, "newEndsOn", NOW) or self.term(m, "endsOn", NOW)) and x.isoformat() <= self.last_notice(a) <= y.isoformat()
+        return self.keep(self.everyone, inside)
+
+    def retire(self, n, country):
+        short_of = [set(self.short_notice(f)) for f in self.col("SELECT ?x { ?r mp:retires/mp:recordId ?x }")]
+        return [a for a in self.customers(f"?a mp:country '{country}' .") if sum(a in s for s in short_of) >= n]
+
+    def major(self, n, x, y):
+        rows = self.k.rows("SELECT ?x ?s ?e { ?i a mp:CriticalOutage ; mp:recordId ?x ; mp:startedAt ?s ; mp:endedAt ?e }")
+        big = [r["x"].value for r in rows if self.ym(x) <= r["s"].value[:7] <= self.ym(y) and T(r["e"].value) - T(r["s"].value) >= timedelta(hours=1)]
+        return [a for a in self.everyone if sum(a in self.hit(i) for i in big) >= n]
+
+    def replies(self, n, x, y):
+        lim = {(short(r["c"])[3:], r["s"].value): int(r["m"].value) for r in self.k.rows("SELECT ?c ?s ?m { ?t mp:forClass ?c ; mp:forSeverity ?s ; mp:withinMinutes ?m }")}
+        count = dict.fromkeys(self.everyone, 0)
+        for r in self.k.rows("SELECT ?a ?o ?r ?v { ?c a mp:SupportCase ; mp:raisedBy ?ac ; mp:openedAt ?o ; mp:confirmedSeverity ?v . ?ac a mp:Customer ; mp:recordId ?a . FILTER NOT EXISTS { ?c a mp:SandboxCase } OPTIONAL { ?c mp:firstReplyAt ?r } }"):
+            if not self.ym(x) <= r["o"].value[:7] <= self.ym(y):
+                continue
+            try:
+                allowed = lim.get((self.cls(r["a"].value, r["o"].value[:10]), r["v"].value))
+            except CannotTell:
+                continue
+            waited = (T(r["r"].value) if r["r"] else T("2026-11-30T23:59")) - T(r["o"].value)
+            count[r["a"].value] += allowed is not None and waited > timedelta(minutes=allowed)
+        return [a for a in self.everyone if count[a] >= n]
+
+    def unknown(self, m):
+        return [a for a in self.everyone if self.tally(a, self.ym(m)) is None]
+
+    def answers(self):
+        from evals.portfolio import rows  # question parameters only
+        method = {"credit": self.credit0, "class": self.changed_class}
+        return super().answers() | {i: (lambda f=method.get(fam) or getattr(self, fam), p=p: f(*p)) for i, _, _, _, _, _, fam, p in rows()}
+
+
 def compare(questions):
-    g = GraphRoute().answers()
+    g = Portfolio().answers()
     bad = []
     for q in questions:
         try:
