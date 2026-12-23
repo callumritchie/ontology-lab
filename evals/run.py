@@ -62,8 +62,8 @@ def main():
         if stop.is_set():
             return
         r = run(q["question"], s, ledger, tag=f"{a.name}/{q['id']}/{s}/{rep}", model={"opus": MODEL, "haiku": HAIKU}[a.model])
-        if r["status"] == "budget":
-            stop.set()
+        if r["status"] == "budget" or any(x in (r.get("error") or "") for x in ("credit balance", "AuthenticationError", "PermissionDeniedError")):
+            stop.set()  # every other run would hit the same wall
         g = grade(q, r)
         row = dict(qid=q["id"], type=q["type"], split=q["split"], model=r["model"], setup=s, rep=rep, status=r["status"], **g, answer=r["answer"], usd=r["usd"], seconds=r["seconds"], calls=r["calls"],
                    tools=sum(x["kind"] == "tool" for x in r["steps"]), usage=r["usage"], served_by=r["served_by"], run_id=r["run_id"], error=r.get("error"))
@@ -78,7 +78,7 @@ def main():
     with ThreadPoolExecutor(a.workers) as ex:
         for f in [ex.submit(one, j) for j in jobs]:
             f.result()
-    print(f"\nthis batch ${ledger.spent() - before:.2f}, project total ${ledger.spent():.2f} of ${ledger.cap:.2f}" + ("  STOPPED BY THE CAP" if stop.is_set() else ""))
+    print(f"\nthis batch ${ledger.spent() - before:.2f}, project total ${ledger.spent():.2f} of ${ledger.cap:.2f}" + ("  STOPPED EARLY: out of budget or credit, or the key was refused" if stop.is_set() else ""))
 
 
 if __name__ == "__main__":
