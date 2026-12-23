@@ -1,0 +1,87 @@
+"""One agent run: ask, let the model use its tools, stop when it submits an answer. Every step is recorded."""
+import json
+import time
+import uuid
+
+import anthropic
+
+from agent.pricing import MAX_TOKENS, MODEL, Ledger, OverBudget, cost, usage_of
+from agent.setups import Toolbox, system, tools
+
+EFFORT = "medium"
+MAX_CALLS = 30
+
+
+def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: None):
+    """Returns a full record. status: submitted, no_answer, refused, truncated, step_limit, budget or error."""
+    ledger, client = ledger or Ledger(), client or anthropic.Anthropic(max_retries=4)
+    box, rid = Toolbox(setup), uuid.uuid4().hex[:12]
+    messages = [{"role": "user", "content": question}]
+    out = dict(run_id=rid, tag=tag, setup=setup, model=MODEL, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0,
+               usage=dict(input=0, cache_write=0, cache_read=0, output=0), served_by=[])
+    began, nudged, resent = time.time(), False, 0
+
+    def step(**s):
+        out["steps"].append(dict(at=round(time.time() - began, 1), **s))
+        on_step(out["steps"][-1])
+
+    def finish(status, **extra):
+        out.update(status=status, seconds=round(time.time() - began, 1), usd=round(out["usd"], 6), **extra)
+        return out
+
+    while True:
+        if out["calls"] >= MAX_CALLS:
+            return finish("step_limit")
+        try:
+            held = ledger.reserve(len(system(setup)) + len(json.dumps(tools(setup))) + sum(len(str(m["content"])) for m in messages))
+        except OverBudget as e:
+            return finish("budget", error=str(e))
+        entry = None
+        try:
+            r = client.messages.create(model=MODEL, max_tokens=MAX_TOKENS, system=[{"type": "text", "text": system(setup), "cache_control": {"type": "ephemeral"}}],
+                                       tools=tools(setup), messages=messages, thinking={"type": "adaptive", "display": "summarized"},
+                                       output_config={"effort": EFFORT}, cache_control={"type": "ephemeral"})
+            u = usage_of(r.usage)
+            entry = dict(run=rid, tag=tag, setup=setup, model=r.model, **u, usd=cost(u))
+        except anthropic.APIError as e:
+            return finish("error", error=f"{type(e).__name__}: {e}")
+        finally:
+            ledger.settle(held, entry)
+        out["calls"] += 1
+        out["usd"] += entry["usd"]
+        for k in u:
+            out["usage"][k] += u[k]
+        if r.model not in out["served_by"]:
+            out["served_by"].append(r.model)
+        if r.stop_reason == "refusal":
+            return finish("refused", error=str(getattr(r, "stop_details", None)))
+        if r.stop_reason in ("max_tokens", "model_context_window_exceeded"):
+            return finish("truncated")
+        if r.stop_reason == "schema_enforcement_failed":  # the reply is unusable by design: drop it and ask again
+            resent += 1
+            if resent > 2:
+                return finish("error", error="schema_enforcement_failed three times")
+            continue
+        for b in r.content:
+            if b.type == "thinking" and b.thinking:
+                step(kind="thinking", text=b.thinking)
+            elif b.type == "text" and b.text.strip():
+                step(kind="text", text=b.text)
+        messages.append({"role": "assistant", "content": r.content})
+        if r.stop_reason != "tool_use":
+            if nudged:
+                return finish("no_answer")
+            nudged = True
+            messages.append({"role": "user", "content": "Please finish by calling submit_answer."})
+            continue
+        results = []
+        for b in (b for b in r.content if b.type == "tool_use"):
+            if b.name == "submit_answer":
+                out["answer"] = dict(b.input)
+                step(kind="answer", **b.input)
+                return finish("submitted")
+            t = time.time()
+            text, failed = box.run(b.name, b.input)
+            step(kind="tool", tool=b.name, input=dict(b.input), output=text, failed=failed, ms=round(1000 * (time.time() - t)))
+            results.append({"type": "tool_result", "tool_use_id": b.id, "content": text, "is_error": failed})
+        messages.append({"role": "user", "content": results})

@@ -1,0 +1,145 @@
+"""The loop, cap, tools and grader, using a scripted stand-in for the model. No network, no cost."""
+import json
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+import pytest
+
+from agent import loop
+from agent.pricing import Ledger, OverBudget, cost
+from agent.setups import Toolbox, system, tools
+from agent.tools import Handbook, OntologyTools, QueryWorker
+from evals.grade import grade
+
+QS = json.loads(Path("evals/questions.json").read_text())
+ANSWER = dict(status="answered", ids=[], number=136, date=None, text=None, left_out=[], explanation="x")
+
+
+def tool(name, **args):
+    return NS(type="tool_use", id="t1", name=name, input=args)
+
+
+def reply(*blocks, stop="tool_use", out=100):
+    return NS(content=list(blocks), stop_reason=stop, model="claude-opus-5-6", stop_details=None,
+              usage=NS(input_tokens=10, cache_creation_input_tokens=0, cache_read_input_tokens=0, output_tokens=out))
+
+
+class Fake:
+    def __init__(self, *replies):
+        self.replies, self.sent = list(replies), []
+        self.messages = NS(create=self.create)
+
+    def create(self, **kw):
+        self.sent.append(json.loads(json.dumps(kw, default=str)))
+        return self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+
+
+def go(tmp_path, *replies, setup="A", cap=25):
+    f = Fake(*replies)
+    return loop.run("How many?", setup, Ledger(tmp_path / "l.jsonl", cap), f), f
+
+
+def test_a_normal_run(tmp_path):
+    r, f = go(tmp_path, reply(tool("run_sql", query="SELECT count(*) n FROM crm_accounts")), reply(tool("submit_answer", **ANSWER)))
+    assert r["status"] == "submitted" and r["answer"]["number"] == 136 and "154" in r["steps"][0]["output"]
+    assert r["usd"] == pytest.approx(2 * cost(dict(input=10, cache_write=0, cache_read=0, output=100)))
+    assert f.sent[1]["messages"][:1] == f.sent[0]["messages"]  # history only ever grows
+    assert "tool_choice" not in f.sent[0] and "fallbacks" not in f.sent[0]
+
+
+@pytest.mark.parametrize("stop,status", [("refusal", "refused"), ("max_tokens", "truncated")])
+def test_cut_off_replies_never_run_their_tools(tmp_path, stop, status):
+    r, _ = go(tmp_path, reply(tool("submit_answer", **ANSWER), stop=stop))
+    assert r["status"] == status and r["answer"] is None and grade(QS[0], r)["outcome"] == "void"
+
+
+def test_bad_schema_reply_is_dropped_and_asked_again(tmp_path):
+    r, f = go(tmp_path, reply(stop="schema_enforcement_failed"), reply(tool("submit_answer", **ANSWER)))
+    assert r["status"] == "submitted" and f.sent[0]["messages"] == f.sent[1]["messages"]
+
+
+def test_one_nudge_then_give_up(tmp_path):
+    r, f = go(tmp_path, reply(NS(type="text", text="It is 136."), stop="end_turn"))
+    assert r["status"] == "no_answer" and len(f.sent) == 2
+
+
+def test_step_limit(tmp_path):
+    r, _ = go(tmp_path, reply(tool("run_sql", query="SELECT 1")))
+    assert r["status"] == "step_limit" and r["calls"] == loop.MAX_CALLS
+
+
+def test_the_cap_stops_a_run_before_it_overspends(tmp_path):
+    r, _ = go(tmp_path, reply(tool("run_sql", query="SELECT 1"), out=10_000), cap=1.0)
+    assert r["status"] == "budget" and Ledger(tmp_path / "l.jsonl").spent() <= 1.0
+
+
+def test_parallel_calls_share_one_cap(tmp_path):
+    l = Ledger(tmp_path / "l.jsonl", 1.0)
+    held = []
+    with pytest.raises(OverBudget):
+        for _ in range(10):
+            held.append(l.reserve(1000))
+    assert sum(held) <= 1.0
+
+
+def test_setups_differ_only_in_knowledge():
+    names = {s: [t["name"] for t in tools(s)] for s in "ABCD"}
+    assert names["A"] == names["C"] and all(n[0] == "run_sql" and n[-1] == "submit_answer" for n in names.values())
+    assert system("A") == system("B") == system("D") and system("C").startswith(system("A"))
+
+
+def test_nothing_the_agent_sees_leaks_an_answer():
+    for s in "ABCD":
+        seen = system(s) + json.dumps(tools(s))
+        assert not [q["id"] for q in QS if q["question"] in seen]
+
+
+def test_the_database_is_read_only():
+    b = Toolbox("A")
+    assert b.run("run_sql", {"query": "DELETE FROM crm_accounts"})[1] and b.run("query_graph", {"sparql": "ASK {}"})[1]
+    assert "154" in b.run("run_sql", {"query": "SELECT count(*) FROM crm_accounts"})[0]
+
+
+def test_graph_queries_work_and_runaways_are_stopped():
+    w = QueryWorker()
+    assert "136" in w.ask("SELECT (COUNT(*) AS ?n) { ?a a mp:Customer }")
+    with pytest.raises(ValueError):
+        w.ask("SELECT nonsense")
+    w.LIMIT = 1
+    with pytest.raises(TimeoutError):
+        w.ask("SELECT (COUNT(*) AS ?n) { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i }")
+    w.LIMIT = 15
+    assert "136" in w.ask("SELECT (COUNT(*) AS ?n) { ?a a mp:Customer }")
+    w.proc.kill()
+
+
+LOOKUPS = [  # what someone might search for, and the policy they need. The same list tests both knowledge tools.
+    ("customer", "CP-01"), ("group of companies", "CP-02"), ("agreement in force", "CP-03"), ("governing agreement", "CP-04"), ("pilot agreement", "CP-05"), ("order form", "CP-06"),
+    ("amendment", "CP-07"), ("service class S1", "CP-08"), ("negotiated uptime", "CP-09"), ("two master agreements conflict", "CP-10"), ("plan includes features", "CP-11"),
+    ("group subscription", "CP-12"), ("active subscription suspended", "CP-13"), ("service dependency", "CP-14"), ("feature impaired", "CP-15"), ("affected by incident", "CP-16"), ("beta features", "CP-17"),
+    ("degraded slowdown", "CP-18"), ("maintenance window", "CP-19"), ("excluded cause", "CP-20"), ("monthly uptime breach", "CP-21"), ("service credit", "CP-22"), ("first reply target", "CP-23"),
+    ("confirmed severity", "CP-24"), ("missed target", "CP-25"), ("short notice retirement", "CP-26"), ("last day to give notice", "CP-27"), ("major incident", "CP-28"), ("incident no end time", "CP-29"), ("billing record CRM reference", "CP-30")]
+
+
+def test_both_knowledge_tools_find_the_right_policy():
+    book, onto = Handbook(), OntologyTools()
+    miss_b = [q for q, cp in LOOKUPS if cp not in book.search(q)]
+    miss_d = [q for q, cp in LOOKUPS if cp not in onto.look_up(q)]
+    print("handbook misses", miss_b, "ontology misses", miss_d)
+    assert len(miss_b) <= 1 and len(miss_d) <= 1  # an even match
+
+
+def test_grader_accepts_right_answers_and_rejects_the_rest():
+    for q in QS:
+        a, v = q["answer"], q["answer"]["value"]
+        good = dict(ANSWER, number=None, status="answered" if a["determinable"] else "cannot_be_determined")
+        if a["determinable"]:
+            good[q["kind"]] = v
+        rec = lambda x: dict(status="submitted", answer=x)
+        assert grade(q, rec(good))["outcome"] == "right", q["id"]
+        flipped = dict(good, status="cannot_be_determined" if a["determinable"] else "answered")
+        assert grade(q, rec(flipped))["outcome"] == "wrong"
+        assert grade(q, rec(dict(ANSWER, number=None)))["outcome"] == "wrong"
+        if a["determinable"]:
+            bad = dict(good, **{q["kind"]: v[1:] if isinstance(v, list) else v + 1 if isinstance(v, (int, float)) else "zz"})
+            assert grade(q, rec(bad))["outcome"] == "wrong", q["id"]

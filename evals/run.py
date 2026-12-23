@@ -1,0 +1,79 @@
+"""Runs questions through the setups in parallel, marks them, and saves every step.
+
+    python -m evals.run --split dev --ids L1,R1 --setups ABCD --name pilot
+"""
+import argparse
+import json
+import random
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from agent.loop import run
+from agent.pricing import Ledger
+from agent.setups import Toolbox
+from evals.grade import grade
+
+HERE = Path(__file__).parent
+RUNS = HERE / "runs"
+
+
+def load():
+    return json.loads((HERE / "questions.json").read_text())
+
+
+def results(name):
+    f = RUNS / name / "results.jsonl"
+    return [json.loads(l) for l in f.read_text().splitlines()] if f.exists() else []
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--split", choices=["dev", "test"], required=True)
+    ap.add_argument("--ids")
+    ap.add_argument("--setups", default="ABCD")
+    ap.add_argument("--reps", default="1", help="which repeats, such as 1 or 2,3")
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--cap", type=float, help="stop when total spend across the whole project reaches this")
+    a = ap.parse_args()
+    if a.split == "test":
+        from evals.questions import digest
+        assert digest(load()) == (HERE / "test-set.sha256").read_text().strip(), "the test questions changed after they were locked"
+    ledger = Ledger(**({"cap": min(a.cap, 25.0)} if a.cap else {}))
+    qs = [q for q in load() if q["split"] == a.split and (not a.ids or q["id"] in a.ids.split(","))]
+    done = {(r["qid"], r["setup"], r["rep"]) for r in results(a.name)}  # a rerun picks up where it stopped
+    jobs = [(q, s, rep) for rep in map(int, a.reps.split(",")) for q in qs for s in a.setups if (q["id"], s, rep) not in done]
+    random.Random(7).shuffle(jobs)  # so no setup gets a quieter time of day
+    folder, lock, stop = RUNS / a.name, threading.Lock(), threading.Event()
+    (folder / "steps").mkdir(parents=True, exist_ok=True)
+    for s in a.setups:
+        Toolbox(s)
+    before = ledger.spent()
+
+    def one(job):
+        q, s, rep = job
+        if stop.is_set():
+            return
+        r = run(q["question"], s, ledger, tag=f"{a.name}/{q['id']}/{s}/{rep}")
+        if r["status"] == "budget":
+            stop.set()
+        g = grade(q, r)
+        row = dict(qid=q["id"], type=q["type"], split=q["split"], setup=s, rep=rep, status=r["status"], **g, answer=r["answer"], usd=r["usd"], seconds=r["seconds"], calls=r["calls"],
+                   tools=sum(x["kind"] == "tool" for x in r["steps"]), usage=r["usage"], served_by=r["served_by"], run_id=r["run_id"], error=r.get("error"))
+        infra = r["status"] in ("budget", "error")
+        with lock:
+            if not infra:
+                (folder / "steps" / f"{q['id']}-{s}-{rep}.json").write_text(json.dumps(dict(qid=q["id"], rep=rep, grade=g, **r), indent=1))
+            with (folder / ("errors.jsonl" if infra else "results.jsonl")).open("a") as f:
+                f.write(json.dumps(row) + "\n")
+            print(f"{q['id']:3} {s} {rep} {g['outcome']:5} ${r['usd']:.3f} {r['seconds']:5.0f}s {r['calls']:2} calls  {g['why']}", flush=True)
+
+    with ThreadPoolExecutor(a.workers) as ex:
+        for f in [ex.submit(one, j) for j in jobs]:
+            f.result()
+    print(f"\nthis batch ${ledger.spent() - before:.2f}, project total ${ledger.spent():.2f} of ${ledger.cap:.2f}" + ("  STOPPED BY THE CAP" if stop.is_set() else ""))
+
+
+if __name__ == "__main__":
+    main()
