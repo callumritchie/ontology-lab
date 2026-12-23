@@ -1,0 +1,611 @@
+{
+ "qid": "unknown0",
+ "rep": 1,
+ "grade": {
+  "outcome": "wrong",
+  "f1": 0.667,
+  "why": "2 missing, 0 extra"
+ },
+ "run_id": "da74c6195950",
+ "tag": "practice2-haiku/unknown0/D/1",
+ "setup": "D",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "For which customers can we not determine May 2026 uptime? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1126",
+   "AC-1128"
+  ],
+  "number": 2,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1126",
+   "AC-1128"
+  ],
+  "explanation": "May 2026 uptime was worked out per the CalculateUptime rule (CP-16 to CP-21, CP-29), using committed-feature impact by home region and entitlement on each incident day. No May incident is unclosed, and the May 2 and May 21 incidents and the cosmetic and beta-only ones don't reach these accounts in a way that matters. Accounts AC-1126 and AC-1128 each have a live workspace with no home region, and the 15 May sign-in outage (ap only, impairs mobile-rota, which both are entitled to) affects them only if that workspace is in ap, so their uptime can't be determined. AC-1101 also has an unplaced workspace, but it is affected by the 12 May and 15 May outages through its known ap workspace, so its uptime is determinable. AC-1105 and AC-1131 have no billing record or workspace, so no incident reaches them and their uptime is 100%."
+ },
+ "steps": [
+  {
+   "at": 1.4,
+   "kind": "thinking",
+   "text": "I'm going to start by looking through the ontology to see how uptime is defined for customers.\n\n"
+  },
+  {
+   "at": 1.4,
+   "kind": "text",
+   "text": "I'll start by checking how the company defines uptime and how it links to customers."
+  },
+  {
+   "at": 1.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "uptime"
+   },
+   "output": "## mp:classUptimePct: class uptime commitment\nLinks: mp:ServiceClass -> value\n\n## mp:uptimePct: negotiated uptime\nReplaces the figure that comes with the service class. This applies to Basic too, which then has an uptime commitment.\nPolicy: CP-09\nLinks: any -> value\nExample: agreement/AGR-3153 mp:uptimePct 99.7\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:Basic: Basic\nAlso called: S3\nNo uptime commitment and no response targets.\n  mp:NoticeBasic: mp:minimumDays 30\n\n## mp:BetaFeature: Beta feature\nCarries no commitments. Leave out of incident impact and uptime.\nPolicy: CP-17\nIs a kind of: mp:Feature\nProperties from it: none declared\nLeads to: mp:Feature\nWorked out from: mp:stage\n\nOther matches: mp:impairs, mp:CommittedFeature, mp:CreditBand, mp:ServiceClass, mp:UnclosedIncident, mp:CalculateCredit",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 1.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "monthly uptime per customer"
+   },
+   "output": "## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:monthlyFee: monthly fee\nLinks: any -> value\nExample: subscription/700265 mp:monthlyFee 4090\nUsed by procedures: mp:CalculateCredit\n\n## mp:CreditBand: Credit band\nShare of monthly fees credited, by how many percentage points uptime fell below the commitment.\nPolicy: CP-22\nProperties from it: none declared\n  mp:BandLarge: mp:creditPct 25; mp:shortfallOver 1\n  mp:BandMedium: mp:creditPct 10; mp:shortfallUpTo 1; mp:shortfallOver 0.25\n  mp:BandSmall: mp:creditPct 5; mp:shortfallUpTo 0.25; mp:shortfallOver 0\nUsed by procedures: mp:CalculateCredit\n\n## mp:classUptimePct: class uptime commitment\nLinks: mp:ServiceClass -> value\n\nOther matches: mp:uptimePct, mp:ServiceClass, mp:LiveCustomer, mp:WindingDownCustomer, mp:Customer, mp:BillingRecord, https://marlpit.example/ontology, mp:holds, mp:CalculateCredit",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.8,
+   "kind": "thinking",
+   "text": "I'm going through the policy identifiers CP-18 to CP-21 and CP-29, along with the terms ExcusedIncident, ProtectedWindow, Outage, Slowdown, and countsAtRate, and looking up a few more related concepts.\n\n"
+  },
+  {
+   "at": 3.8,
+   "kind": "text",
+   "text": "The uptime rule depends on several linked concepts. I'll look up the exclusions, the policy text and the data sources."
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "ExcusedIncident"
+   },
+   "output": "## mp:ExcusedIncident: Excused incident\nCaused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused.\nPolicy: CP-20\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:causeCode\nUsed by procedures: mp:CalculateUptime\n\n## mp:Incident: Incident\nKinds of it: mp:CosmeticFault, mp:ExcusedIncident, mp:Outage, mp:Slowdown, mp:UnclosedIncident\nProperties from it: mp:failed, mp:impairs, mp:takesDown\nLeads to: mp:UnclosedIncident (CP-29)\nWorked out from: mp:CosmeticFault (CP-18), mp:ExcusedIncident (CP-20), mp:Outage (CP-18), mp:Slowdown (CP-18), mp:UnclosedIncident (CP-29)\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\nOther matches: mp:FindAffectedCustomers, mp:CriticalOutage, mp:failed, mp:BetaFeature, mp:CommittedFeature, mp:UnplacedWorkspace, mp:SandboxWorkspace, mp:ProtectedWindow",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "ProtectedWindow"
+   },
+   "output": "## mp:ProtectedWindow: Protected window\nNotified at least 5 days before the day it started. Incident minutes inside it, for the same service and region, don't count. Windows with shorter notice give no protection.\nPolicy: CP-19\nIs a kind of: mp:MaintenanceWindow\nProperties from it: none declared\nLeads to: mp:MaintenanceWindow\nWorked out from: mp:MaintenanceWindow, mp:notifiedOn, mp:startedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:MaintenanceWindow: Maintenance window\nKinds of it: mp:ProtectedWindow\nProperties from it: mp:maintains\nLeads to: mp:ProtectedWindow (CP-19)\nWorked out from: mp:ProtectedWindow (CP-19)\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "Slowdown countsAtRate"
+   },
+   "output": "## mp:countsAtRate: counts at rate\n\n## mp:Slowdown: Slowdown\nAlso called: degraded\nCounts at half its length, after taking off maintenance.\nPolicy: CP-18\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:impact\nUsed by procedures: mp:CalculateUptime\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:closedAt: closed at\nLinks: any -> xsd:dateTime\nExample: case/88800 mp:closedAt 2026-04-18T02:04:00\n\n## mp:endedAt: ended at\nLinks: any -> xsd:dateTime\nExample: maintenance/MW-136 mp:endedAt 2026-09-09T23:30:00\nLeads to: mp:UnclosedIncident (CP-29)\nUsed by procedures: mp:FindMajorIncidents\n\nOther matches: mp:openedAt, mp:startedAt, mp:firstReplyAt, mp:ProtectedWindow, mp:Outage, mp:FindMajorIncidents, mp:CosmeticFault, mp:CommittedFeature, mp:SandboxWorkspace",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CP-29"
+   },
+   "output": "No concept matches. Areas: Accounts, Agreements, Credits, Incidents, Platform, Procedures, Products, Retirement, Support",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "commitment in force"
+   },
+   "output": "## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:FindGoverningAgreement: Find the governing agreement\nAlso called: which contract applies\n1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: mp:amendedBy, mp:coverCandidate, mp:ownedBy, mp:serviceClass\n\n## mp:inRegion: in region\nLinks: any -> mp:Region\nExample: maintenance/MW-136 mp:inRegion region/eu\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:raisedIn: raised in\nLinks: mp:SupportCase -> mp:Workspace\nExample: case/88800 mp:raisedIn workspace/t-fenwickma-169x\nLeads to: mp:SandboxCase (CP-25), mp:raisedBy\n\n## mp:classUptimePct: class uptime commitment\nLinks: mp:ServiceClass -> value\n\nOther matches: mp:ServiceClass, mp:MasterAgreement, mp:coverCandidate, mp:noticeDays, mp:GraceSubscription, mp:recordId, mp:Basic, mp:PilotAgreement, mp:CalculateCredit",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 6.4,
+   "kind": "thinking",
+   "text": "I'm looking at the incidents and maintenance tables, plus the graph, to find incidents that affected customers in May 2026. I'll start with incidents that have no end time recorded.\n\n"
+  },
+  {
+   "at": 6.4,
+   "kind": "text",
+   "text": "The rules are clear enough to start. Next I'll look at the May 2026 incidents, maintenance windows and how incidents link to customers."
+  },
+  {
+   "at": 6.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at >= '2026-04-25' AND started_at < '2026-06-05' ORDER BY started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0427-21 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-04-27T09:05 | 2026-04-27T12:05 | CAP\nINC-0502-22 | Public API down | sv-api | us | outage | 2026-05-02T13:40 | 2026-05-02T16:10 | CHG\nINC-0505-23 | Weather feed down | sv-weather | us,ap | outage | 2026-05-05T08:40 | 2026-05-05T08:58 | CAP\nINC-0512-24 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-05-12T09:00 | 2026-05-12T10:35 | BUG\nINC-0515-25 | Sign-in down | sv-ident | ap | outage | 2026-05-15T11:10 | 2026-05-15T13:10 | BUG\nINC-0521-26 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-05-21T13:05 | 2026-05-21T13:55 | CAP\nINC-0527-27 | Shift sync display fault | sv-sync | uk,us | cosmetic | 2026-05-27T09:00 | 2026-05-27T11:30 | BUG\nINC-0602-28 | Primary datastore down | sv-store | uk | outage | 2026-06-02T08:50 | 2026-06-02T11:50 | CHG\n(8 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at < '2026-06-30' AND ends_at > '2026-04-30' ORDER BY starts_at"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-111 | sv-api | us | 2026-04-25 | 2026-05-02T13:10 | 2026-05-02T14:40\nMW-130 | sv-rota | eu | 2026-05-07 | 2026-05-17T22:00 | 2026-05-17T23:30\nMW-112 | sv-export | uk | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T13:35\nMW-113 | sv-export | eu | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T14:25\nMW-114 | sv-export | us | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T14:05\nMW-115 | sv-export | ap | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T13:35\nMW-132 | sv-rules | ap | 2026-05-26 | 2026-06-05T22:00 | 2026-06-05T23:30\nMW-128 | sv-fcast | uk | 2026-06-20 | 2026-06-24T22:00 | 2026-06-24T23:30\n(8 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.4,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?label ?cls WHERE { ?inc a mp:Incident . OPTIONAL {?inc rdfs:label ?label} OPTIONAL {?inc a ?cls} } LIMIT 200"
+   },
+   "output": "inc | label | cls\nincident/INC-1122-60 | Event queue display fault | mp:Incident\nincident/INC-1122-60 | Event queue display fault | mp:CosmeticFault\nincident/INC-1116-59 | Text message relay display fault | mp:Incident\nincident/INC-1116-59 | Text message relay display fault | mp:CosmeticFault\nincident/INC-1112-58 | Event queue down | mp:Incident\nincident/INC-1112-58 | Event queue down | mp:CriticalOutage\nincident/INC-1112-58 | Event queue down | mp:Outage\nincident/INC-1105-57 | Shift sync down | mp:Incident\nincident/INC-1105-57 | Shift sync down | mp:CriticalOutage\nincident/INC-1105-57 | Shift sync down | mp:Outage\nincident/INC-1101-56 | Weather feed down | mp:Incident\nincident/INC-1101-56 | Weather feed down | mp:UnclosedIncident\nincident/INC-1101-56 | Weather feed down | mp:Outage\nincident/INC-1026-55 | Site locator slow | mp:Incident\nincident/INC-1026-55 | Site locator slow | mp:Slowdown\nincident/INC-1019-54 | Notification sender slow | mp:Incident\nincident/INC-1019-54 | Notification sender slow | mp:Slowdown\nincident/INC-1014-53 | Event queue display fault | mp:Incident\nincident/INC-1014-53 | Event queue display fault | mp:CosmeticFault\nincident/INC-1008-52 | Sign-in down | mp:Incident\nincident/INC-1008-52 | Sign-in down | mp:CriticalOutage\nincident/INC-1008-52 | Sign-in down | mp:Outage\nincident/INC-1003-51 | Site locator down | mp:Incident\nincident/INC-1003-51 | Site locator down | mp:Outage\nincident/INC-0928-50 | Notification sender display fault | mp:Incident\nincident/INC-0928-50 | Notification sender display fault | mp:CosmeticFault\nincident/INC-0922-49 | Clock-in intake slow | mp:Incident\nincident/INC-0922-49 | Clock-in intake slow | mp:Slowdown\nincident/INC-0917-48 | File exporter down | mp:Incident\nincident/INC-0917-48 | File exporter down | mp:Outage\nincident/INC-0917-48 | File exporter down | mp:ExcusedIncident\nincident/INC-0911-47 | Rota assistant down | mp:Incident\nincident/INC-0911-47 | Rota assistant down | mp:Outage\nincident/INC-0909-46 | Primary datastore display fault | mp:Incident\nincident/INC-0909-46 | Primary datastore display fault | mp:CosmeticFault\nincident/INC-0831-45 | Staff directory down | mp:Incident\nincident/INC-0831-45 | Staff directory down | mp:CriticalOutage\nincident/INC-0831-45 | Staff directory down | mp:Outage\nincident/INC-0829-44 | Event queue slow | mp:Incident\nincident/INC-0829-44 | Event queue slow | mp:Slowdown\nincident/INC-0822-43 | Request gateway down | mp:Incident\nincident/INC-0822-43 | Request gateway down | mp:CriticalOutage\nincident/INC-0822-43 | Request gateway down | mp:Outage\nincident/INC-0818-42 | Weather feed down | mp:Incident\nincident/INC-0818-42 | Weather feed down | mp:Outage\nincident/INC-0818-42 | Weather feed down | mp:ExcusedIncident\nincident/INC-0812-41 | File exporter down | mp:Incident\nincident/INC-0812-41 | File exporter down | mp:Outage\nincident/INC-0804-40 | File exporter display fault | mp:Incident\nincident/INC-0804-40 | File exporter display fault | mp:CosmeticFault\nincident/INC-0802-39 | Document store down | mp:Incident\nincident/INC-0802-39 | Document store down | mp:Outage\nincident/INC-0724-38 | Document store down | mp:Incident\nincident/INC-0724-38 | Document store down | mp:Outage\nincident/INC-0722-37 | Event queue down | mp:Incident\nincident/INC-0722-37 | Event queue down | mp:CriticalOutage\nincident/INC-0722-37 | Event queue down | mp:Outage\nincident/INC-0714-36 | Leave ledger down | mp:Incident\nincident/INC-0714-36 | Leave ledger down | mp:CriticalOutage\nincident/INC-0714-36 | Leave ledger down | mp:Outage\nincident/INC-0710-35 | Public API slow | mp:Incident\nincident/INC-0710-35 | Public API slow | mp:Slowdown\nincident/INC-0704-34 | Translation service display fault | mp:Incident\nincident/INC-0704-34 | Translation service display fault | mp:CosmeticFault\nincident/INC-0630-33 | Document store down | mp:Incident\nincident/INC-0630-33 | Document store down | mp:Outage\nincident/INC-0622-32 | Event queue down | mp:Incident\nincident/INC-0622-32 | Event queue down | mp:CriticalOutage\nincident/INC-0622-32 | Event queue down | mp:Outage\nincident/INC-0620-31 | File exporter display fault | mp:Incident\nincident/INC-0620-31 | File exporter display fault | mp:CosmeticFault\nincident/INC-0611-30 | Leave ledger slow | mp:Incident\nincident/INC-0611-30 | Leave ledger slow | mp:Slowdown\nincident/INC-0607-29 | Shift sync down | mp:Incident\nincident/INC-0607-29 | Shift sync down | mp:CriticalOutage\nincident/INC-0607-29 | Shift sync down | mp:Outage\nincident/INC-0607-29 | Shift sync down | mp:ExcusedIncident\nincident/INC-0602-28 | Primary datastore down | mp:Incident\nincident/INC-0602-28 | Primary datastore down | mp:CriticalOutage\nincident/INC-0602-28 | Primary datastore down | mp:Outage\nincident/INC-0527-27 | Shift sync display fault | mp:Incident\nincident/INC-0527-27 | Shift sync display fault | mp:CosmeticFault\nincident/INC-0521-26 | File exporter down | mp:Incident\nincident/INC-0521-26 | File exporter down | mp:Outage\nincident/INC-0515-25 | Sign-in down | mp:Incident\nincident/INC-0515-25 | Sign-in down | mp:CriticalOutage\nincident/INC-0515-25 | Sign-in down | mp:Outage\nincident/INC-0512-24 | Event queue down | mp:Incident\nincident/INC-0512-24 | Event queue down | mp:CriticalOutage\nincident/INC-0512-24 | Event queue down | mp:Outage\nincident/INC-0505-23 | Weather feed down | mp:Incident\nincident/INC-0505-23 | Weather feed down | mp:Outage\nincident/INC-0502-22 | Public API down | mp:Incident\nincident/INC-0502-22 | Public API down | mp:CriticalOutage\nincident/INC-0502-22 | Public API down | mp:Outage\nincident/INC-0427-21 | Shift sync down | mp:Incident\nincident/INC-0427-21 | Shift sync down | mp:CriticalOutage\nincident/INC-0427-21 | Shift sync down | mp:Outage\nincident/INC-0418-20 | Clock-in intake down | mp:Incident\nincident/INC-0418-20 | Clock-in intake down | mp:CriticalOutage\nincident/INC-0418-20 | Clock-in intake down | mp:Outage\nincident/INC-0415-19 | Sign-in down | mp:Incident\nincident/INC-0415-19 | Sign-in down | mp:CriticalOutage\nincident/INC-0415-19 | Sign-in down | mp:Outage\nincident/INC-0408-18 | Shift sync down | mp:Incident\nincident/INC-0408-18 | Shift sync down | mp:CriticalOutage\nincident/INC-0408-18 | Shift sync down | mp:UnclosedIncident\nincident/INC-0408-18 | Shift sync down | mp:Outage\nincident/INC-0402-17 | Clock-in intake down | mp:Incident\nincident/INC-0402-17 | Clock-in intake down | mp:CriticalOutage\nincident/INC-0402-17 | Clock-in intake down | mp:Outage\nincident/INC-0330-16 | File exporter slow | mp:Incident\nincident/INC-0330-16 | File exporter slow | mp:Slowdown\nincident/INC-0330-16 | File exporter slow | mp:ExcusedIncident\nincident/INC-0325-15 | Pay calculator slow | mp:Incident\nincident/INC-0325-15 | Pay calculator slow | mp:Slowdown\nincident/INC-0318-14 | Text message relay down | mp:Incident\nincident/INC-0318-14 | Text message relay down | mp:Outage\nincident/INC-0312-13 | Shift sync slow | mp:Incident\nincident/INC-0312-13 | Shift sync slow | mp:Slowdown\nincident/INC-0307-12 | Search index slow | mp:Incident\nincident/INC-0307-12 | Search index slow | mp:Slowdown\nincident/INC-0302-11 | Search index down | mp:Incident\nincident/INC-0302-11 | Search index down | mp:UnclosedIncident\nincident/INC-0302-11 | Search index down | mp:Outage\nincident/INC-0225-10 | Search index down | mp:Incident\nincident/INC-0225-10 | Search index down | mp:Outage\nincident/INC-0220-09 | Leave ledger display fault | mp:Incident\nincident/INC-0220-09 | Leave ledger display fault | mp:CosmeticFault\nincident/INC-0215-08 | Rota assistant down | mp:Incident\nincident/INC-0215-08 | Rota assistant down | mp:Outage\nincident/INC-0208-07 | Translation service down | mp:Incident\nincident/INC-0208-07 | Translation service down | mp:Outage\nincident/INC-0203-06 | Pay calculator down | mp:Incident\nincident/INC-0203-06 | Pay calculator down | mp:CriticalOutage\nincident/INC-0203-06 | Pay calculator down | mp:Outage\nincident/INC-0203-06 | Pay calculator down | mp:ExcusedIncident\nincident/INC-0130-05 | Document store down | mp:Incident\nincident/INC-0130-05 | Document store down | mp:Outage\nincident/INC-0122-04 | Event queue slow | mp:Incident\nincident/INC-0122-04 | Event queue slow | mp:Slowdown\nincident/INC-0122-04 | Event queue slow | mp:ExcusedIncident\nincident/INC-0116-03 | Site locator down | mp:Incident\nincident/INC-0116-03 | Site locator down | mp:Outage\nincident/INC-0116-03 | Site locator down | mp:ExcusedIncident\nincident/INC-0113-02 | Pay calculator display fault | mp:Incident\nincident/INC-0113-02 | Pay calculator display fault | mp:CosmeticFault\nincident/INC-0108-01 | Pay calculator display fault | mp:Incident\nincident/INC-0108-01 | Pay calculator display fault | mp:CosmeticFault\n(149 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 9.4,
+   "kind": "thinking",
+   "text": "I'm comparing the incident IDs in the graph against the SQL table, since they don't match, and only INC-0502-22 appears in both. The graph lists May incidents from 0502 through 0527, while the SQL table includes an April 27 incident, INC-0427-21, that the graph doesn't have. Next I'm checking which May incidents are still open, since every May row in SQL already has an end time.\n\nI'm checking the graph for the April incident that's still unclosed, and I'm also wondering whether INC-1101-56 belongs to a different date format. Next I'm pulling the graph's properties for the May incidents: start and end times, affected customers, and cause codes.\n\n"
+  },
+  {
+   "at": 9.4,
+   "kind": "text",
+   "text": "The graph and the SQL table use different incident IDs, so I need the graph's own properties for the May incidents, including which customers each one affected."
+  },
+  {
+   "at": 9.4,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?p ?o WHERE { ?inc a mp:Incident . ?inc ?p ?o . FILTER(?p != rdf:type) FILTER(CONTAINS(STR(?inc), \"INC-05\") || CONTAINS(STR(?inc), \"INC-1101\") || CONTAINS(STR(?inc), \"INC-1105\")|| CONTAINS(STR(?inc), \"INC-1112\")) } LIMIT 200"
+   },
+   "output": "inc | p | o\nincident/INC-1112-58 | mp:causeCode | CHG\nincident/INC-1112-58 | mp:endedAt | 2026-11-12T16:50:00\nincident/INC-1112-58 | mp:startedAt | 2026-11-12T15:40:00\nincident/INC-1112-58 | mp:impact | outage\nincident/INC-1112-58 | mp:inRegion | region/ap\nincident/INC-1112-58 | mp:inRegion | region/us\nincident/INC-1112-58 | mp:inRegion | region/eu\nincident/INC-1112-58 | mp:inRegion | region/uk\nincident/INC-1112-58 | mp:failed | service/sv-queue\nincident/INC-1112-58 | mp:recordId | INC-1112-58\nincident/INC-1112-58 | rdfs:label | Event queue down\nincident/INC-1112-58 | mp:impairs | feature/overtime-rules\nincident/INC-1112-58 | mp:impairs | feature/pay-export\nincident/INC-1112-58 | mp:takesDown | service/sv-pay\nincident/INC-1112-58 | mp:impairs | feature/hours-cap\nincident/INC-1112-58 | mp:impairs | feature/timesheet-approve\nincident/INC-1112-58 | mp:impairs | feature/break-tracking\nincident/INC-1112-58 | mp:impairs | feature/geo-clock\nincident/INC-1112-58 | mp:impairs | feature/web-clock\nincident/INC-1112-58 | mp:impairs | feature/staff-lending\nincident/INC-1112-58 | mp:impairs | feature/open-shifts\nincident/INC-1112-58 | mp:impairs | feature/shift-swaps\nincident/INC-1112-58 | mp:impairs | feature/push-alerts\nincident/INC-1112-58 | mp:impairs | feature/sms-alerts\nincident/INC-1112-58 | mp:impairs | feature/email-alerts\nincident/INC-1112-58 | mp:takesDown | service/sv-email\nincident/INC-1112-58 | mp:takesDown | service/sv-sms\nincident/INC-1112-58 | mp:takesDown | service/sv-push\nincident/INC-1112-58 | mp:takesDown | service/sv-swap\nincident/INC-1112-58 | mp:takesDown | service/sv-clock\nincident/INC-1112-58 | mp:impairs | feature/webhooks\nincident/INC-1112-58 | mp:impairs | feature/inspection-pack\nincident/INC-1112-58 | mp:impairs | feature/audit-log\nincident/INC-1112-58 | mp:impairs | feature/shift-publish\nincident/INC-1112-58 | mp:takesDown | service/sv-sync\nincident/INC-1112-58 | mp:takesDown | service/sv-notify\nincident/INC-1112-58 | mp:takesDown | service/sv-audit\nincident/INC-1112-58 | mp:takesDown | service/sv-hooks\nincident/INC-1112-58 | mp:takesDown | service/sv-queue\nincident/INC-1105-57 | mp:causeCode | BUG\nincident/INC-1105-57 | mp:endedAt | 2026-11-05T01:23:00\nincident/INC-1105-57 | mp:startedAt | 2026-11-05T01:05:00\nincident/INC-1105-57 | mp:impact | outage\nincident/INC-1105-57 | mp:inRegion | region/ap\nincident/INC-1105-57 | mp:inRegion | region/us\nincident/INC-1105-57 | mp:inRegion | region/eu\nincident/INC-1105-57 | mp:inRegion | region/uk\nincident/INC-1105-57 | mp:failed | service/sv-sync\nincident/INC-1105-57 | mp:recordId | INC-1105-57\nincident/INC-1105-57 | rdfs:label | Shift sync down\nincident/INC-1105-57 | mp:impairs | feature/overtime-rules\nincident/INC-1105-57 | mp:impairs | feature/pay-export\nincident/INC-1105-57 | mp:takesDown | service/sv-pay\nincident/INC-1105-57 | mp:impairs | feature/staff-lending\nincident/INC-1105-57 | mp:impairs | feature/open-shifts\nincident/INC-1105-57 | mp:impairs | feature/shift-swaps\nincident/INC-1105-57 | mp:impairs | feature/hours-cap\nincident/INC-1105-57 | mp:impairs | feature/timesheet-approve\nincident/INC-1105-57 | mp:impairs | feature/break-tracking\nincident/INC-1105-57 | mp:impairs | feature/geo-clock\nincident/INC-1105-57 | mp:impairs | feature/web-clock\nincident/INC-1105-57 | mp:takesDown | service/sv-clock\nincident/INC-1105-57 | mp:takesDown | service/sv-swap\nincident/INC-1105-57 | mp:impairs | feature/shift-publish\nincident/INC-1105-57 | mp:takesDown | service/sv-sync\nincident/INC-1101-56 | mp:causeCode | CAP\nincident/INC-1101-56 | mp:startedAt | 2026-11-01T09:50:00\nincident/INC-1101-56 | mp:impact | outage\nincident/INC-1101-56 | mp:inRegion | region/uk\nincident/INC-1101-56 | mp:failed | service/sv-weather\nincident/INC-1101-56 | mp:recordId | INC-1101-56\nincident/INC-1101-56 | rdfs:label | Weather feed down\nincident/INC-1101-56 | mp:impairs | feature/weather-adjust\nincident/INC-1101-56 | mp:takesDown | service/sv-weather\nincident/INC-0527-27 | mp:causeCode | BUG\nincident/INC-0527-27 | mp:endedAt | 2026-05-27T11:30:00\nincident/INC-0527-27 | mp:startedAt | 2026-05-27T09:00:00\nincident/INC-0527-27 | mp:impact | cosmetic\nincident/INC-0527-27 | mp:inRegion | region/us\nincident/INC-0527-27 | mp:inRegion | region/uk\nincident/INC-0527-27 | mp:failed | service/sv-sync\nincident/INC-0527-27 | mp:recordId | INC-0527-27\nincident/INC-0527-27 | rdfs:label | Shift sync display fault\nincident/INC-0527-27 | mp:impairs | feature/overtime-rules\nincident/INC-0527-27 | mp:impairs | feature/pay-export\nincident/INC-0527-27 | mp:takesDown | service/sv-pay\nincident/INC-0527-27 | mp:impairs | feature/staff-lending\nincident/INC-0527-27 | mp:impairs | feature/open-shifts\nincident/INC-0527-27 | mp:impairs | feature/shift-swaps\nincident/INC-0527-27 | mp:impairs | feature/hours-cap\nincident/INC-0527-27 | mp:impairs | feature/timesheet-approve\nincident/INC-0527-27 | mp:impairs | feature/break-tracking\nincident/INC-0527-27 | mp:impairs | feature/geo-clock\nincident/INC-0527-27 | mp:impairs | feature/web-clock\nincident/INC-0527-27 | mp:takesDown | service/sv-clock\nincident/INC-0527-27 | mp:takesDown | service/sv-swap\nincident/INC-0527-27 | mp:impairs | feature/shift-publish\nincident/INC-0527-27 | mp:takesDown | service/sv-sync\nincident/INC-0521-26 | mp:causeCode | CAP\nincident/INC-0521-26 | mp:endedAt | 2026-05-21T13:55:00\nincident/INC-0521-26 | mp:startedAt | 2026-05-21T13:05:00\nincident/INC-0521-26 | mp:impact | outage\nincident/INC-0521-26 | mp:inRegion | region/ap\nincident/INC-0521-26 | mp:inRegion | region/us\nincident/INC-0521-26 | mp:inRegion | region/eu\nincident/INC-0521-26 | mp:inRegion | region/uk\nincident/INC-0521-26 | mp:failed | service/sv-export\nincident/INC-0521-26 | mp:recordId | INC-0521-26\nincident/INC-0521-26 | rdfs:label | File exporter down\nincident/INC-0521-26 | mp:impairs | feature/legacy-feed\nincident/INC-0521-26 | mp:impairs | feature/inspection-pack\nincident/INC-0521-26 | mp:impairs | feature/legacy-csv\nincident/INC-0521-26 | mp:impairs | feature/pay-export\nincident/INC-0521-26 | mp:takesDown | service/sv-export\nincident/INC-0515-25 | mp:causeCode | BUG\nincident/INC-0515-25 | mp:endedAt | 2026-05-15T13:10:00\nincident/INC-0515-25 | mp:startedAt | 2026-05-15T11:10:00\nincident/INC-0515-25 | mp:impact | outage\nincident/INC-0515-25 | mp:inRegion | region/ap\nincident/INC-0515-25 | mp:failed | service/sv-ident\nincident/INC-0515-25 | mp:recordId | INC-0515-25\nincident/INC-0515-25 | rdfs:label | Sign-in down\nincident/INC-0515-25 | mp:impairs | feature/rest-api\nincident/INC-0515-25 | mp:takesDown | service/sv-api\nincident/INC-0515-25 | mp:impairs | feature/mobile-rota\nincident/INC-0515-25 | mp:takesDown | service/sv-gate\nincident/INC-0515-25 | mp:impairs | feature/sso\nincident/INC-0515-25 | mp:takesDown | service/sv-ident\nincident/INC-0512-24 | mp:causeCode | BUG\nincident/INC-0512-24 | mp:endedAt | 2026-05-12T10:35:00\nincident/INC-0512-24 | mp:startedAt | 2026-05-12T09:00:00\nincident/INC-0512-24 | mp:impact | outage\nincident/INC-0512-24 | mp:inRegion | region/ap\nincident/INC-0512-24 | mp:inRegion | region/us\nincident/INC-0512-24 | mp:inRegion | region/eu\nincident/INC-0512-24 | mp:inRegion | region/uk\nincident/INC-0512-24 | mp:failed | service/sv-queue\nincident/INC-0512-24 | mp:recordId | INC-0512-24\nincident/INC-0512-24 | rdfs:label | Event queue down\nincident/INC-0512-24 | mp:impairs | feature/overtime-rules\nincident/INC-0512-24 | mp:impairs | feature/pay-export\nincident/INC-0512-24 | mp:takesDown | service/sv-pay\nincident/INC-0512-24 | mp:impairs | feature/hours-cap\nincident/INC-0512-24 | mp:impairs | feature/timesheet-approve\nincident/INC-0512-24 | mp:impairs | feature/break-tracking\nincident/INC-0512-24 | mp:impairs | feature/geo-clock\nincident/INC-0512-24 | mp:impairs | feature/web-clock\nincident/INC-0512-24 | mp:impairs | feature/staff-lending\nincident/INC-0512-24 | mp:impairs | feature/open-shifts\nincident/INC-0512-24 | mp:impairs | feature/shift-swaps\nincident/INC-0512-24 | mp:impairs | feature/push-alerts\nincident/INC-0512-24 | mp:impairs | feature/sms-alerts\nincident/INC-0512-24 | mp:impairs | feature/email-alerts\nincident/INC-0512-24 | mp:takesDown | service/sv-email\nincident/INC-0512-24 | mp:takesDown | service/sv-sms\nincident/INC-0512-24 | mp:takesDown | service/sv-push\nincident/INC-0512-24 | mp:takesDown | service/sv-swap\nincident/INC-0512-24 | mp:takesDown | service/sv-clock\nincident/INC-0512-24 | mp:impairs | feature/webhooks\nincident/INC-0512-24 | mp:impairs | feature/inspection-pack\nincident/INC-0512-24 | mp:impairs | feature/audit-log\nincident/INC-0512-24 | mp:impairs | feature/shift-publish\nincident/INC-0512-24 | mp:takesDown | service/sv-sync\nincident/INC-0512-24 | mp:takesDown | service/sv-notify\nincident/INC-0512-24 | mp:takesDown | service/sv-audit\nincident/INC-0512-24 | mp:takesDown | service/sv-hooks\nincident/INC-0512-24 | mp:takesDown | service/sv-queue\nincident/INC-0505-23 | mp:causeCode | CAP\nincident/INC-0505-23 | mp:endedAt | 2026-05-05T08:58:00\nincident/INC-0505-23 | mp:startedAt | 2026-05-05T08:40:00\nincident/INC-0505-23 | mp:impact | outage\nincident/INC-0505-23 | mp:inRegion | region/ap\nincident/INC-0505-23 | mp:inRegion | region/us\nincident/INC-0505-23 | mp:failed | service/sv-weather\nincident/INC-0505-23 | mp:recordId | INC-0505-23\nincident/INC-0505-23 | rdfs:label | Weather feed down\nincident/INC-0505-23 | mp:impairs | feature/weather-adjust\nincident/INC-0505-23 | mp:takesDown | service/sv-weather\nincident/INC-0502-22 | mp:causeCode | CHG\nincident/INC-0502-22 | mp:endedAt | 2026-05-02T16:10:00\nincident/INC-0502-22 | mp:startedAt | 2026-05-02T13:40:00\nincident/INC-0502-22 | mp:impact | outage\nincident/INC-0502-22 | mp:inRegion | region/us\nincident/INC-0502-22 | mp:failed | service/sv-api\nincident/INC-0502-22 | mp:recordId | INC-0502-22\nincident/INC-0502-22 | rdfs:label | Public API down\nincident/INC-0502-22 | mp:impairs | feature/rest-api\nincident/INC-0502-22 | mp:takesDown | service/sv-api\n(188 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 13.5,
+   "kind": "thinking",
+   "text": "I'm checking which incidents fall in May against the graph's list. The graph has six May incidents, plus one that started in April and one that starts in June, so the June one drops out. I'm also wondering whether the graph has May incidents that the SQL window of eight rows doesn't include.\n\nI'm now checking whether any May incident is still unclosed, and the query shows all of them have end times, so none are open. Next I'm thinking about which customers might not have a determinable May uptime, since the commitment could be unknown even though uptime itself is computable. Uptime depends on the incidents affecting each customer, so I need to see how the FindAffectedCustomers procedure maps incidents to customers.\n\n"
+  },
+  {
+   "at": 13.5,
+   "kind": "text",
+   "text": "None of the May 2026 incidents is missing an end time. Next I need the rule for which customers an incident affects, and how customers map to tenants and workspaces."
+  },
+  {
+   "at": 13.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "FindAffectedCustomers"
+   },
+   "output": "## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\n## mp:FindNoticeDeadline: Find the last day to give notice\nAlso called: renewal\nEnd date minus noticeDays, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: mp:endsOn, mp:newEndsOn, mp:noticeDays\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\nOther matches: mp:FindGoverningAgreement, mp:LiveCustomer, mp:WindingDownCustomer, mp:Customer, mp:BillingRecord, https://marlpit.example/ontology, mp:CriticalOutage, mp:Service, mp:Account",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "LiveCustomer"
+   },
+   "output": "## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:Customer: Customer\nAlso called: client\nAn account marked as a customer that is live or winding down. Prospects, closed accounts, partners and internal test accounts are not customers.\nPolicy: CP-01\nIs a kind of: mp:Account\nProperties from it: none declared\nLeads to: mp:Account\nWorked out from: mp:LiveCustomer, mp:WindingDownCustomer\n\n## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:environment\n\n## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\nOther matches: mp:lifecycle, mp:BillingRecord, mp:CalculateUptime, https://marlpit.example/ontology, mp:Service, mp:Account, mp:reportedSeverity, mp:GraceSubscription, mp:CheckRetirementNotice",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "WindingDownCustomer"
+   },
+   "output": "## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:Customer: Customer\nAlso called: client\nAn account marked as a customer that is live or winding down. Prospects, closed accounts, partners and internal test accounts are not customers.\nPolicy: CP-01\nIs a kind of: mp:Account\nProperties from it: none declared\nLeads to: mp:Account\nWorked out from: mp:LiveCustomer, mp:WindingDownCustomer\n\n## mp:lifecycle: lifecycle code\nL live, W winding down, P prospect, X closed.\nLinks: mp:Account -> value\nExample: account/AC-1154 mp:lifecycle P\nLeads to: mp:ClosedAccount, mp:LiveCustomer, mp:Prospect, mp:WindingDownCustomer\n\n## mp:takesDown: takes down\nEvery service hit, directly or through the chain.\nPolicy: CP-14\nLinks: mp:Incident -> mp:Service\nExample: incident/INC-0122-04 mp:takesDown service/sv-pay\nLeads to: mp:CriticalOutage (CP-28), mp:impairs (CP-15)\nWorked out from: mp:failed, mp:propsUp\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\nOther matches: mp:BillingRecord, https://marlpit.example/ontology, mp:prefers, mp:propsUp, mp:FindAffectedCustomers, mp:CriticalOutage, mp:Service, mp:Account, mp:reportedSeverity",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "UnplacedWorkspace"
+   },
+   "output": "## mp:UnplacedWorkspace: Unplaced workspace\nNo home region recorded, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:Workspace, mp:homeRegion\n\n## mp:SandboxWorkspace: Sandbox workspace\nAlso called: test workspace, trial workspace\nNever counts for incident impact or response targets.\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:SandboxCase (CP-25), mp:Workspace\nWorked out from: mp:environment\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:environment\n\n## mp:hasWorkspace: has workspace\nLinks: mp:Account -> mp:Workspace\nReverse: mp:workspaceOf\nExample: account/AC-1001 mp:hasWorkspace workspace/t-aldergrou-210\nLeads to: mp:workspaceOf\nWorked out from: mp:billedAs, mp:workspaceOf, mp:workspaceOn\nUsed by procedures: mp:FindAffectedCustomers\n\nOther matches: mp:workspaceOf, mp:workspaceOn, mp:SandboxCase, mp:FindAffectedCustomers, mp:CalculateUptime",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "SandboxWorkspace"
+   },
+   "output": "## mp:SandboxWorkspace: Sandbox workspace\nAlso called: test workspace, trial workspace\nNever counts for incident impact or response targets.\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:SandboxCase (CP-25), mp:Workspace\nWorked out from: mp:environment\n\n## mp:SandboxCase: Sandbox case\nRaised from a sandbox workspace, so it has no response target and can't miss one.\nPolicy: CP-25\nProperties from it: none declared\nWorked out from: mp:SandboxWorkspace, mp:SupportCase, mp:raisedIn\nUsed by procedures: mp:CheckResponseTarget\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:environment\n\n## mp:hasWorkspace: has workspace\nLinks: mp:Account -> mp:Workspace\nReverse: mp:workspaceOf\nExample: account/AC-1001 mp:hasWorkspace workspace/t-aldergrou-210\nLeads to: mp:workspaceOf\nWorked out from: mp:billedAs, mp:workspaceOf, mp:workspaceOn\nUsed by procedures: mp:FindAffectedCustomers\n\nOther matches: mp:workspaceOf, mp:workspaceOn, mp:UnplacedWorkspace, mp:CheckResponseTarget, mp:FindAffectedCustomers, mp:CalculateUptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.8,
+   "kind": "thinking",
+   "text": "I'm weighing whether to pull the May incidents and their affected customers from check_records or the graph first, then picking out customers whose uptime is still undetermined. I'm querying the graph for customer accounts with their workspaces and derived affected status, and wondering whether it already infers any \"affectedBy\" links, though I suspect it doesn't, so I'm checking the account, workspace, and entitlement structure to see how the account types fit together.\n\nI'm checking the account, workspace, and entitlement structure, looking at home region, environment, and benefits. Next I'll run the checker against the May incidents to see what it reports.\n\n"
+  },
+  {
+   "at": 16.8,
+   "kind": "text",
+   "text": "The affected-customer rule needs a chain: entitled features, live workspaces and home regions. I'll check the May incidents directly, then pull the account and workspace data."
+  },
+  {
+   "at": 16.8,
+   "kind": "tool",
+   "tool": "check_records",
+   "input": {
+    "ids": [
+     "INC-0502-22",
+     "INC-0505-23",
+     "INC-0512-24",
+     "INC-0515-25",
+     "INC-0521-26",
+     "INC-0527-27"
+    ]
+   },
+   "output": "INC-0502-22: no problems found\nINC-0505-23: no problems found\nINC-0512-24: no problems found\nINC-0515-25: no problems found\nINC-0521-26: no problems found\nINC-0527-27: no problems found",
+   "failed": false,
+   "ms": 16
+  },
+  {
+   "at": 16.9,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?lab ?lc ?kind ?ws ?env ?home WHERE { ?acct a mp:Customer . OPTIONAL {?acct rdfs:label ?lab} OPTIONAL {?acct mp:lifecycle ?lc} OPTIONAL {?acct mp:accountKind ?kind} OPTIONAL { ?acct mp:hasWorkspace ?ws . OPTIONAL {?ws mp:environment ?env} OPTIONAL {?ws mp:homeRegion ?home} } } ORDER BY ?acct LIMIT 200"
+   },
+   "output": "acct | lab | lc | kind | ws | env | home\naccount/AC-1001 | Alder Group | L | customer | workspace/t-aldergrou-210 | live | region/ap\naccount/AC-1002 | Alder Ashby Markets | W | customer | workspace/t-alderashb-217 | live | region/eu\naccount/AC-1003 | Alder Fairlea Markets | L | customer | workspace/t-alderfair-224 | live | region/eu\naccount/AC-1004 | Alder Sorrel Outfitters | L | customer | workspace/t-aldersorr-231x | sandbox | region/eu\naccount/AC-1004 | Alder Sorrel Outfitters | L | customer | workspace/t-aldersorr-231 | live | region/eu\naccount/AC-1005 | Alder Silver Markets | L | customer | workspace/t-aldersilv-238 | live | region/uk\naccount/AC-1006 | Ashby Group | L | customer | workspace/t-ashbygrou-245 | live | region/ap\naccount/AC-1007 | Ashby Silver Stores | L | customer | workspace/t-ashbysilv-252 | live | region/eu\naccount/AC-1008 | Ashby Thistle Outfitters | L | customer | workspace/t-ashbythis-259 | live | region/us\naccount/AC-1009 | Ashby Willow Markets | L | customer | workspace/t-ashbywill-266 | live | region/us\naccount/AC-1010 | Ashby Wainwright Stores | L | customer | workspace/t-ashbywain-273x | sandbox | region/uk\naccount/AC-1010 | Ashby Wainwright Stores | L | customer | workspace/t-ashbywain-273eu | live | region/eu\naccount/AC-1010 | Ashby Wainwright Stores | L | customer | workspace/t-ashbywain-273 | live | region/ap\naccount/AC-1011 | Barrow Group | L | customer | workspace/t-barrowgro-280 | live | region/us\naccount/AC-1012 | Barrow Eastgate Clinics | L | customer | workspace/t-barroweas-287 | live | region/us\naccount/AC-1013 | Barrow Willow Homecare | L | customer | workspace/t-barrowwil-294 | live | region/uk\naccount/AC-1014 | Barrow Saddler Care Homes | L | customer | workspace/t-barrowsad-301 | live | region/eu\naccount/AC-1015 | Barrow Heron Care Homes | L | customer | workspace/t-barrowher-308x | sandbox | region/ap\naccount/AC-1015 | Barrow Heron Care Homes | L | customer | workspace/t-barrowher-308 | live | region/eu\naccount/AC-1016 | Bramble Group | L | customer | workspace/t-bramblegr-315us | live | region/us\naccount/AC-1016 | Bramble Group | L | customer | workspace/t-bramblegr-315 | live | region/ap\naccount/AC-1017 | Bramble Eastgate Markets | L | customer | workspace/t-brambleea-322 | live | region/uk\naccount/AC-1018 | Bramble Foxley Stores | L | customer | workspace/t-bramblefo-329 | live | region/us\naccount/AC-1019 | Bramble Silver Stores | L | customer | workspace/t-bramblesi-336x | sandbox | region/eu\naccount/AC-1019 | Bramble Silver Stores | L | customer | workspace/t-bramblesi-336 | live | region/uk\naccount/AC-1020 | Cedar Group | L | customer | workspace/t-cedargrou-343 | live | region/eu\naccount/AC-1021 | Cedar Ashby Freight | L | customer | workspace/t-cedarashb-350 | live | region/eu\naccount/AC-1022 | Cedar Ember Warehousing | L | customer | workspace/t-cedarembe-357 | live | region/uk\naccount/AC-1023 | Cedar Lomond Warehousing | L | customer | workspace/t-cedarlomo-364 | live | region/us\naccount/AC-1024 | Cedar Corbel Couriers | L | customer | workspace/t-cedarcorb-371 | live | region/uk\naccount/AC-1025 | Cedar Barrow Couriers | L | customer | workspace/t-cedarbarr-378x | sandbox | region/ap\naccount/AC-1025 | Cedar Barrow Couriers | L | customer | workspace/t-cedarbarr-378 | live | region/eu\naccount/AC-1026 | Cedar Quarry Warehousing | L | customer | workspace/t-cedarquar-385x | sandbox | region/eu\naccount/AC-1026 | Cedar Quarry Warehousing | L | customer | workspace/t-cedarquar-385 | live | region/eu\naccount/AC-1027 | Corbel Group | L | customer | workspace/t-corbelgro-392 | live | region/us\naccount/AC-1027 | Corbel Group | L | customer | workspace/t-corbelgro-392x | sandbox | region/us\naccount/AC-1028 | Corbel Ashby Stores | L | customer | workspace/t-corbelash-399 | live | region/ap\naccount/AC-1029 | Corbel Stanton Stores | L | customer | workspace/t-corbelsta-406eu | live | region/eu\naccount/AC-1029 | Corbel Stanton Stores | L | customer | workspace/t-corbelsta-406 | live | region/uk\naccount/AC-1030 | Corbel Silver Markets | L | customer | workspace/t-corbelsil-413 | live | region/uk\naccount/AC-1031 | Corbel Pemberton Grocers | L | customer | workspace/t-corbelpem-420x | sandbox | region/us\naccount/AC-1031 | Corbel Pemberton Grocers | L | customer | workspace/t-corbelpem-420 | live | region/ap\naccount/AC-1032 | Dunmore Group | L | customer | workspace/t-dunmoregr-427 | live | region/eu\naccount/AC-1033 | Dunmore Sorrel Taverns | L | customer | workspace/t-dunmoreso-434 | live | region/ap\naccount/AC-1034 | Dunmore Ashby Leisure | L | customer | workspace/t-dunmoreas-441 | live | region/eu\naccount/AC-1035 | Dunmore Hallam Taverns | L | customer | workspace/t-dunmoreha-448 | live | region/eu\naccount/AC-1036 | Ember Group | L | customer | workspace/t-embergrou-455 | live | region/uk\naccount/AC-1037 | Ember Calder Care Homes | W | customer | workspace/t-embercald-462 | live | region/us\naccount/AC-1038 | Ember Thistle Care Homes | L | customer | workspace/t-emberthis-469 | live | region/uk\naccount/AC-1039 | Fenwick Group | L | customer | workspace/t-fenwickgr-476 | live | region/uk\naccount/AC-1040 | Fenwick Larch Haulage | L | customer | workspace/t-fenwickla-483 | live | region/us\naccount/AC-1041 | Fenwick Ember Freight | L | customer | workspace/t-fenwickem-490 | live | region/eu\naccount/AC-1042 | Fenwick Saddler Haulage | L | customer | workspace/t-fenwicksa-497 | live | region/uk\naccount/AC-1043 | Fenwick Silver Warehousing | L | customer | workspace/t-fenwicksi-504x | sandbox | region/eu\naccount/AC-1043 | Fenwick Silver Warehousing | L | customer | workspace/t-fenwicksi-504 | live | region/us\naccount/AC-1044 | Fenwick Linden Freight | L | customer | workspace/t-fenwickli-511x | sandbox | region/us\naccount/AC-1044 | Fenwick Linden Freight | L | customer | workspace/t-fenwickli-511 | live | region/us\naccount/AC-1045 | Garnet Group | L | customer | workspace/t-garnetgro-518 | live | region/uk\naccount/AC-1046 | Garnet Yarrow Stores | L | customer | workspace/t-garnetyar-525x | sandbox | region/eu\naccount/AC-1046 | Garnet Yarrow Stores | L | customer | workspace/t-garnetyar-525 | live | region/ap\naccount/AC-1047 | Garnet Thistle Outfitters | L | customer | workspace/t-garnetthi-532 | live | region/us\naccount/AC-1048 | Garnet Yarrow Grocers | L | customer | workspace/t-garnetyar-539ap | live | region/ap\naccount/AC-1048 | Garnet Yarrow Grocers | L | customer | workspace/t-garnetyar-539 | live | region/uk\naccount/AC-1049 | Garnet Linden Markets | L | customer | workspace/t-garnetlin-546eu | live | region/eu\naccount/AC-1049 | Garnet Linden Markets | L | customer | workspace/t-garnetlin-546 | live | region/us\naccount/AC-1050 | Garnet Glenmoor Grocers | W | customer | workspace/t-garnetgle-553 | live | region/uk\naccount/AC-1051 | Garnet Hallam Grocers | L | customer | workspace/t-garnethal-560uk | live | region/uk\naccount/AC-1051 | Garnet Hallam Grocers | L | customer | workspace/t-garnethal-560 | live | region/eu\naccount/AC-1052 | Garnet Kingsmead Outfitters | L | customer | workspace/t-garnetkin-567x | sandbox | region/us\naccount/AC-1052 | Garnet Kingsmead Outfitters | L | customer | workspace/t-garnetkin-567 | live | region/us\naccount/AC-1053 | Hallam Group | L | customer | workspace/t-hallamgro-574us | live | region/us\naccount/AC-1053 | Hallam Group | L | customer | workspace/t-hallamgro-574 | live | region/ap\naccount/AC-1054 | Hallam Upton Outfitters | L | customer | workspace/t-hallamupt-581 | live | region/us\naccount/AC-1055 | Hallam Fenwick Outfitters | L | customer | workspace/t-hallamfen-588 | live | region/uk\naccount/AC-1056 | Hallam Hallam Outfitters | L | customer | workspace/t-hallamhal-595 | live | region/eu\naccount/AC-1057 | Hallam Wainwright Outfitters | L | customer | workspace/t-hallamwai-602 | live | region/ap\naccount/AC-1058 | Hallam Otter Outfitters | W | customer | workspace/t-hallamott-609 | live | region/eu\naccount/AC-1058 | Hallam Otter Outfitters | W | customer | workspace/t-hallamott-609x | sandbox | region/uk\naccount/AC-1059 | Hallam Tarn Outfitters | L | customer | workspace/t-hallamtar-616 | live | region/us\naccount/AC-1060 | Hazel Group | L | customer | workspace/t-hazelgrou-623 | live | region/ap\naccount/AC-1061 | Hazel Alder Kitchens | L | customer | workspace/t-hazelalde-630 | live | region/us\naccount/AC-1062 | Hazel Alder Hotels | L | customer | workspace/t-hazelalde-637x | sandbox | region/ap\naccount/AC-1062 | Hazel Alder Hotels | L | customer | workspace/t-hazelalde-637 | live | region/ap\naccount/AC-1063 | Ivybridge Group | L | customer | workspace/t-ivybridge-644 | live | region/uk\naccount/AC-1064 | Ivybridge Ivybridge Markets | L | customer | workspace/t-ivybridge-651 | live | region/eu\naccount/AC-1065 | Ivybridge Harbour Grocers | L | customer | workspace/t-ivybridge-658 | live | region/uk\naccount/AC-1066 | Ivybridge Larch Stores | W | customer | workspace/t-ivybridge-665 | live | region/us\naccount/AC-1067 | Ivybridge Linden Markets | L | customer | workspace/t-ivybridge-672 | live | region/us\naccount/AC-1068 | Kestrel Group | L | customer | workspace/t-kestrelgr-679 | live | region/uk\naccount/AC-1069 | Kestrel Selby Leisure | L | customer | workspace/t-kestrelse-686 | live | region/eu\naccount/AC-1069 | Kestrel Selby Leisure | L | customer | workspace/t-kestrelse-686ap | live | region/ap\naccount/AC-1070 | Kestrel Lomond Taverns | L | customer | workspace/t-kestrello-693x | sandbox | region/us\naccount/AC-1070 | Kestrel Lomond Taverns | L | customer | workspace/t-kestrello-693 | live | region/uk\naccount/AC-1071 | Larch Group | L | customer | workspace/t-larchgrou-700 | live | region/uk\naccount/AC-1072 | Larch Saddler Taverns | L | customer | workspace/t-larchsadd-707 | live | region/ap\naccount/AC-1073 | Larch Rowan Kitchens | W | customer | workspace/t-larchrowa-714eu | live | region/eu\naccount/AC-1073 | Larch Rowan Kitchens | W | customer | workspace/t-larchrowa-714 | live | region/ap\naccount/AC-1074 | Larch Redfern Kitchens | L | customer | workspace/t-larchredf-721 | live | region/us\naccount/AC-1075 | Lomond Group | L | customer | workspace/t-lomondgro-728 | live | region/uk\naccount/AC-1076 | Lomond Larch Hotels | L | customer | workspace/t-lomondlar-735 | live | region/eu\naccount/AC-1077 | Lomond Oakhurst Kitchens | W | customer | workspace/t-lomondoak-742 | live | region/us\naccount/AC-1078 | Lomond Stanton Leisure | L | customer | workspace/t-lomondsta-749 | live | region/us\naccount/AC-1079 | Merrow Group | L | customer | workspace/t-merrowgro-756 | live | region/eu\naccount/AC-1080 | Merrow Orchard Warehousing | L | customer | workspace/t-merroworc-763ap | live | region/ap\naccount/AC-1080 | Merrow Orchard Warehousing | L | customer | workspace/t-merroworc-763 | live | region/uk\naccount/AC-1081 | Merrow Tarn Haulage | L | customer | workspace/t-merrowtar-770x | sandbox | region/us\naccount/AC-1081 | Merrow Tarn Haulage | L | customer | workspace/t-merrowtar-770 | live | region/us\naccount/AC-1082 | Merrow Kestrel Haulage | L | customer | workspace/t-merrowkes-777x | sandbox | region/us\naccount/AC-1082 | Merrow Kestrel Haulage | L | customer | workspace/t-merrowkes-777 | live | region/us\naccount/AC-1083 | Merrow Eastgate Couriers | L | customer | workspace/t-merroweas-784 | live | region/us\naccount/AC-1084 | Norbury Group | L | customer | workspace/t-norburygr-791 | live | region/uk\naccount/AC-1085 | Norbury Sorrel Outfitters | L | customer | workspace/t-norburyso-798 | live | region/uk\naccount/AC-1086 | Norbury Norbury Markets | L | customer | workspace/t-norburyno-805 | live | region/eu\naccount/AC-1087 | Norbury Barrow Outfitters | L | customer | workspace/t-norburyba-812 | live | region/uk\naccount/AC-1088 | Orchard Group | L | customer | workspace/t-orchardgr-819 | live | region/eu\naccount/AC-1088 | Orchard Group | L | customer | workspace/t-orchardgr-819x | sandbox | region/uk\naccount/AC-1089 | Orchard Sorrel Kitchens | L | customer | workspace/t-orchardso-826x | sandbox | region/uk\naccount/AC-1089 | Orchard Sorrel Kitchens | L | customer | workspace/t-orchardso-826us | live | region/us\naccount/AC-1089 | Orchard Sorrel Kitchens | L | customer | workspace/t-orchardso-826 | live | region/uk\naccount/AC-1090 | Orchard Quarry Leisure | L | customer | workspace/t-orchardqu-833 | live | region/eu\naccount/AC-1091 | Orchard Corbel Leisure | L | customer | workspace/t-orchardco-840 | live | region/eu\naccount/AC-1092 | Orchard Barrow Kitchens | W | customer | workspace/t-orchardba-847 | live | region/uk\naccount/AC-1093 | Orchard Upton Kitchens | L | customer | workspace/t-orchardup-854 | live | region/ap\naccount/AC-1094 | Pemberton Group | L | customer | workspace/t-pemberton-861 | live | region/us\naccount/AC-1095 | Pemberton Dovetail Warehousing | L | customer | workspace/t-pemberton-868 | live | region/eu\naccount/AC-1096 | Pemberton Willow Freight | L | customer | workspace/t-pemberton-875 | live | region/eu\naccount/AC-1097 | Pemberton Copper Couriers | L | customer | workspace/t-pemberton-882x | sandbox | region/us\naccount/AC-1097 | Pemberton Copper Couriers | L | customer | workspace/t-pemberton-882 | live | region/uk\naccount/AC-1098 | Ivybridge Hotels | L | customer | workspace/t-ivybridge-889 | live | region/uk\naccount/AC-1099 | Tarn Care Homes | L | customer | workspace/t-tarncareh-896x | sandbox | region/uk\naccount/AC-1099 | Tarn Care Homes | L | customer | workspace/t-tarncareh-896 | live | region/ap\naccount/AC-1100 | Yarrow Couriers | L | customer | workspace/t-yarrowcou-903 | live | region/uk\naccount/AC-1101 | Wainwright Couriers | L | customer | workspace/t-wainwrigh-910ap | live | region/ap\naccount/AC-1101 | Wainwright Couriers | L | customer | workspace/t-wainwrigh-910 | live | \naccount/AC-1102 | Wainwright Hotels | L | customer | workspace/t-wainwrigh-917x | sandbox | region/ap\naccount/AC-1102 | Wainwright Hotels | L | customer | workspace/t-wainwrigh-917 | live | region/uk\naccount/AC-1103 | Maple Taverns | L | customer | workspace/t-mapletave-924 | live | region/uk\naccount/AC-1104 | Saddler Taverns | W | customer | workspace/t-saddlerta-931 | live | region/eu\naccount/AC-1104 | Saddler Taverns | W | customer | workspace/t-saddlerta-931x | sandbox | region/eu\naccount/AC-1105 | Cedar Taverns | L | customer |  |  | \naccount/AC-1107 | Kestrel Stores | L | customer | workspace/t-kestrelst-952x | sandbox | region/us\naccount/AC-1107 | Kestrel Stores | L | customer | workspace/t-kestrelst-952 | live | region/eu\naccount/AC-1108 | Sorrel Taverns | L | customer | workspace/t-sorreltav-959eu | live | region/eu\naccount/AC-1108 | Sorrel Taverns | L | customer | workspace/t-sorreltav-959 | live | region/ap\naccount/AC-1109 | Yarrow Warehousing | L | customer | workspace/t-yarrowwar-966 | live | region/eu\naccount/AC-1110 | Glenmoor Homecare | L | customer | workspace/t-glenmoorh-973 | live | region/uk\naccount/AC-1111 | Juniper Warehousing | L | customer | workspace/t-juniperwa-980uk | live | region/uk\naccount/AC-1111 | Juniper Warehousing | L | customer | workspace/t-juniperwa-980 | live | region/us\naccount/AC-1112 | Tarn Hotels | L | customer | workspace/t-tarnhotel-987 | live | region/eu\naccount/AC-1112 | Tarn Hotels | L | customer | workspace/t-tarnhotel-987x | sandbox | region/ap\naccount/AC-1113 | Stanton Leisure | L | customer | workspace/t-stantonle-994 | live | region/eu\naccount/AC-1114 | Bramble Grocers | W | customer | workspace/t-bramblegr-001 | live | region/ap\naccount/AC-1115 | Alder Haulage | L | customer | workspace/t-alderhaul-008 | live | region/uk\naccount/AC-1116 | Millbrook Grocers | L | customer | workspace/t-millbrook-015x | sandbox | region/ap\naccount/AC-1116 | Millbrook Grocers | L | customer | workspace/t-millbrook-015 | live | region/uk\naccount/AC-1117 | Fairlea Outfitters | L | customer | workspace/t-fairleaou-022 | live | region/eu\naccount/AC-1118 | Yarrow Stores | L | customer | workspace/t-yarrowsto-029 | live | region/eu\naccount/AC-1119 | Calder Homecare | L | customer | workspace/t-calderhom-036 | live | region/us\naccount/AC-1120 | Oakhurst Clinics | L | customer | workspace/t-oakhurstc-043 | live | region/uk\naccount/AC-1121 | Corbel Leisure | L | customer | workspace/t-corbellei-050 | live | region/us\naccount/AC-1122 | Merrow Grocers | L | customer | workspace/t-merrowgro-057x | sandbox | region/ap\naccount/AC-1122 | Merrow Grocers | L | customer | workspace/t-merrowgro-057 | live | region/eu\naccount/AC-1123 | Cedar Kitchens | L | customer | workspace/t-cedarkitc-064x | sandbox | region/eu\naccount/AC-1123 | Cedar Kitchens | L | customer | workspace/t-cedarkitc-064 | live | region/uk\naccount/AC-1124 | Garnet Stores | L | customer | workspace/t-garnetsto-071 | live | region/uk\naccount/AC-1125 | Dunmore Kitchens | L | customer | workspace/t-dunmoreki-078 | live | region/eu\naccount/AC-1126 | Kestrel Nursing | L | customer | workspace/t-kestrelnu-085eu | live | \naccount/AC-1126 | Kestrel Nursing | L | customer | workspace/t-kestrelnu-085 | live | region/uk\naccount/AC-1127 | Kestrel Leisure | L | customer | workspace/t-kestrelle-092 | live | region/uk\naccount/AC-1128 | Ember Warehousing | L | customer | workspace/t-emberware-099eu | live | \naccount/AC-1128 | Ember Warehousing | L | customer | workspace/t-emberware-099 | live | region/us\naccount/AC-1129 | Silver Warehousing | L | customer | workspace/t-silverwar-106 | live | region/uk\naccount/AC-1130 | Birch Homecare | L | customer | workspace/t-birchhome-113 | live | region/uk\naccount/AC-1131 | Otter Couriers | L | customer |  |  | \naccount/AC-1132 | Rowan Leisure | L | customer | workspace/t-rowanleis-127 | live | region/us\naccount/AC-1132 | Rowan Leisure | L | customer | workspace/t-rowanleis-127x | sandbox | region/ap\naccount/AC-1133 | Millbrook Warehousing | W | customer | workspace/t-millbrook-134 | live | region/us\naccount/AC-1134 | Fenwick Kitchens | L | customer | workspace/t-fenwickki-141 | live | region/uk\naccount/AC-1135 | Larch Markets | L | customer | workspace/t-larchmark-148x | sandbox | region/us\naccount/AC-1135 | Larch Markets | L | customer | workspace/t-larchmark-148 | live | region/eu\naccount/AC-1136 | Alder Nursing | L | customer | workspace/t-aldernurs-155ap | live | region/ap\naccount/AC-1136 | Alder Nursing | L | customer | workspace/t-aldernurs-155 | live | region/uk\naccount/AC-1138 | Fenwick Markets | L | customer | workspace/t-fenwickma-169x | sandbox | region/us\naccount/AC-1138 | Fenwick Markets | L | customer | workspace/t-fenwickma-169 | live | region/us\n(184 rows)",
+   "failed": false,
+   "ms": 8
+  },
+  {
+   "at": 23.0,
+   "kind": "thinking",
+   "text": "I'm sorting through the customers with data gaps: a few have a workspace missing its region, and a couple have no workspace at all. For the customers without a workspace, I'm weighing whether no incidents can mean a uptime of 100%, though I'm not yet sure that's the right reading.\n\nCustomers with no workspace have no incidents that could affect them, so their uptime comes out to 100%. For those with an unplaced workspace, I can't tell whether a May incident hit it without knowing its region, and the answer may depend on their other live workspaces.\n\nI'm checking the protected maintenance windows against the May incidents: the sv-api one was announced with enough notice to count as protected, while the sv-export windows fall short of the five-day threshold and so are not protected. I'm also noting that prospects are excluded from the uptime calculation and that the causeCode question for the CAP code is still open.\n\nI still need to look up what the causeCode values mean, and in particular whether CAP counts as an external cause, before I can decide which incidents are excused.\n\n"
+  },
+  {
+   "at": 23.0,
+   "kind": "text",
+   "text": "Several accounts have workspaces with no home region, and a few have no workspace at all. Before going further I need the cause-code definitions, since they decide which incidents are excused."
+  },
+  {
+   "at": 23.0,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "causeCode"
+   },
+   "output": "## mp:causeCode: cause code\nCHG change, CAP capacity, BUG defect, SUP supplier, CUS customer's own systems, EXT outside anyone's control.\nLinks: any -> value\nExample: incident/INC-1122-60 mp:causeCode SUP\nLeads to: mp:ExcusedIncident (CP-20)\n\n## mp:scopeCode: scope code\nO serves the paying account only, G serves its whole group below.\nLinks: any -> value\nExample: product/MX-55 mp:scopeCode G\nLeads to: mp:GroupWideProduct (CP-12)\n\n## mp:lifecycle: lifecycle code\nL live, W winding down, P prospect, X closed.\nLinks: mp:Account -> value\nExample: account/AC-1154 mp:lifecycle P\nLeads to: mp:ClosedAccount, mp:LiveCustomer, mp:Prospect, mp:WindingDownCustomer\n\n## mp:country: country\nTwo-letter country code.\nLinks: mp:Account -> value\nExample: account/AC-1154 mp:country AU\n\n## mp:policy: policy\nThe company policy code this term or rule expresses.",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 23.0,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "benefitsFrom entitled CommittedFeature"
+   },
+   "output": "## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: account/AC-1019 mp:benefitsFrom subscription/700026\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\n## mp:CommittedFeature: Committed feature\nA generally available feature. Only these count for incident impact and uptime.\nPolicy: CP-17\nIs a kind of: mp:Feature\nProperties from it: none declared\nLeads to: mp:Feature\nWorked out from: mp:stage\n\n## mp:impairs: impairs\nEvery feature that lost a service it requires. Filter to CommittedFeature for impact and uptime.\nPolicy: CP-15\nLinks: mp:Incident -> mp:Feature\nExample: incident/INC-1122-60 mp:impairs feature/overtime-rules\nWorked out from: mp:requiredFor, mp:takesDown (CP-14)\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:CheckRetirementNotice: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: mp:NoticeRule, mp:benefitsFrom, mp:replacedBy\n\nOther matches: mp:includes, mp:Feature, mp:RetiringFeature, mp:aboutFeature, mp:BetaFeature, mp:adds, mp:SandboxCase, mp:OpenEndedAgreement, mp:Service",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 23.0,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CP-16"
+   },
+   "output": "No concept matches. Areas: Accounts, Agreements, Credits, Incidents, Platform, Procedures, Products, Retirement, Support",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 28.7,
+   "kind": "thinking",
+   "text": "Now I'm going through the May incidents and their causes: a change-related issue hitting the US region and the sv-api service, a capacity problem in AP and US affecting sv-weather, a bug across all four regions touching many features, and another bug in AP impacting the identity service and several downstream features.\n\nNow I'm sorting out which incidents actually count toward uptime: the cosmetic display fault doesn't qualify, since only outages and slowdowns do. Next I need to check each feature's stage to see which ones are committed, and then trace subscriptions to products.\n\nNow I'm planning the next step: I'll pull the stages and impaired features for the May incidents from the graph, then find accounts whose subscriptions cover those features and were active on the incident days in the affected regions.\n\n"
+  },
+  {
+   "at": 28.7,
+   "kind": "text",
+   "text": "The affected-customer rule needs committed features, entitlements and home regions. I'll pull the feature stages and what each May incident impairs."
+  },
+  {
+   "at": 28.7,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?feat ?stage ?ws WHERE { VALUES ?inc { incident/INC-0502-22 incident/INC-0505-23 incident/INC-0512-24 incident/INC-0515-25 incident/INC-0521-26 incident/INC-0527-27 } ?inc mp:impairs ?feat . OPTIONAL { ?feat mp:stage ?stage } } ORDER BY ?inc ?feat"
+   },
+   "output": "ValueError: SyntaxError: error at 2:60: expected one of \".\", \":\", ['-' | '0' ..= '9' | '\\u{00B7}' | '\\u{0300}'..='\\u{036F}' |\n'\\u{203F}'..='\\u{2040}'], ['A' ..= 'Z' | 'a' ..= 'z' | '\\u{00C0}'..='\\u{00D6}' | '\\u{00D8}'..='\\u{00F6}'\n| '\\u{00F8}'..='\\u{02FF}' | '\\u{0370}'..='\\u{037D}' | '\\u{037F}'..='\\u{1FFF}'\n| '\\u{200C}'..='\\u{200D}' | '\\u{2070}'..='\\u{218F}' | '\\u{2C00}'..='\\u{2FEF}'\n| '\\u{3001}'..='\\u{D7FF}' | '\\u{F900}'..='\\u{FDCF}' | '\\u{FDF0}'..='\\u{FFFD}'], ['_']",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 28.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_features ORDER BY feature_key"
+   },
+   "output": "feature_key | name | module | stage\nabsence-trends | Absence trends | Insights | ga\naudit-log | Audit log | Admin | ga\nauto-staffing | Automatic staffing levels | Forecasting | ga\nbreak-tracking | Break tracking | Time | ga\nbulk-import | Bulk import | Admin | ga\ncustom-reports | Report designer | Insights | ga\ndemand-forecast | Demand forecast | Forecasting | ga\ndoc-vault | Staff document vault | People | ga\nemail-alerts | Email alerts | Messaging | ga\ngeo-clock | Location clock-in | Time | ga\ngroup-directory | Group staff directory | People | ga\ngroup-insights | Group comparison | Insights | ga\ngroup-rollup | Group rota roll-up | Planning | ga\nhours-cap | Weekly hours cap | Compliance | ga\ninspection-pack | Inspection pack | Compliance | ga\nlabour-dash | Labour cost dashboard | Insights | ga\nleave-requests | Leave requests | People | ga\nlegacy-csv | Classic pay file | Pay | ga\nlegacy-feed | Nightly data feed | Integrations | ga\nmobile-rota | Mobile rota | Planning | ga\nmulti-language | Multi-language screens | Admin | ga\nmulti-site | Multi-site planning | Planning | ga\nopen-shifts | Open shift board | Planning | ga\novertime-rules | Overtime rules | Pay | ga\npay-export | Pay export | Pay | ga\npush-alerts | Push alerts | Messaging | ga\nrest-api | Data API | Integrations | ga\nrest-checks | Rest period checks | Compliance | ga\nrole-design | Custom roles | Admin | ga\nrota-assistant | Rota assistant | Planning | beta\nrota-builder | Rota builder | Planning | ga\nrota-templates | Rota templates | Planning | ga\nshift-publish | Shift publishing | Planning | ga\nshift-swaps | Shift swaps | Planning | ga\nsms-alerts | Text alerts | Messaging | ga\nsso | Single sign-on | Admin | ga\nstaff-lending | Cross-company staff lending | Planning | ga\nstaff-profiles | Staff profiles | People | ga\ntimesheet-approve | Timesheet approval | Time | ga\nweather-adjust | Weather-adjusted demand | Forecasting | beta\nweb-clock | Web clock-in | Time | ga\nwebhooks | Webhooks | Integrations | ga\n(42 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 34.0,
+   "kind": "thinking",
+   "text": "Features in scope are rota-assistant and weather-adjust, both in beta and not yet committed. I'll use SQL for the entitlements lookup and check the tables for subscriptions and SKUs. INC-0505-23 only affects weather-adjust, so no customers are impacted, while INC-0502-22 hits rest-api at GA.\n\nI'm moving toward the graph approach now, since it handles the entitlement links, but the earlier query failed on the hyphenated incident IDs. Instead of building those into prefixed names, I'll filter on the record ID as a string, and I'll stick with SQL for the stage data if the graph doesn't carry it. Next I'll test the query against one account to see how the subscription and feature links are shaped.\n\n"
+  },
+  {
+   "at": 34.0,
+   "kind": "text",
+   "text": "The May incidents impair only two beta features at most, and those are excluded from uptime. Next I need who is entitled to the committed features that were hit, so I'll look at how entitlements and home regions appear in the graph."
+  },
+  {
+   "at": 34.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?sub ?p ?o WHERE { ?acct mp:benefitsFrom ?sub . ?sub ?p ?o . FILTER(?acct = <account/AC-1001> || ?acct = <account/AC-1101>) } LIMIT 100"
+   },
+   "output": "ValueError: SyntaxError: error at 2:107: expected IRI parsing failed",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 34.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.tenant_key, t.label, t.bill_cust_no, t.home_region, t.env, c.crm_ref, c.legal_name FROM prod_tenants t LEFT JOIN bill_customers c ON c.cust_no = t.bill_cust_no WHERE t.label LIKE '%Wainwright%' OR t.home_region IS NULL OR t.home_region = '' OR t.env IS NULL OR t.bill_cust_no IS NULL"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env | crm_ref | legal_name\nt-ashbywain-273 | Ashby Wainwright Stores | 50273 | ap | live | AC-1010 | ASHBY WAINWRIGHT STORES INC\nt-ashbywain-273eu | Ashby Wainwright Stores (EU) | 50273 | eu | live | AC-1010 | ASHBY WAINWRIGHT STORES INC\nt-ashbywain-273x | Ashby Wainwright Stores trial area | 50273 | uk | sandbox | AC-1010 | ASHBY WAINWRIGHT STORES INC\nt-hallamwai-602 | Hallam Wainwright Outfitters | 50602 | ap | live | AC-1057 | HALLAM WAINWRIGHT OUTFITTERS INC\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live | AC-1101 | WAINWRIGHT COURIERS LIMITED\nt-wainwrigh-910ap | Wainwright Couriers (AP) | 50910 | ap | live | AC-1101 | WAINWRIGHT COURIERS LIMITED\nt-wainwrigh-917 | Wainwright Hotels | 50917 | uk | live | AC-1102 | WAINWRIGHT HOTELS LTD\nt-wainwrigh-917x | Wainwright Hotels trial area | 50917 | ap | sandbox | AC-1102 | WAINWRIGHT HOTELS LTD\nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live | AC-1126 | KESTREL NURSING LIMITED\nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live | AC-1128 | EMBER WAREHOUSING\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 37.3,
+   "kind": "thinking",
+   "text": "I've confirmed the home_region field is blank for three tenants in both the table and the graph. Next I'm planning to find every customer hit by the May outages on committed features, which means pulling their entitlements from the subscription, SKU, and feature tables.\n\nI'm checking how the parent-account subscriptions get pulled in, since the group-wide entitlements are the tricky part. The graph's IRI syntax is throwing a parse error, so I'm going to look up how record IDs are actually addressed before writing the query.\n\n"
+  },
+  {
+   "at": 37.3,
+   "kind": "text",
+   "text": "Three workspaces have no home region: AC-1101, AC-1126 and AC-1128. To query entitlements I need the graph's IRIs, so I'll look them up by record ID."
+  },
+  {
+   "at": 37.3,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?s ?p ?o WHERE { ?s mp:recordId \"AC-1101\" . ?s ?p ?o } LIMIT 100"
+   },
+   "output": "s | p | o\naccount/AC-1101 | mp:billedAs | billing/50910\naccount/AC-1101 | mp:partyTo | agreement/AGR-3142\naccount/AC-1101 | mp:partyTo | agreement/AGR-3048\naccount/AC-1101 | mp:country | GB\naccount/AC-1101 | mp:sector | Logistics\naccount/AC-1101 | mp:lifecycle | L\naccount/AC-1101 | mp:accountKind | customer\naccount/AC-1101 | mp:recordId | AC-1101\naccount/AC-1101 | rdfs:label | Wainwright Couriers\naccount/AC-1101 | rdf:type | mp:Account\naccount/AC-1101 | mp:hasWorkspace | workspace/t-wainwrigh-910ap\naccount/AC-1101 | mp:hasWorkspace | workspace/t-wainwrigh-910\naccount/AC-1101 | mp:benefitsFrom | subscription/700158\naccount/AC-1101 | mp:benefitsFrom | subscription/700157\naccount/AC-1101 | rdf:type | mp:Customer\naccount/AC-1101 | mp:coverCandidate | agreement/AGR-3048\naccount/AC-1101 | mp:holds | subscription/700157\naccount/AC-1101 | mp:holds | subscription/700158\naccount/AC-1101 | rdf:type | mp:LiveCustomer\n(19 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 37.3,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?sub WHERE { ?acct mp:benefitsFrom ?sub . ?acct mp:recordId ?r . FILTER(?r = \"AC-1101\") } LIMIT 100"
+   },
+   "output": "acct | sub\naccount/AC-1101 | subscription/700158\naccount/AC-1101 | subscription/700157\n(2 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 56.2,
+   "kind": "thinking",
+   "text": "I've got the inferred benefitsFrom relationships in the graph, but those aren't time-bounded, so I need to check which ones were active on the specific dates around the incident. I'm weighing whether to query the graph per customer or compute it in SQL, and I'm leaning toward SQL, starting with the customers table.\n\nI'm moving on to the customer side: pulling the customers with AC- references and live lifecycle status, then working out which subscriptions were active on each incident day, including group-wide ones inherited from parents. I'm checking whether subscription dates exist in the graph or only in SQL. Then I'm going through the May 2 incident, which hit the rest-api feature in the US, and the May 12 incident, which hit a long list of scheduling, payroll, and alerting features across several regions.\n\nI'm checking the other May incidents against the same features: the May 15 event hit rest-api, mobile-rota, and sso in the Asia-Pacific region, and the May 21 event hit legacy-feed, inspection-pack, legacy-csv, and pay-export across all four regions. I'm also weighing whether the May 27 cosmetic fault counts toward uptime, leaning toward no, since only outages and slowdowns carry a counts-at-rate weight.\n\nI'm checking the uptime rule for undetermined cases: a customer with no home region whose entitled features were hit on an incident day can't be resolved yet, since it's unclear whether they were affected. I'm also confirming that the April and June incidents fall outside the May window I'm working with.\n\nI'm working through the unplaced-workspace case: a customer with no home region could be affected if that workspace sits in an incident region, which I can't confirm, so their uptime stays undetermined. I'm also weighing whether a subscription state would change who counts as entitled.\n\nI'm checking the edge cases now: whether subscription dates or overlapping entries could make entitlement ambiguous, and whether prospects or accounts without a CRM link drop out. Customers with no workspace have no incidents hitting them, so their uptime is a determined 100%. The real open question is whether the customers with unplaced workspaces (AC-1101, AC-1126, AC-1128) are entitled to impaired committed features on the incident days, since that decides whether their uptime can be resolved.\n\nI'm checking whether AC-1105 and AC-1131 might have a workspace under a different name in the tenants table, since they look like they have none. Then I'll see whether the three customers with unplaced workspaces are entitled to committed features hit on May 2, 12, 15, or 21, using the incident regions.\n\nI'm checking whether AC-1101's unplaced workspace is in one of the four regions. Its other workspace is in ap, so it counts toward the May 12 and May 21 incidents if it's entitled to impaired committed features, and the region choice depends on which regions have the most minutes.\n\nI'm still weighing whether the unplaced workspace for AC-1101 counts: it could sit in any of the four incident regions, so whether it was hit is unknown. Either way, the minutes come out the same across regions for the May 12 incident, so the choice of region doesn't change the total, but I still need to settle whether the workspace was actually affected.\n\nI'm working out the May 12 and May 21 incidents for AC-1101: its live workspace in ap is affected on both, and the region choice doesn't change the minutes since the incidents run the same in every region. I'm now comparing the maintenance windows per region, which differ across uk, eu, us, and ap, and checking whether the three-day notice on the May 21 window matters.\n\nI'm checking the May 21 incident, which runs 13:05 to 13:55 for 50 minutes, and that holds in every region since the sv-export service has no protected window there. For the May 2 incident in the US, though, a maintenance window was notified seven days ahead, so the protected-window overlap has to be subtracted for that region only.\n\nI'm checking whether AC-1101's unplaced workspace falls in the us region, since that's the only incident region for May 2 and the known ap workspace wouldn't be hit there. Whether it's affected depends on its unknown region, so I'll need to confirm whether AC-1101 is even entitled to rest-api before deciding.\n\nI'm still deciding whether AC-1101 is even entitled to rest-api, since that determines whether the unknown-region workspace could have been hit on May 2. Without the entitlement check, its uptime can't be settled, so I'm moving to gather each customer's entitlements across the May incidents.\n\nNext I'm checking the subscription records in SQL, pulling each AC customer's subscriptions with their state, start and end dates, and the features each SKU grants. I'll also trace group-wide subscriptions up through the parent chain, and check whether the graph's subscription records carry the dates I need.\n\n"
+  },
+  {
+   "at": 56.2,
+   "kind": "text",
+   "text": "The graph already gives each customer's entitlements, but not their dates. I'll check the subscription records in both the graph and SQL, plus the accounts that have no workspace."
+  },
+  {
+   "at": 56.2,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?s ?p ?o WHERE { ?s mp:recordId ?r . FILTER(?r = \"700157\" || ?r = \"700158\") ?s ?p ?o } LIMIT 100"
+   },
+   "output": "s | p | o\nsubscription/700158 | mp:billingState | A\nsubscription/700158 | mp:startedOn | 2025-05-01\nsubscription/700158 | mp:monthlyFee | 1130\nsubscription/700158 | mp:forProduct | product/MX-10\nsubscription/700158 | mp:recordId | 700158\nsubscription/700158 | rdf:type | mp:Subscription\nsubscription/700158 | rdf:type | mp:UsableSubscription\nsubscription/700158 | rdf:type | mp:CurrentSubscription\nsubscription/700157 | mp:billingState | A\nsubscription/700157 | mp:startedOn | 2025-07-01\nsubscription/700157 | mp:monthlyFee | 1000\nsubscription/700157 | mp:forProduct | product/MP-100\nsubscription/700157 | mp:recordId | 700157\nsubscription/700157 | rdf:type | mp:Subscription\nsubscription/700157 | rdf:type | mp:UsableSubscription\nsubscription/700157 | rdf:type | mp:CurrentSubscription\n(16 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 56.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.cust_no, c.legal_name, c.crm_ref, c.currency, s.sub_no, s.sku, s.monthly_fee, s.start_date, s.end_date, s.state, k.kind, k.scope_cd, k.builds_on FROM bill_customers c LEFT JOIN bill_subscriptions s ON s.cust_no = c.cust_no LEFT JOIN bill_skus k ON k.sku = s.sku WHERE c.crm_ref IN ('AC-1101','AC-1126','AC-1128','AC-1105','AC-1131') ORDER BY c.crm_ref, s.sub_no"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | sub_no | sku | monthly_fee | start_date | end_date | state | kind | scope_cd | builds_on\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP | 700157 | MP-100 | 1000.0 | 2025-07-01 |  | A | plan | O | \n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP | 700158 | MX-10 | 1130.0 | 2025-05-01 |  | A | addon | O | \n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP | 700222 | MP-200 | 2600.0 | 2025-01-01 |  | A | plan | O | MP-100\n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP | 700223 | MX-10 | 1330.0 | 2023-05-01 |  | A | addon | O | \n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP | 700224 | MX-50 | 460.0 | 2025-10-01 |  | A | addon | O | \n51099 | EMBER WAREHOUSING | AC-1128 | USD | 700228 | MP-100 | 970.0 | 2024-05-01 |  | A | plan | O | \n51099 | EMBER WAREHOUSING | AC-1128 | USD | 700229 | MX-40 | 710.0 | 2025-07-01 |  | A | addon | O | \n51099 | EMBER WAREHOUSING | AC-1128 | USD | 700230 | MX-30 | 680.0 | 2023-09-01 |  | A | addon | O | \n(8 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 56.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.acct_id, a.name, a.kind, a.lifecycle_cd, a.parent_acct_id, c.cust_no, t.tenant_key, t.home_region, t.env FROM crm_accounts a LEFT JOIN bill_customers c ON c.crm_ref = a.acct_id LEFT JOIN prod_tenants t ON t.bill_cust_no = c.cust_no WHERE a.acct_id IN ('AC-1105','AC-1131') OR a.parent_acct_id IS NOT NULL OR a.acct_id IN ('AC-1101','AC-1126','AC-1128')"
+   },
+   "output": "acct_id | name | kind | lifecycle_cd | parent_acct_id | cust_no | tenant_key | home_region | env\nAC-1002 | Alder Ashby Markets | customer | W | AC-1001 | 50217 | t-alderashb-217 | eu | live\nAC-1003 | Alder Fairlea Markets | customer | L | AC-1002 | 50224 | t-alderfair-224 | eu | live\nAC-1004 | Alder Sorrel Outfitters | customer | L | AC-1001 | 50231 | t-aldersorr-231 | eu | live\nAC-1004 | Alder Sorrel Outfitters | customer | L | AC-1001 | 50231 | t-aldersorr-231x | eu | sandbox\nAC-1005 | Alder Silver Markets | customer | L | AC-1001 | 50238 | t-aldersilv-238 | uk | live\nAC-1007 | Ashby Silver Stores | customer | L | AC-1006 | 50252 | t-ashbysilv-252 | eu | live\nAC-1008 | Ashby Thistle Outfitters | customer | L | AC-1007 | 50259 | t-ashbythis-259 | us | live\nAC-1009 | Ashby Willow Markets | customer | L | AC-1006 | 50266 | t-ashbywill-266 | us | live\nAC-1010 | Ashby Wainwright Stores | customer | L | AC-1009 | 50273 | t-ashbywain-273 | ap | live\nAC-1010 | Ashby Wainwright Stores | customer | L | AC-1009 | 50273 | t-ashbywain-273eu | eu | live\nAC-1010 | Ashby Wainwright Stores | customer | L | AC-1009 | 50273 | t-ashbywain-273x | uk | sandbox\nAC-1012 | Barrow Eastgate Clinics | customer | L | AC-1011 | 50287 | t-barroweas-287 | us | live\nAC-1013 | Barrow Willow Homecare | customer | L | AC-1012 | 50294 | t-barrowwil-294 | uk | live\nAC-1014 | Barrow Saddler Care Homes | customer | L | AC-1011 | 50301 | t-barrowsad-301 | eu | live\nAC-1015 | Barrow Heron Care Homes | customer | L | AC-1011 | 50308 | t-barrowher-308 | eu | live\nAC-1015 | Barrow Heron Care Homes | customer | L | AC-1011 | 50308 | t-barrowher-308x | ap | sandbox\nAC-1017 | Bramble Eastgate Markets | customer | L | AC-1016 | 50322 | t-brambleea-322 | uk | live\nAC-1018 | Bramble Foxley Stores | customer | L | AC-1016 | 50329 | t-bramblefo-329 | us | live\nAC-1019 | Bramble Silver Stores | customer | L | AC-1018 | 50336 | t-bramblesi-336 | uk | live\nAC-1019 | Bramble Silver Stores | customer | L | AC-1018 | 50336 | t-bramblesi-336x | eu | sandbox\nAC-1021 | Cedar Ashby Freight | customer | L | AC-1020 | 50350 | t-cedarashb-350 | eu | live\nAC-1022 | Cedar Ember Warehousing | customer | L | AC-1021 | 50357 | t-cedarembe-357 | uk | live\nAC-1023 | Cedar Lomond Warehousing | customer | L | AC-1020 | 50364 | t-cedarlomo-364 | us | live\nAC-1024 | Cedar Corbel Couriers | customer | L | AC-1023 | 50371 | t-cedarcorb-371 | uk | live\nAC-1025 | Cedar Barrow Couriers | customer | L | AC-1020 | 50378 | t-cedarbarr-378 | eu | live\nAC-1025 | Cedar Barrow Couriers | customer | L | AC-1020 | 50378 | t-cedarbarr-378x | ap | sandbox\nAC-1026 | Cedar Quarry Warehousing | customer | L | AC-1020 | 50385 | t-cedarquar-385 | eu | live\nAC-1026 | Cedar Quarry Warehousing | customer | L | AC-1020 | 50385 | t-cedarquar-385x | eu | sandbox\nAC-1028 | Corbel Ashby Stores | customer | L | AC-1027 | 50399 | t-corbelash-399 | ap | live\nAC-1029 | Corbel Stanton Stores | customer | L | AC-1027 | 50406 | t-corbelsta-406 | uk | live\nAC-1029 | Corbel Stanton Stores | customer | L | AC-1027 | 50406 | t-corbelsta-406eu | eu | live\nAC-1030 | Corbel Silver Markets | customer | L | AC-1027 | 50413 | t-corbelsil-413 | uk | live\nAC-1031 | Corbel Pemberton Grocers | customer | L | AC-1030 | 50420 | t-corbelpem-420 | ap | live\nAC-1031 | Corbel Pemberton Grocers | customer | L | AC-1030 | 50420 | t-corbelpem-420x | us | sandbox\nAC-1033 | Dunmore Sorrel Taverns | customer | L | AC-1032 | 50434 | t-dunmoreso-434 | ap | live\nAC-1034 | Dunmore Ashby Leisure | customer | L | AC-1032 | 50441 | t-dunmoreas-441 | eu | live\nAC-1035 | Dunmore Hallam Taverns | customer | L | AC-1034 | 50448 | t-dunmoreha-448 | eu | live\nAC-1037 | Ember Calder Care Homes | customer | W | AC-1036 | 50462 | t-embercald-462 | us | live\nAC-1038 | Ember Thistle Care Homes | customer | L | AC-1036 | 50469 | t-emberthis-469 | uk | live\nAC-1040 | Fenwick Larch Haulage | customer | L | AC-1039 | 50483 | t-fenwickla-483 | us | live\nAC-1041 | Fenwick Ember Freight | customer | L | AC-1040 | 50490 | t-fenwickem-490 | eu | live\nAC-1042 | Fenwick Saddler Haulage | customer | L | AC-1039 | 50497 | t-fenwicksa-497 | uk | live\nAC-1043 | Fenwick Silver Warehousing | customer | L | AC-1042 | 50504 | t-fenwicksi-504 | us | live\nAC-1043 | Fenwick Silver Warehousing | customer | L | AC-1042 | 50504 | t-fenwicksi-504x | eu | sandbox\nAC-1044 | Fenwick Linden Freight | customer | L | AC-1039 | 50511 | t-fenwickli-511 | us | live\nAC-1044 | Fenwick Linden Freight | customer | L | AC-1039 | 50511 | t-fenwickli-511x | us | sandbox\nAC-1046 | Garnet Yarrow Stores | customer | L | AC-1045 | 50525 | t-garnetyar-525 | ap | live\nAC-1046 | Garnet Yarrow Stores | customer | L | AC-1045 | 50525 | t-garnetyar-525x | eu | sandbox\nAC-1047 | Garnet Thistle Outfitters | customer | L | AC-1046 | 50532 | t-garnetthi-532 | us | live\nAC-1048 | Garnet Yarrow Grocers | customer | L | AC-1045 | 50539 | t-garnetyar-539 | uk | live\nAC-1048 | Garnet Yarrow Grocers | customer | L | AC-1045 | 50539 | t-garnetyar-539ap | ap | live\nAC-1049 | Garnet Linden Markets | customer | L | AC-1048 | 50546 | t-garnetlin-546 | us | live\nAC-1049 | Garnet Linden Markets | customer | L | AC-1048 | 50546 | t-garnetlin-546eu | eu | live\nAC-1050 | Garnet Glenmoor Grocers | customer | W | AC-1045 | 50553 | t-garnetgle-553 | uk | live\nAC-1051 | Garnet Hallam Grocers | customer | L | AC-1050 | 50560 | t-garnethal-560 | eu | live\nAC-1051 | Garnet Hallam Grocers | customer | L | AC-1050 | 50560 | t-garnethal-560uk | uk | live\nAC-1052 | Garnet Kingsmead Outfitters | customer | L | AC-1045 | 50567 | t-garnetkin-567 | us | live\nAC-1052 | Garnet Kingsmead Outfitters | customer | L | AC-1045 | 50567 | t-garnetkin-567x | us | sandbox\nAC-1054 | Hallam Upton Outfitters | customer | L | AC-1053 | 50581 | t-hallamupt-581 | us | live\nAC-1055 | Hallam Fenwick Outfitters | customer | L | AC-1054 | 50588 | t-hallamfen-588 | uk | live\nAC-1056 | Hallam Hallam Outfitters | customer | L | AC-1053 | 50595 | t-hallamhal-595 | eu | live\nAC-1057 | Hallam Wainwright Outfitters | customer | L | AC-1056 | 50602 | t-hallamwai-602 | ap | live\nAC-1058 | Hallam Otter Outfitters | customer | W | AC-1053 | 50609 | t-hallamott-609 | eu | live\nAC-1058 | Hallam Otter Outfitters | customer | W | AC-1053 | 50609 | t-hallamott-609x | uk | sandbox\nAC-1059 | Hallam Tarn Outfitters | customer | L | AC-1058 | 50616 | t-hallamtar-616 | us | live\nAC-1061 | Hazel Alder Kitchens | customer | L | AC-1060 | 50630 | t-hazelalde-630 | us | live\nAC-1062 | Hazel Alder Hotels | customer | L | AC-1060 | 50637 | t-hazelalde-637 | ap | live\nAC-1062 | Hazel Alder Hotels | customer | L | AC-1060 | 50637 | t-hazelalde-637x | ap | sandbox\nAC-1064 | Ivybridge Ivybridge Markets | customer | L | AC-1063 | 50651 | t-ivybridge-651 | eu | live\nAC-1065 | Ivybridge Harbour Grocers | customer | L | AC-1064 | 50658 | t-ivybridge-658 | uk | live\nAC-1066 | Ivybridge Larch Stores | customer | W | AC-1063 | 50665 | t-ivybridge-665 | us | live\nAC-1067 | Ivybridge Linden Markets | customer | L | AC-1063 | 50672 | t-ivybridge-672 | us | live\nAC-1069 | Kestrel Selby Leisure | customer | L | AC-1068 | 50686 | t-kestrelse-686 | eu | live\nAC-1069 | Kestrel Selby Leisure | customer | L | AC-1068 | 50686 | t-kestrelse-686ap | ap | live\nAC-1070 | Kestrel Lomond Taverns | customer | L | AC-1068 | 50693 | t-kestrello-693 | uk | live\nAC-1070 | Kestrel Lomond Taverns | customer | L | AC-1068 | 50693 | t-kestrello-693x | us | sandbox\nAC-1072 | Larch Saddler Taverns | customer | L | AC-1071 | 50707 | t-larchsadd-707 | ap | live\nAC-1073 | Larch Rowan Kitchens | customer | W | AC-1071 | 50714 | t-larchrowa-714 | ap | live\nAC-1073 | Larch Rowan Kitchens | customer | W | AC-1071 | 50714 | t-larchrowa-714eu | eu | live\nAC-1074 | Larch Redfern Kitchens | customer | L | AC-1073 | 50721 | t-larchredf-721 | us | live\nAC-1076 | Lomond Larch Hotels | customer | L | AC-1075 | 50735 | t-lomondlar-735 | eu | live\nAC-1077 | Lomond Oakhurst Kitchens | customer | W | AC-1075 | 50742 | t-lomondoak-742 | us | live\nAC-1078 | Lomond Stanton Leisure | customer | L | AC-1075 | 50749 | t-lomondsta-749 | us | live\nAC-1080 | Merrow Orchard Warehousing | customer | L | AC-1079 | 50763 | t-merroworc-763 | uk | live\nAC-1080 | Merrow Orchard Warehousing | customer | L | AC-1079 | 50763 | t-merroworc-763ap | ap | live\nAC-1081 | Merrow Tarn Haulage | customer | L | AC-1079 | 50770 | t-merrowtar-770 | us | live\nAC-1081 | Merrow Tarn Haulage | customer | L | AC-1079 | 50770 | t-merrowtar-770x | us | sandbox\nAC-1082 | Merrow Kestrel Haulage | customer | L | AC-1079 | 50777 | t-merrowkes-777 | us | live\nAC-1082 | Merrow Kestrel Haulage | customer | L | AC-1079 | 50777 | t-merrowkes-777x | us | sandbox\nAC-1083 | Merrow Eastgate Couriers | customer | L | AC-1082 | 50784 | t-merroweas-784 | us | live\nAC-1085 | Norbury Sorrel Outfitters | customer | L | AC-1084 | 50798 | t-norburyso-798 | uk | live\nAC-1086 | Norbury Norbury Markets | customer | L | AC-1084 | 50805 | t-norburyno-805 | eu | live\nAC-1087 | Norbury Barrow Outfitters | customer | L | AC-1084 | 50812 | t-norburyba-812 | uk | live\nAC-1089 | Orchard Sorrel Kitchens | customer | L | AC-1088 | 50826 | t-orchardso-826 | uk | live\nAC-1089 | Orchard Sorrel Kitchens | customer | L | AC-1088 | 50826 | t-orchardso-826us | us | live\nAC-1089 | Orchard Sorrel Kitchens | customer | L | AC-1088 | 50826 | t-orchardso-826x | uk | sandbox\nAC-1090 | Orchard Quarry Leisure | customer | L | AC-1088 | 50833 | t-orchardqu-833 | eu | live\nAC-1091 | Orchard Corbel Leisure | customer | L | AC-1088 | 50840 | t-orchardco-840 | eu | live\nAC-1092 | Orchard Barrow Kitchens | customer | W | AC-1088 | 50847 | t-orchardba-847 | uk | live\nAC-1093 | Orchard Upton Kitchens | customer | L | AC-1092 | 50854 | t-orchardup-854 | ap | live\nAC-1095 | Pemberton Dovetail Warehousing | customer | L | AC-1094 | 50868 | t-pemberton-868 | eu | live\nAC-1096 | Pemberton Willow Freight | customer | L | AC-1094 | 50875 | t-pemberton-875 | eu | live\nAC-1097 | Pemberton Copper Couriers | customer | L | AC-1096 | 50882 | t-pemberton-882 | uk | live\nAC-1097 | Pemberton Copper Couriers | customer | L | AC-1096 | 50882 | t-pemberton-882x | us | sandbox\nAC-1101 | Wainwright Couriers | customer | L |  | 50910 | t-wainwrigh-910 |  | live\nAC-1101 | Wainwright Couriers | customer | L |  | 50910 | t-wainwrigh-910ap | ap | live\nAC-1105 | Cedar Taverns | customer | L |  |  |  |  | \nAC-1126 | Kestrel Nursing | customer | L |  | 51085 | t-kestrelnu-085 | uk | live\nAC-1126 | Kestrel Nursing | customer | L |  | 51085 | t-kestrelnu-085eu |  | live\nAC-1128 | Ember Warehousing | customer | L |  | 51099 | t-emberware-099 | us | live\nAC-1128 | Ember Warehousing | customer | L |  | 51099 | t-emberware-099eu |  | live\nAC-1131 | Otter Couriers | customer | L |  |  |  |  | \n(112 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 60.0,
+   "kind": "thinking",
+   "text": "I'm checking the two customers AC-1105 and AC-1131, who have no billing record and no workspace, so they have no incidents and their May uptime is 100%. Next I'll turn to the three customers still unplaced: AC-1101, AC-1126, and AC-1128.\n\nI'm pulling the entitlements for the three unplaced customers: AC-1101 has MP-100 and MX-10, AC-1126 has MP-200 and two MX add-ons, and AC-1128 has MP-100 with MX-40 and MX-30. Since their subscriptions are all active, I expect these to stay constant through May, so I'll check which features each SKU carries.\n\n"
+  },
+  {
+   "at": 60.0,
+   "kind": "text",
+   "text": "AC-1105 and AC-1131 have no billing record or workspace, so no incident can reach them. The three open cases are AC-1101, AC-1126 and AC-1128, each with an unplaced live workspace. Next I'll check which features their subscriptions include."
+  },
+  {
+   "at": 60.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT k.sku, k.kind, k.builds_on, f.feature_key, f.stage FROM bill_skus k LEFT JOIN prod_sku_features f ON f.sku = k.sku WHERE k.sku IN ('MP-100','MP-200','MX-10','MX-30','MX-40','MX-50') ORDER BY k.sku, f.feature_key"
+   },
+   "output": "OperationalError: no such column: f.stage",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 60.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_tenants WHERE bill_cust_no IN (50910, 51085, 51099)"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live\nt-wainwrigh-910ap | Wainwright Couriers (AP) | 50910 | ap | live\nt-kestrelnu-085 | Kestrel Nursing | 51085 | uk | live\nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live\nt-emberware-099 | Ember Warehousing | 51099 | us | live\nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live\n(6 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 61.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT k.sku, k.kind, k.builds_on, f.feature_key, pf.stage FROM bill_skus k LEFT JOIN prod_sku_features f ON f.sku = k.sku LEFT JOIN prod_features pf ON pf.feature_key = f.feature_key WHERE k.sku IN ('MP-100','MP-200','MX-10','MX-30','MX-40','MX-50') ORDER BY k.sku, f.feature_key"
+   },
+   "output": "sku | kind | builds_on | feature_key | stage\nMP-100 | plan |  | email-alerts | ga\nMP-100 | plan |  | leave-requests | ga\nMP-100 | plan |  | mobile-rota | ga\nMP-100 | plan |  | rota-builder | ga\nMP-100 | plan |  | rota-templates | ga\nMP-100 | plan |  | shift-publish | ga\nMP-100 | plan |  | staff-profiles | ga\nMP-100 | plan |  | web-clock | ga\nMP-200 | plan | MP-100 | break-tracking | ga\nMP-200 | plan | MP-100 | doc-vault | ga\nMP-200 | plan | MP-100 | geo-clock | ga\nMP-200 | plan | MP-100 | open-shifts | ga\nMP-200 | plan | MP-100 | push-alerts | ga\nMP-200 | plan | MP-100 | shift-swaps | ga\nMP-200 | plan | MP-100 | sms-alerts | ga\nMP-200 | plan | MP-100 | timesheet-approve | ga\nMX-10 | addon |  | auto-staffing | ga\nMX-10 | addon |  | demand-forecast | ga\nMX-10 | addon |  | weather-adjust | beta\nMX-30 | addon |  | hours-cap | ga\nMX-30 | addon |  | inspection-pack | ga\nMX-30 | addon |  | rest-checks | ga\nMX-40 | addon |  | legacy-feed | ga\nMX-40 | addon |  | rest-api | ga\nMX-40 | addon |  | webhooks | ga\nMX-50 | addon |  | absence-trends | ga\nMX-50 | addon |  | custom-reports | ga\nMX-50 | addon |  | labour-dash | ga\n(28 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 84.8,
+   "kind": "thinking",
+   "text": "I'm checking whether MP-200 includes MP-100, since the \"builds_on\" relation would mean AC-1126 gets MP-100's features through MP-200. The graph's benefitsFrom only lists subscriptions, so I'm assuming the product tree's includes relation covers the rest, and AC-1126 does hold MP-200.\n\nI'm now sorting the May incidents that impair committed features: the 05-02 change, the 05-12 bug covering the most features across four regions, the 05-15 bug in ap, and the 05-21 capacity outage hitting all four. The 05-05 weather-adjust and 05-27 cosmetic items don't count, so I'm checking the 05-12 impairment list against the graph.\n\nI'm now checking AC-1101 against the May incidents. Its features don't include rest-api, so the 05-02 change can't affect it. The 05-12 outage does, since email-alerts, shift-publish and web-clock are in its entitlement, and its live ap workspace sits in an incident region.\n\nI'm now checking AC-1101's May 15 exposure: the ap incident impairs mobile-rota, which that account is entitled to, and it has a live workspace in ap, so it counts as affected for 120 minutes, and I'm looking at whether a protected window might reduce that.\n\nI'm checking AC-1101's May 15 exposure: the ap incident impairs mobile-rota, which this account is entitled to, and it has a live ap workspace, so it's affected for 120 minutes. Its entitlement doesn't cover the rest-api or sso features from that incident, and the 05-21 outage hits only features it doesn't hold, so I'm settling its status from the May 12 and May 15 incidents.\n\nI'm checking whether AC-1101's May 15 exposure still counts, since its ap workspace sits in the incident region. Totalling the affected minutes from May 12 and May 15 gives a figure I can set against the month's total.\n\nWorking out AC-1101's uptime: the May 2 change doesn't touch it since it isn't entitled to rest-api, and the 05-12 and 05-15 incidents both hit it through its entitled features and live ap workspace, giving a determined total of about 215 minutes against the month.\n\nI'm checking AC-1126's exposure next: it's on MP-200, so it inherits MP-100's features too, and it has a live uk workspace plus an unplaced eu one. The 05-02 change doesn't touch it since it isn't entitled to rest-api. The 05-12 bug does hit it, because several of the impaired features like geo-clock, open-shifts and email-alerts are in its entitlement, and the uk workspace sits in an incident region.\n\nI'm working through whether AC-1126's 05-15 exposure depends on where its unplaced eu workspace sits, since only an ap placement would bring the 120 minutes in.\n\nI'm checking whether the 05-15 ap incident actually reaches AC-1126 through MP-200's chain back to MP-100, since mobile-rota only counts if that inheritance holds. I'll verify the builds_on link and whether the account's benefitsFrom covers MP-100's features.\n\nI'm checking the account's subscriptions against the product feature lists to confirm what AC-1126 actually gets. For the 05-21 outage, none of the impaired features appear in its entitlements, so it's clear that one doesn't affect this account. That leaves the May 15 ap incident as the open question for AC-1126, since its unplaced eu workspace could sit in ap or elsewhere.\n\nI'm finishing the check on AC-1126, which stays undetermined because the unplaced workspace could sit in ap. Turning to AC-1128, I see it has a live us workspace, and the 05-02 rest-api change hits only us, so that incident counts against it for 150 minutes.\n\nI'm checking the 05-12 outage next: Ember's entitlements cover several of the impaired features, and its live us workspace sits in an incident region, so that one counts for 95 minutes. The 05-15 ap incident impairs rest-api, mobile-rota and sso, which Ember is entitled to through its subscriptions, and I'm looking at whether its workspaces put it in ap.\n\nI'm now checking the 05-21 outage for Ember: legacy-feed and inspection-pack are entitled, and its known us workspace is in an incident region, so that's 50 minutes with no protected window. The 05-15 ap incident still hinges on whether the unplaced workspace is in ap, so Ember's uptime stays undetermined.\n\nI've confirmed AC-1101's May 15 exposure is settled, since its known ap workspace puts it in the incident region no matter where the unplaced one sits. For AC-1126, the question is whether its unplaced eu workspace is in ap.\n\nNext I'm checking whether the unplaced eu workspace for Ember Warehousing could be in ap, since that alone decides whether the 05-15 incident counts against it. I'm also checking whether any other customer has a subscription state or end date in May that changes its entitlement, such as a suspended or cancelled plan.\n\nI'm checking whether any subscriptions have states other than active or end dates in May that would change entitlement, and whether any workspaces lack a matching bill customer. I'm also looking at whether any group-wide scope SKUs apply to customers under a parent.\n\nI'm checking the region-based inference for customers with parent group subscriptions, and whether any unplaced workspaces belong to child accounts. The three unplaced ones are all parentless, so that concern doesn't extend further. I'm also planning to scan the home_region and env values for anything unusual, and to run the graph checks on the three accounts to catch flagged issues.\n\nI'm going to confirm the May 15 mobile-rota exposure by checking that MP-200's builds_on link reaches MP-100, and then running the graph checks on the three accounts.\n\n"
+  },
+  {
+   "at": 84.8,
+   "kind": "text",
+   "text": "The feature lists settle most cases. AC-1126 and AC-1128 each depend on an unplaced workspace for the 15 May sign-in outage, which hits ap only. Before deciding, I'll verify that MP-200 includes the MP-100 features, check for unusual subscription states or regions, and run the consistency checks on the three accounts."
+  },
+  {
+   "at": 84.8,
+   "kind": "tool",
+   "tool": "check_records",
+   "input": {
+    "ids": [
+     "AC-1101",
+     "AC-1126",
+     "AC-1128",
+     "AC-1105",
+     "AC-1131"
+    ]
+   },
+   "output": "workspace/t-wainwrigh-910 (mp:hasWorkspace): WorkspaceHasRegion. No home region recorded.\nworkspace/t-kestrelnu-085eu (mp:hasWorkspace): WorkspaceHasRegion. No home region recorded.\nworkspace/t-emberware-099eu (mp:hasWorkspace): WorkspaceHasRegion. No home region recorded.\nAC-1105: CustomerHasBilling. No billing record is linked to this customer.\nAC-1131: CustomerHasBilling. No billing record is linked to this customer.",
+   "failed": false,
+   "ms": 21
+  },
+  {
+   "at": 84.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT state, COUNT(*), MIN(start_date), MAX(start_date), SUM(end_date IS NOT NULL) FROM bill_subscriptions GROUP BY state UNION ALL SELECT 'home:' || IFNULL(home_region,'NULL'), COUNT(*), '', '', '' FROM prod_tenants GROUP BY home_region UNION ALL SELECT 'env:' || IFNULL(env,'NULL'), COUNT(*), '', '', '' FROM prod_tenants GROUP BY env UNION ALL SELECT 'scope:' || IFNULL(scope_cd,'NULL'), COUNT(*), '', '', '' FROM bill_skus GROUP BY scope_cd"
+   },
+   "output": "state | COUNT(*) | MIN(start_date) | MAX(start_date) | SUM(end_date IS NOT NULL)\nA | 210 | 2023-01-01 | 2026-10-01 | 0\nC | 36 | 2023-01-01 | 2026-12-01 | 36\nG | 13 | 2023-03-01 | 2025-08-01 | 0\nS | 6 | 2023-01-01 | 2025-03-01 | 0\nhome:NULL | 3 |  |  | \nhome:ap | 32 |  |  | \nhome:eu | 50 |  |  | \nhome:uk | 56 |  |  | \nhome:us | 53 |  |  | \nenv:live | 155 |  |  | \nenv:sandbox | 39 |  |  | \nscope:G | 2 |  |  | \nscope:O | 8 |  |  | \n(13 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 84.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?prod ?feat WHERE { ?prod mp:recordId ?r . FILTER(?r = \"MP-200\" || ?r = \"MX-40\") ?prod mp:includes ?feat . ?feat mp:recordId ?fr } LIMIT 100"
+   },
+   "output": "prod | feat\nproduct/MX-40 | feature/rest-api\nproduct/MX-40 | feature/webhooks\nproduct/MX-40 | feature/legacy-feed\nproduct/MP-200 | feature/email-alerts\nproduct/MP-200 | feature/mobile-rota\nproduct/MP-200 | feature/web-clock\nproduct/MP-200 | feature/leave-requests\nproduct/MP-200 | feature/staff-profiles\nproduct/MP-200 | feature/shift-publish\nproduct/MP-200 | feature/rota-templates\nproduct/MP-200 | feature/rota-builder\nproduct/MP-200 | feature/shift-swaps\nproduct/MP-200 | feature/open-shifts\nproduct/MP-200 | feature/geo-clock\nproduct/MP-200 | feature/push-alerts\nproduct/MP-200 | feature/sms-alerts\nproduct/MP-200 | feature/doc-vault\nproduct/MP-200 | feature/break-tracking\nproduct/MP-200 | feature/timesheet-approve\n(19 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 91.9,
+   "kind": "thinking",
+   "text": "I've confirmed MP-200 includes mobile-rota, and I'm checking subscription states: the three customers only have active subscriptions, so the cancelled, grace, and suspended cases don't apply. I'm also now checking whether any of them has a workspace missing its billing customer, though AC-1105 and AC-1131 have no workspaces.\n\nI'm checking whether any other customers have workspaces left unplaced, but only the three customers are in scope, so I'm settling on AC-1126 and AC-1128 as the ones whose May 2026 uptime I can't determine. I'm also re-verifying AC-1101 against the known entitlements and regions, and it looks determined since the minutes match across all four regions.\n\nChecking the May incidents: the 05-12 outage runs 95 minutes with no maintenance window covering sv-queue, so that's settled. AC-1101 also picks up 120 minutes from the 05-15 ap incident, so its uptime is determined. AC-1126 is only affected via ap on 05-15 and stays undetermined.\n\n"
+  },
+  {
+   "at": 91.9,
+   "kind": "text",
+   "text": "The answer is AC-1126 and AC-1128. Both have an unplaced live workspace, and the 15 May sign-in outage affects them only if that workspace is in ap, which the records don't say."
+  },
+  {
+   "at": 91.9,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1126",
+    "AC-1128"
+   ],
+   "number": 2,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1126",
+    "AC-1128"
+   ],
+   "explanation": "May 2026 uptime was worked out per the CalculateUptime rule (CP-16 to CP-21, CP-29), using committed-feature impact by home region and entitlement on each incident day. No May incident is unclosed, and the May 2 and May 21 incidents and the cosmetic and beta-only ones don't reach these accounts in a way that matters. Accounts AC-1126 and AC-1128 each have a live workspace with no home region, and the 15 May sign-in outage (ap only, impairs mobile-rota, which both are entitled to) affects them only if that workspace is in ap, so their uptime can't be determined. AC-1101 also has an unplaced workspace, but it is affected by the 12 May and 15 May outages through its known ap workspace, so its uptime is determinable. AC-1105 and AC-1131 have no billing record or workspace, so no incident reaches them and their uptime is 100%."
+  }
+ ],
+ "calls": 15,
+ "usd": 0.021022,
+ "usage": {
+  "input": 32,
+  "cache_write": 58116,
+  "cache_read": 423434,
+  "output": 19040
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 91.9
+}
