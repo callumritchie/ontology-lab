@@ -11,7 +11,7 @@ PRICES = {  # US dollars per million tokens, 5-minute cache
 }
 LONG = {HAIKU: (100_000, 5)}  # a prompt over this many tokens, cached ones included, costs this many times more
 CAP = 25.0
-MAX_TOKENS = 16000
+MAX_TOKENS = {MODEL: 16_000, HAIKU: 64_000}  # longest reply, thinking included. Set so that no setup is cut off: Haiku thinks for longer
 
 
 class OverBudget(Exception):
@@ -42,7 +42,7 @@ class Ledger:
 
     def reserve(self, input_chars, model=MODEL):
         """Hold the most this call could cost: every input token written to the cache, and the longest allowed reply."""
-        worst = cost(dict(input=0, cache_write=input_chars / 2.5, cache_read=0, output=MAX_TOKENS), model)
+        worst = cost(dict(input=0, cache_write=input_chars / 2.5, cache_read=0, output=MAX_TOKENS[model]), model)
         with self.lock:
             while (spent := self.spent()) + self.held + worst > self.cap:
                 if spent + worst > self.cap:

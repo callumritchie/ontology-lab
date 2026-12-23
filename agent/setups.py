@@ -10,7 +10,7 @@ BASE = """You are an analyst at Marlpit, a company that sells shift-planning sof
 - The records are a snapshot taken at the end of 30 November 2026. Treat that as now.
 - Work the answer out from the records and the company's own rules. Don't guess.
 - If the records or rules don't allow an answer, submit cannot_be_determined.
-- If the question asks for a list or a count and some items can't be determined, answer with the rest and put those IDs in left_out.
+- If the question asks for a list, a count or a total and some items can't be determined, answer with the rest and put those IDs in left_out.
 - Finish by calling submit_answer.
 
 The company database (SQLite):

@@ -1,0 +1,470 @@
+{
+ "qid": "fees0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 140870, correct is 140870.0"
+ },
+ "run_id": "596694f41cd0",
+ "tag": "practice-haiku/fees0/D/1",
+ "setup": "D",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Among the customers affected by incident INC-0802-39, take those we bill in EUR. What do their own subscriptions that were active on the day it started add up to in monthly fees?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 140870,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "INC-0802-39 (2026-08-02, region eu) impairs six committed features (legacy-feed, inspection-pack, legacy-csv, pay-export, bulk-import, doc-vault). I identified the 34 EUR-billed customers with a live eu workspace that were entitled on 2026-08-02 to one of these features, either through their own usable subscription (MP-200/300/350, MX-20/30/40, including builds-on chains) or through a group-wide MP-350 held by an ancestor account (CP-12). Summing the monthly fees of each customer's own subscriptions usable on that day (states A/G/C, start<=day<=end) gives 140,870 across 54 subscriptions; no tenants were unplaced among the EUR customers."
+ },
+ "steps": [
+  {
+   "at": 8.8,
+   "kind": "thinking",
+   "text": "I'm starting by pulling up the incident INC-0802-39 and the related tables. I need to find which regions and service key it maps to, and work out how affected customers connect to it, likely through tenants in the impacted regions.\n\n"
+  },
+  {
+   "at": 8.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE inc_ref='INC-0802-39'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0802-39 | Document store down | sv-files | eu | outage | 2026-08-02T04:10 | 2026-08-02T11:10 | CHG\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 8.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "incident affected customers"
+   },
+   "output": "## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:ExcusedIncident: Excused incident\nCaused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused.\nPolicy: CP-20\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:causeCode\nUsed by procedures: mp:CalculateUptime\n\n## mp:Incident: Incident\nKinds of it: mp:CosmeticFault, mp:ExcusedIncident, mp:Outage, mp:Slowdown, mp:UnclosedIncident\nProperties from it: mp:failed, mp:impairs, mp:takesDown\nLeads to: mp:UnclosedIncident (CP-29)\nWorked out from: mp:CosmeticFault (CP-18), mp:ExcusedIncident (CP-20), mp:Outage (CP-18), mp:Slowdown (CP-18), mp:UnclosedIncident (CP-29)\n\nOther matches: mp:FindMajorIncidents, mp:LiveCustomer, mp:WindingDownCustomer, mp:Customer, mp:BillingRecord, https://marlpit.example/ontology, mp:CriticalOutage, mp:failed, mp:BetaFeature",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 11.8,
+   "kind": "thinking",
+   "text": "I'm working out who the affected customers are: anyone with at least one impaired CommittedFeature reached through their subscriptions and SKUs, who also has a LiveWorkspace homed in the incident's EU region. Next I'm checking the graph and the details of CP-16 and CP-17, and pulling the procedure and related concepts around impairs, benefitsFrom, and CommittedFeature.\n\nI'm now pinning down the LiveWorkspace side of the definition: the homeRegion has to fall within the incident's EU regions.\n\n"
+  },
+  {
+   "at": 11.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CommittedFeature"
+   },
+   "output": "## mp:CommittedFeature: Committed feature\nA generally available feature. Only these count for incident impact and uptime.\nPolicy: CP-17\nIs a kind of: mp:Feature\nProperties from it: none declared\nLeads to: mp:Feature\nWorked out from: mp:stage\n\n## mp:impairs: impairs\nEvery feature that lost a service it requires. Filter to CommittedFeature for impact and uptime.\nPolicy: CP-15\nLinks: mp:Incident -> mp:Feature\nExample: incident/INC-1122-60 mp:impairs feature/overtime-rules\nWorked out from: mp:requiredFor, mp:takesDown (CP-14)\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:Feature: Feature\nKinds of it: mp:BetaFeature, mp:CommittedFeature, mp:RetiringFeature\nProperties from it: mp:enhancedBy, mp:requires\nProperties pointing to it: mp:aboutFeature, mp:adds, mp:impairs (CP-15), mp:includes (CP-11), mp:replacedBy\nWorked out from: mp:BetaFeature (CP-17), mp:CommittedFeature (CP-17), mp:RetiringFeature\n\n## mp:RetiringFeature: Retiring feature\nIs a kind of: mp:Feature\nProperties from it: none declared\nProperties pointing to it: mp:retires\nLeads to: mp:Feature\n\n## mp:aboutFeature: about feature\nLinks: mp:SupportCase -> mp:Feature\nExample: case/88800 mp:aboutFeature feature/group-insights\n\nOther matches: mp:BetaFeature, mp:FindAffectedCustomers, mp:adds, mp:Service, mp:benefitsFrom, mp:includes, mp:enhancedBy, mp:CheckRetirementNotice",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 11.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "LiveWorkspace"
+   },
+   "output": "## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:environment\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:SandboxWorkspace: Sandbox workspace\nAlso called: test workspace, trial workspace\nNever counts for incident impact or response targets.\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:SandboxCase (CP-25), mp:Workspace\nWorked out from: mp:environment\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:hasWorkspace: has workspace\nLinks: mp:Account -> mp:Workspace\nReverse: mp:workspaceOf\nExample: account/AC-1001 mp:hasWorkspace workspace/t-aldergrou-210\nLeads to: mp:workspaceOf\nWorked out from: mp:billedAs, mp:workspaceOf, mp:workspaceOn\nUsed by procedures: mp:FindAffectedCustomers\n\nOther matches: mp:workspaceOf, mp:workspaceOn, mp:UnplacedWorkspace, mp:FindAffectedCustomers, mp:lifecycle, mp:CalculateUptime, mp:Customer, mp:SandboxCase",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 11.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CP-16"
+   },
+   "output": "No concept matches. Areas: Accounts, Agreements, Credits, Incidents, Platform, Procedures, Products, Retirement, Support",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.8,
+   "kind": "thinking",
+   "text": "I'm going to query the graph for impairments tied to INC-0802-39 and the features, since it probably also holds customer data. I'll try a SPARQL query for that.\n\n"
+  },
+  {
+   "at": 15.1,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?f ?stage WHERE { mp:INC-0802-39 mp:impairs ?f . OPTIONAL { ?f mp:stage ?stage } }"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 1259
+  },
+  {
+   "at": 15.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.*, c.legal_name, c.currency FROM prod_tenants t LEFT JOIN bill_customers c ON c.cust_no=t.bill_cust_no"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env | legal_name | currency\nt-aldergrou-210 | Alder Group | 50210 | ap | live | ALDER GROUP BV | AUD\nt-alderashb-217 | Alder Ashby Markets | 50217 | eu | live | ALDER ASHBY MARKETS INC | EUR\nt-alderfair-224 | Alder Fairlea Markets | 50224 | eu | live | ALDER FAIRLEA MARKETS | EUR\nt-aldersorr-231 | Alder Sorrel Outfitters | 50231 | eu | live | ALDER SORREL OUTFITTERS BV | EUR\nt-aldersorr-231x | Alder Sorrel Outfitters trial area | 50231 | eu | sandbox | ALDER SORREL OUTFITTERS BV | EUR\nt-aldersilv-238 | Alder Silver Markets | 50238 | uk | live | ALDER SILVER MARKETS INC | GBP\nt-ashbygrou-245 | Ashby Group | 50245 | ap | live | ASHBY GROUP BV | AUD\nt-ashbysilv-252 | Ashby Silver Stores | 50252 | eu | live | ASHBY SILVER STORES LTD | EUR\nt-ashbythis-259 | Ashby Thistle Outfitters | 50259 | us | live | ASHBY THISTLE OUTFITTERS BV | USD\nt-ashbywill-266 | Ashby Willow Markets | 50266 | us | live | ASHBY WILLOW MARKETS | USD\nt-ashbywain-273 | Ashby Wainwright Stores | 50273 | ap | live | ASHBY WAINWRIGHT STORES INC | AUD\nt-ashbywain-273eu | Ashby Wainwright Stores (EU) | 50273 | eu | live | ASHBY WAINWRIGHT STORES INC | AUD\nt-ashbywain-273x | Ashby Wainwright Stores trial area | 50273 | uk | sandbox | ASHBY WAINWRIGHT STORES INC | AUD\nt-barrowgro-280 | Barrow Group | 50280 | us | live | BARROW GROUP LTD | USD\nt-barroweas-287 | Barrow Eastgate Clinics | 50287 | us | live | BARROW EASTGATE CLINICS INC | USD\nt-barrowwil-294 | Barrow Willow Homecare | 50294 | uk | live | BARROW WILLOW HOMECARE LTD | GBP\nt-barrowsad-301 | Barrow Saddler Care Homes | 50301 | eu | live | BARROW SADDLER CARE HOMES | EUR\nt-barrowher-308 | Barrow Heron Care Homes | 50308 | eu | live | BARROW HERON CARE HOMES INC | EUR\nt-barrowher-308x | Barrow Heron Care Homes trial area | 50308 | ap | sandbox | BARROW HERON CARE HOMES INC | EUR\nt-bramblegr-315 | Bramble Group | 50315 | ap | live | BRAMBLE GROUP | AUD\nt-bramblegr-315us | Bramble Group (US) | 50315 | us | live | BRAMBLE GROUP | AUD\nt-brambleea-322 | Bramble Eastgate Markets | 50322 | uk | live | BRAMBLE EASTGATE MARKETS INC | GBP\nt-bramblefo-329 | Bramble Foxley Stores | 50329 | us | live | BRAMBLE FOXLEY STORES LTD | USD\nt-bramblesi-336 | Bramble Silver Stores | 50336 | uk | live | BRAMBLE SILVER STORES INC | GBP\nt-bramblesi-336x | Bramble Silver Stores trial area | 50336 | eu | sandbox | BRAMBLE SILVER STORES INC | GBP\nt-cedargrou-343 | Cedar Group | 50343 | eu | live | CEDAR GROUP BV | EUR\nt-cedarashb-350 | Cedar Ashby Freight | 50350 | eu | live | CEDAR ASHBY FREIGHT BV | EUR\nt-cedarembe-357 | Cedar Ember Warehousing | 50357 | uk | live | CEDAR EMBER WAREHOUSING LIMITED | GBP\nt-cedarlomo-364 | Cedar Lomond Warehousing | 50364 | us | live | CEDAR LOMOND WAREHOUSING LTD | USD\nt-cedarcorb-371 | Cedar Corbel Couriers | 50371 | uk | live | CEDAR CORBEL COURIERS LTD | GBP\nt-cedarbarr-378 | Cedar Barrow Couriers | 50378 | eu | live | CEDAR BARROW COURIERS | EUR\nt-cedarbarr-378x | Cedar Barrow Couriers trial area | 50378 | ap | sandbox | CEDAR BARROW COURIERS | EUR\nt-cedarquar-385 | Cedar Quarry Warehousing | 50385 | eu | live | CEDAR QUARRY WAREHOUSING BV | EUR\nt-cedarquar-385x | Cedar Quarry Warehousing trial area | 50385 | eu | sandbox | CEDAR QUARRY WAREHOUSING BV | EUR\nt-corbelgro-392 | Corbel Group | 50392 | us | live | CORBEL GROUP LIMITED | USD\nt-corbelgro-392x | Corbel Group trial area | 50392 | us | sandbox | CORBEL GROUP LIMITED | USD\nt-corbelash-399 | Corbel Ashby Stores | 50399 | ap | live | CORBEL ASHBY STORES LIMITED | AUD\nt-corbelsta-406 | Corbel Stanton Stores | 50406 | uk | live | CORBEL STANTON STORES LIMITED | GBP\nt-corbelsta-406eu | Corbel Stanton Stores (EU) | 50406 | eu | live | CORBEL STANTON STORES LIMITED | GBP\nt-corbelsil-413 | Corbel Silver Markets | 50413 | uk | live | CORBEL SILVER MARKETS | GBP\nt-corbelpem-420 | Corbel Pemberton Grocers | 50420 | ap | live | CORBEL PEMBERTON GROCERS LIMITED | AUD\nt-corbelpem-420x | Corbel Pemberton Grocers trial area | 50420 | us | sandbox | CORBEL PEMBERTON GROCERS LIMITED | AUD\nt-dunmoregr-427 | Dunmore Group | 50427 | eu | live | DUNMORE GROUP | EUR\nt-dunmoreso-434 | Dunmore Sorrel Taverns | 50434 | ap | live | DUNMORE SORREL TAVERNS LIMITED | AUD\nt-dunmoreas-441 | Dunmore Ashby Leisure | 50441 | eu | live | DUNMORE ASHBY LEISURE INC | EUR\nt-dunmoreha-448 | Dunmore Hallam Taverns | 50448 | eu | live | DUNMORE HALLAM TAVERNS LTD | EUR\nt-embergrou-455 | Ember Group | 50455 | uk | live | EMBER GROUP BV | GBP\nt-embercald-462 | Ember Calder Care Homes | 50462 | us | live | EMBER CALDER CARE HOMES BV | USD\nt-emberthis-469 | Ember Thistle Care Homes | 50469 | uk | live | EMBER THISTLE CARE HOMES INC | GBP\nt-fenwickgr-476 | Fenwick Group | 50476 | uk | live | FENWICK GROUP INC | GBP\nt-fenwickla-483 | Fenwick Larch Haulage | 50483 | us | live | FENWICK LARCH HAULAGE | USD\nt-fenwickem-490 | Fenwick Ember Freight | 50490 | eu | live | FENWICK EMBER FREIGHT | EUR\nt-fenwicksa-497 | Fenwick Saddler Haulage | 50497 | uk | live | FENWICK SADDLER HAULAGE BV | GBP\nt-fenwicksi-504 | Fenwick Silver Warehousing | 50504 | us | live | FENWICK SILVER WAREHOUSING | USD\nt-fenwicksi-504x | Fenwick Silver Warehousing trial area | 50504 | eu | sandbox | FENWICK SILVER WAREHOUSING | USD\nt-fenwickli-511 | Fenwick Linden Freight | 50511 | us | live | FENWICK LINDEN FREIGHT | USD\nt-fenwickli-511x | Fenwick Linden Freight trial area | 50511 | us | sandbox | FENWICK LINDEN FREIGHT | USD\nt-garnetgro-518 | Garnet Group | 50518 | uk | live | GARNET GROUP | GBP\nt-garnetyar-525 | Garnet Yarrow Stores | 50525 | ap | live | GARNET YARROW STORES BV | AUD\nt-garnetyar-525x | Garnet Yarrow Stores trial area | 50525 | eu | sandbox | GARNET YARROW STORES BV | AUD\nt-garnetthi-532 | Garnet Thistle Outfitters | 50532 | us | live | GARNET THISTLE OUTFITTERS LIMITED | USD\nt-garnetyar-539 | Garnet Yarrow Grocers | 50539 | uk | live | GARNET YARROW GROCERS INC | GBP\nt-garnetyar-539ap | Garnet Yarrow Grocers (AP) | 50539 | ap | live | GARNET YARROW GROCERS INC | GBP\nt-garnetlin-546 | Garnet Linden Markets | 50546 | us | live | GARNET LINDEN MARKETS LIMITED | USD\nt-garnetlin-546eu | Garnet Linden Markets (EU) | 50546 | eu | live | GARNET LINDEN MARKETS LIMITED | USD\nt-garnetgle-553 | Garnet Glenmoor Grocers | 50553 | uk | live | GARNET GLENMOOR GROCERS | GBP\nt-garnethal-560 | Garnet Hallam Grocers | 50560 | eu | live | GARNET HALLAM GROCERS LTD | EUR\nt-garnethal-560uk | Garnet Hallam Grocers (UK) | 50560 | uk | live | GARNET HALLAM GROCERS LTD | EUR\nt-garnetkin-567 | Garnet Kingsmead Outfitters | 50567 | us | live | GARNET KINGSMEAD OUTFITTERS | USD\nt-garnetkin-567x | Garnet Kingsmead Outfitters trial area | 50567 | us | sandbox | GARNET KINGSMEAD OUTFITTERS | USD\nt-hallamgro-574 | Hallam Group | 50574 | ap | live | HALLAM GROUP BV | AUD\nt-hallamgro-574us | Hallam Group (US) | 50574 | us | live | HALLAM GROUP BV | AUD\nt-hallamupt-581 | Hallam Upton Outfitters | 50581 | us | live | HALLAM UPTON OUTFITTERS LTD | USD\nt-hallamfen-588 | Hallam Fenwick Outfitters | 50588 | uk | live | HALLAM FENWICK OUTFITTERS BV | GBP\nt-hallamhal-595 | Hallam Hallam Outfitters | 50595 | eu | live | HALLAM HALLAM OUTFITTERS INC | EUR\nt-hallamwai-602 | Hallam Wainwright Outfitters | 50602 | ap | live | HALLAM WAINWRIGHT OUTFITTERS INC | AUD\nt-hallamott-609 | Hallam Otter Outfitters | 50609 | eu | live | HALLAM OTTER OUTFITTERS BV | EUR\nt-hallamott-609x | Hallam Otter Outfitters trial area | 50609 | uk | sandbox | HALLAM OTTER OUTFITTERS BV | EUR\nt-hallamtar-616 | Hallam Tarn Outfitters | 50616 | us | live | HALLAM TARN OUTFITTERS INC | USD\nt-hazelgrou-623 | Hazel Group | 50623 | ap | live | HAZEL GROUP BV | AUD\nt-hazelalde-630 | Hazel Alder Kitchens | 50630 | us | live | HAZEL ALDER KITCHENS BV | USD\nt-hazelalde-637 | Hazel Alder Hotels | 50637 | ap | live | HAZEL ALDER HOTELS LTD | AUD\nt-hazelalde-637x | Hazel Alder Hotels trial area | 50637 | ap | sandbox | HAZEL ALDER HOTELS LTD | AUD\nt-ivybridge-644 | Ivybridge Group | 50644 | uk | live | IVYBRIDGE GROUP LIMITED | GBP\nt-ivybridge-651 | Ivybridge Ivybridge Markets | 50651 | eu | live | IVYBRIDGE IVYBRIDGE MARKETS BV | EUR\nt-ivybridge-658 | Ivybridge Harbour Grocers | 50658 | uk | live | IVYBRIDGE HARBOUR GROCERS | GBP\nt-ivybridge-665 | Ivybridge Larch Stores | 50665 | us | live | IVYBRIDGE LARCH STORES BV | USD\nt-ivybridge-672 | Ivybridge Linden Markets | 50672 | us | live | IVYBRIDGE LINDEN MARKETS BV | USD\nt-kestrelgr-679 | Kestrel Group | 50679 | uk | live | KESTREL GROUP LTD | GBP\nt-kestrelse-686 | Kestrel Selby Leisure | 50686 | eu | live | KESTREL SELBY LEISURE BV | EUR\nt-kestrelse-686ap | Kestrel Selby Leisure (AP) | 50686 | ap | live | KESTREL SELBY LEISURE BV | EUR\nt-kestrello-693 | Kestrel Lomond Taverns | 50693 | uk | live | KESTREL LOMOND TAVERNS LIMITED | GBP\nt-kestrello-693x | Kestrel Lomond Taverns trial area | 50693 | us | sandbox | KESTREL LOMOND TAVERNS LIMITED | GBP\nt-larchgrou-700 | Larch Group | 50700 | uk | live | LARCH GROUP LTD | GBP\nt-larchsadd-707 | Larch Saddler Taverns | 50707 | ap | live | LARCH SADDLER TAVERNS INC | AUD\nt-larchrowa-714 | Larch Rowan Kitchens | 50714 | ap | live | LARCH ROWAN KITCHENS LTD | AUD\nt-larchrowa-714eu | Larch Rowan Kitchens (EU) | 50714 | eu | live | LARCH ROWAN KITCHENS LTD | AUD\nt-larchredf-721 | Larch Redfern Kitchens | 50721 | us | live | LARCH REDFERN KITCHENS BV | USD\nt-lomondgro-728 | Lomond Group | 50728 | uk | live | LOMOND GROUP LTD | GBP\nt-lomondlar-735 | Lomond Larch Hotels | 50735 | eu | live | LOMOND LARCH HOTELS INC | EUR\nt-lomondoak-742 | Lomond Oakhurst Kitchens | 50742 | us | live | LOMOND OAKHURST KITCHENS LTD | USD\nt-lomondsta-749 | Lomond Stanton Leisure | 50749 | us | live | LOMOND STANTON LEISURE BV | USD\nt-merrowgro-756 | Merrow Group | 50756 | eu | live | MERROW GROUP INC | EUR\nt-merroworc-763 | Merrow Orchard Warehousing | 50763 | uk | live | MERROW ORCHARD WAREHOUSING | GBP\nt-merroworc-763ap | Merrow Orchard Warehousing (AP) | 50763 | ap | live | MERROW ORCHARD WAREHOUSING | GBP\nt-merrowtar-770 | Merrow Tarn Haulage | 50770 | us | live | MERROW TARN HAULAGE INC | USD\nt-merrowtar-770x | Merrow Tarn Haulage trial area | 50770 | us | sandbox | MERROW TARN HAULAGE INC | USD\nt-merrowkes-777 | Merrow Kestrel Haulage | 50777 | us | live | MERROW KESTREL HAULAGE LTD | USD\nt-merrowkes-777x | Merrow Kestrel Haulage trial area | 50777 | us | sandbox | MERROW KESTREL HAULAGE LTD | USD\nt-merroweas-784 | Merrow Eastgate Couriers | 50784 | us | live | MERROW EASTGATE COURIERS BV | USD\nt-norburygr-791 | Norbury Group | 50791 | uk | live | NORBURY GROUP LIMITED | GBP\nt-norburyso-798 | Norbury Sorrel Outfitters | 50798 | uk | live | NORBURY SORREL OUTFITTERS | GBP\nt-norburyno-805 | Norbury Norbury Markets | 50805 | eu | live | NORBURY NORBURY MARKETS LIMITED | EUR\nt-norburyba-812 | Norbury Barrow Outfitters | 50812 | uk | live | NORBURY BARROW OUTFITTERS LIMITED | GBP\nt-orchardgr-819 | Orchard Group | 50819 | eu | live | ORCHARD GROUP LTD | EUR\nt-orchardgr-819x | Orchard Group trial area | 50819 | uk | sandbox | ORCHARD GROUP LTD | EUR\nt-orchardso-826 | Orchard Sorrel Kitchens | 50826 | uk | live | ORCHARD SORREL KITCHENS BV | GBP\nt-orchardso-826us | Orchard Sorrel Kitchens (US) | 50826 | us | live | ORCHARD SORREL KITCHENS BV | GBP\nt-orchardso-826x | Orchard Sorrel Kitchens trial area | 50826 | uk | sandbox | ORCHARD SORREL KITCHENS BV | GBP\nt-orchardqu-833 | Orchard Quarry Leisure | 50833 | eu | live | ORCHARD QUARRY LEISURE LTD | EUR\nt-orchardco-840 | Orchard Corbel Leisure | 50840 | eu | live | ORCHARD CORBEL LEISURE LTD | EUR\nt-orchardba-847 | Orchard Barrow Kitchens | 50847 | uk | live | ORCHARD BARROW KITCHENS | GBP\nt-orchardup-854 | Orchard Upton Kitchens | 50854 | ap | live | ORCHARD UPTON KITCHENS LIMITED | AUD\nt-pemberton-861 | Pemberton Group | 50861 | us | live | PEMBERTON GROUP | USD\nt-pemberton-868 | Pemberton Dovetail Warehousing | 50868 | eu | live | PEMBERTON DOVETAIL WAREHOUSING | EUR\nt-pemberton-875 | Pemberton Willow Freight | 50875 | eu | live | PEMBERTON WILLOW FREIGHT LTD | EUR\nt-pemberton-882 | Pemberton Copper Couriers | 50882 | uk | live | PEMBERTON COPPER COURIERS | GBP\nt-pemberton-882x | Pemberton Copper Couriers trial area | 50882 | us | sandbox | PEMBERTON COPPER COURIERS | GBP\nt-ivybridge-889 | Ivybridge Hotels | 50889 | uk | live | IVYBRIDGE HOTELS LTD | GBP\nt-tarncareh-896 | Tarn Care Homes | 50896 | ap | live | TARN CARE HOMES LIMITED | AUD\nt-tarncareh-896x | Tarn Care Homes trial area | 50896 | uk | sandbox | TARN CARE HOMES LIMITED | AUD\nt-yarrowcou-903 | Yarrow Couriers | 50903 | uk | live | YARROW COURIERS LIMITED | GBP\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live | WAINWRIGHT COURIERS LIMITED | GBP\nt-wainwrigh-910ap | Wainwright Couriers (AP) | 50910 | ap | live | WAINWRIGHT COURIERS LIMITED | GBP\nt-wainwrigh-917 | Wainwright Hotels | 50917 | uk | live | WAINWRIGHT HOTELS LTD | GBP\nt-wainwrigh-917x | Wainwright Hotels trial area | 50917 | ap | sandbox | WAINWRIGHT HOTELS LTD | GBP\nt-mapletave-924 | Maple Taverns | 50924 | uk | live | MAPLE TAVERNS LTD | GBP\nt-saddlerta-931 | Saddler Taverns | 50931 | eu | live | SADDLER TAVERNS LIMITED | EUR\nt-saddlerta-931x | Saddler Taverns trial area | 50931 | eu | sandbox | SADDLER TAVERNS LIMITED | EUR\nt-cedartave-938 | Cedar Taverns | 50938 | ap | live | CEDAR TAVERNS LTD | AUD\nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox | CEDAR TAVERNS LTD | AUD\nt-hazelcare-945 | Hazel Care Homes | 50945 | uk | live | HAZEL CARE HOMES LTD | GBP\nt-kestrelst-952 | Kestrel Stores | 50952 | eu | live | KESTREL STORES | EUR\nt-kestrelst-952x | Kestrel Stores trial area | 50952 | us | sandbox | KESTREL STORES | EUR\nt-sorreltav-959 | Sorrel Taverns | 50959 | ap | live | SORREL TAVERNS LIMITED | AUD\nt-sorreltav-959eu | Sorrel Taverns (EU) | 50959 | eu | live | SORREL TAVERNS LIMITED | AUD\nt-yarrowwar-966 | Yarrow Warehousing | 50966 | eu | live | YARROW WAREHOUSING INC | EUR\nt-glenmoorh-973 | Glenmoor Homecare | 50973 | uk | live | GLENMOOR HOMECARE | GBP\nt-juniperwa-980 | Juniper Warehousing | 50980 | us | live | JUNIPER WAREHOUSING LIMITED | USD\nt-juniperwa-980uk | Juniper Warehousing (UK) | 50980 | uk | live | JUNIPER WAREHOUSING LIMITED | USD\nt-tarnhotel-987 | Tarn Hotels | 50987 | eu | live | TARN HOTELS | EUR\nt-tarnhotel-987x | Tarn Hotels trial area | 50987 | ap | sandbox | TARN HOTELS | EUR\nt-stantonle-994 | Stanton Leisure | 50994 | eu | live | STANTON LEISURE INC | EUR\nt-bramblegr-001 | Bramble Grocers | 51001 | ap | live | BRAMBLE GROCERS | AUD\nt-alderhaul-008 | Alder Haulage | 51008 | uk | live | ALDER HAULAGE LIMITED | GBP\nt-millbrook-015 | Millbrook Grocers | 51015 | uk | live | MILLBROOK GROCERS LIMITED | GBP\nt-millbrook-015x | Millbrook Grocers trial area | 51015 | ap | sandbox | MILLBROOK GROCERS LIMITED | GBP\nt-fairleaou-022 | Fairlea Outfitters | 51022 | eu | live | FAIRLEA OUTFITTERS INC | EUR\nt-yarrowsto-029 | Yarrow Stores | 51029 | eu | live | YARROW STORES INC | EUR\nt-calderhom-036 | Calder Homecare | 51036 | us | live | CALDER HOMECARE LTD | USD\nt-oakhurstc-043 | Oakhurst Clinics | 51043 | uk | live | OAKHURST CLINICS BV | GBP\nt-corbellei-050 | Corbel Leisure | 51050 | us | live | CORBEL LEISURE INC | USD\nt-merrowgro-057 | Merrow Grocers | 51057 | eu | live | MERROW GROCERS INC | EUR\nt-merrowgro-057x | Merrow Grocers trial area | 51057 | ap | sandbox | MERROW GROCERS INC | EUR\nt-cedarkitc-064 | Cedar Kitchens | 51064 | uk | live | CEDAR KITCHENS | GBP\nt-cedarkitc-064x | Cedar Kitchens trial area | 51064 | eu | sandbox | CEDAR KITCHENS | GBP\nt-garnetsto-071 | Garnet Stores | 51071 | uk | live | GARNET STORES | GBP\nt-dunmoreki-078 | Dunmore Kitchens | 51078 | eu | live | DUNMORE KITCHENS | EUR\nt-kestrelnu-085 | Kestrel Nursing | 51085 | uk | live | KESTREL NURSING LIMITED | GBP\nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live | KESTREL NURSING LIMITED | GBP\nt-kestrelle-092 | Kestrel Leisure | 51092 | uk | live | KESTREL LEISURE BV | GBP\nt-emberware-099 | Ember Warehousing | 51099 | us | live | EMBER WAREHOUSING | USD\nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live | EMBER WAREHOUSING | USD\nt-silverwar-106 | Silver Warehousing | 51106 | uk | live | SILVER WAREHOUSING LTD | GBP\nt-birchhome-113 | Birch Homecare | 51113 | uk | live | BIRCH HOMECARE BV | GBP\nt-ottercour-120 | Otter Couriers | 51120 | us | live | OTTER COURIERS INC | USD\nt-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox | OTTER COURIERS INC | USD\nt-rowanleis-127 | Rowan Leisure | 51127 | us | live | ROWAN LEISURE BV | USD\nt-rowanleis-127x | Rowan Leisure trial area | 51127 | ap | sandbox | ROWAN LEISURE BV | USD\nt-millbrook-134 | Millbrook Warehousing | 51134 | us | live | MILLBROOK WAREHOUSING LIMITED | USD\nt-fenwickki-141 | Fenwick Kitchens | 51141 | uk | live | FENWICK KITCHENS BV | GBP\nt-larchmark-148 | Larch Markets | 51148 | eu | live | LARCH MARKETS LTD | EUR\nt-larchmark-148x | Larch Markets trial area | 51148 | us | sandbox | LARCH MARKETS LTD | EUR\nt-aldernurs-155 | Alder Nursing | 51155 | uk | live | ALDER NURSING BV | GBP\nt-aldernurs-155ap | Alder Nursing (AP) | 51155 | ap | live | ALDER NURSING BV | GBP\nt-uptonnurs-162 | Upton Nursing | 51162 | us | live | UPTON NURSING | USD\nt-fenwickma-169 | Fenwick Markets | 51169 | us | live | FENWICK MARKETS INC | USD\nt-fenwickma-169x | Fenwick Markets trial area | 51169 | us | sandbox | FENWICK MARKETS INC | USD\nt-marlpitte-176 | Marlpit Test 1 | 51176 | us | sandbox | MARLPIT TEST 1 LTD | USD\nt-marlpitte-183 | Marlpit Test 2 | 51183 | us | sandbox | MARLPIT TEST 2 LIMITED | USD\nt-marlpitte-190 | Marlpit Test 3 | 51190 | uk | sandbox | MARLPIT TEST 3 LIMITED | GBP\nt-marlpitte-197 | Marlpit Test 4 | 51197 | eu | sandbox | MARLPIT TEST 4 LTD | EUR\nt-marlpitte-204 | Marlpit Test 5 | 51204 | uk | sandbox | MARLPIT TEST 5 | GBP\nt-marlpitte-211 | Marlpit Test 6 | 51211 | us | sandbox | MARLPIT TEST 6 BV | USD\n(194 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 17.0,
+   "kind": "thinking",
+   "text": "This is a large dataset, so I need to get a handle on the graph first. The query for impairs came back empty, which makes me think the prefix naming might be different, possibly incident/INC-0802-39. I'll look at the graph for that incident directly.\n\n"
+  },
+  {
+   "at": 17.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?p ?o WHERE { ?s mp:recordId \"INC-0802-39\" . ?s ?p ?o }"
+   },
+   "output": "p | o\nmp:causeCode | CHG\nmp:endedAt | 2026-08-02T11:10:00\nmp:startedAt | 2026-08-02T04:10:00\nmp:impact | outage\nmp:inRegion | region/eu\nmp:failed | service/sv-files\nmp:recordId | INC-0802-39\nrdfs:label | Document store down\nrdf:type | mp:Incident\nmp:impairs | feature/legacy-feed\nmp:impairs | feature/inspection-pack\nmp:impairs | feature/legacy-csv\nmp:impairs | feature/pay-export\nmp:takesDown | service/sv-export\nmp:impairs | feature/bulk-import\nmp:impairs | feature/doc-vault\nmp:takesDown | service/sv-files\nrdf:type | mp:Outage\n(18 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 17.0,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:impairs requiredFor takesDown"
+   },
+   "output": "## mp:requiredFor: required for\nLinks: any -> value\nReverse: mp:requires\nExample: service/sv-rota mp:requiredFor feature/rota-builder\nLeads to: mp:impairs (CP-15), mp:requires (CP-15)\nWorked out from: mp:requires (CP-15)\n\n## mp:takesDown: takes down\nEvery service hit, directly or through the chain.\nPolicy: CP-14\nLinks: mp:Incident -> mp:Service\nExample: incident/INC-0122-04 mp:takesDown service/sv-pay\nLeads to: mp:CriticalOutage (CP-28), mp:impairs (CP-15)\nWorked out from: mp:failed, mp:propsUp\n\n## mp:impairs: impairs\nEvery feature that lost a service it requires. Filter to CommittedFeature for impact and uptime.\nPolicy: CP-15\nLinks: mp:Incident -> mp:Feature\nExample: incident/INC-1122-60 mp:impairs feature/overtime-rules\nWorked out from: mp:requiredFor, mp:takesDown (CP-14)\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:prefers: prefers\nAlso called: soft dependency\nLosing the other service does not take this one down.\nLinks: mp:Service -> mp:Service\nExample: service/sv-search mp:prefers service/sv-dir\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\nOther matches: mp:CriticalOutage, mp:forClass, mp:forProduct, mp:forSeverity, mp:enhancedBy, mp:CalculateUptime, mp:holds, mp:lifecycle, mp:propsUp",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 18.9,
+   "kind": "thinking",
+   "text": "I'm listing the six impaired features, legacy-feed, inspection-pack, legacy-csv, pay-export, bulk-import and doc-vault, so I can see which ones are CommittedFeature at the generally available stage. I'll check prod_features for that.\n\n"
+  },
+  {
+   "at": 18.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_features ORDER BY feature_key"
+   },
+   "output": "feature_key | name | module | stage\nabsence-trends | Absence trends | Insights | ga\naudit-log | Audit log | Admin | ga\nauto-staffing | Automatic staffing levels | Forecasting | ga\nbreak-tracking | Break tracking | Time | ga\nbulk-import | Bulk import | Admin | ga\ncustom-reports | Report designer | Insights | ga\ndemand-forecast | Demand forecast | Forecasting | ga\ndoc-vault | Staff document vault | People | ga\nemail-alerts | Email alerts | Messaging | ga\ngeo-clock | Location clock-in | Time | ga\ngroup-directory | Group staff directory | People | ga\ngroup-insights | Group comparison | Insights | ga\ngroup-rollup | Group rota roll-up | Planning | ga\nhours-cap | Weekly hours cap | Compliance | ga\ninspection-pack | Inspection pack | Compliance | ga\nlabour-dash | Labour cost dashboard | Insights | ga\nleave-requests | Leave requests | People | ga\nlegacy-csv | Classic pay file | Pay | ga\nlegacy-feed | Nightly data feed | Integrations | ga\nmobile-rota | Mobile rota | Planning | ga\nmulti-language | Multi-language screens | Admin | ga\nmulti-site | Multi-site planning | Planning | ga\nopen-shifts | Open shift board | Planning | ga\novertime-rules | Overtime rules | Pay | ga\npay-export | Pay export | Pay | ga\npush-alerts | Push alerts | Messaging | ga\nrest-api | Data API | Integrations | ga\nrest-checks | Rest period checks | Compliance | ga\nrole-design | Custom roles | Admin | ga\nrota-assistant | Rota assistant | Planning | beta\nrota-builder | Rota builder | Planning | ga\nrota-templates | Rota templates | Planning | ga\nshift-publish | Shift publishing | Planning | ga\nshift-swaps | Shift swaps | Planning | ga\nsms-alerts | Text alerts | Messaging | ga\nsso | Single sign-on | Admin | ga\nstaff-lending | Cross-company staff lending | Planning | ga\nstaff-profiles | Staff profiles | People | ga\ntimesheet-approve | Timesheet approval | Time | ga\nweather-adjust | Weather-adjusted demand | Forecasting | beta\nweb-clock | Web clock-in | Time | ga\nwebhooks | Webhooks | Integrations | ga\n(42 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 18.9,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?f ?t WHERE { VALUES ?f { feature/legacy-feed feature/inspection-pack feature/legacy-csv feature/pay-export feature/bulk-import feature/doc-vault } ?f rdf:type ?t }"
+   },
+   "output": "ValueError: SyntaxError: error at 2:41: expected one of \".\", \":\", ['-' | '0' ..= '9' | '\\u{00B7}' | '\\u{0300}'..='\\u{036F}' |\n'\\u{203F}'..='\\u{2040}'], ['A' ..= 'Z' | 'a' ..= 'z' | '\\u{00C0}'..='\\u{00D6}' | '\\u{00D8}'..='\\u{00F6}'\n| '\\u{00F8}'..='\\u{02FF}' | '\\u{0370}'..='\\u{037D}' | '\\u{037F}'..='\\u{1FFF}'\n| '\\u{200C}'..='\\u{200D}' | '\\u{2070}'..='\\u{218F}' | '\\u{2C00}'..='\\u{2FEF}'\n| '\\u{3001}'..='\\u{D7FF}' | '\\u{F900}'..='\\u{FDCF}' | '\\u{FDF0}'..='\\u{FFFD}'], ['_']",
+   "failed": true,
+   "ms": 0
+  },
+  {
+   "at": 23.5,
+   "kind": "thinking",
+   "text": "I'm confirming all six impaired features are committed, which covers legacy-feed, inspection-pack, legacy-csv, pay-export, bulk-import and doc-vault. Next I'm working out which customers are entitled to at least one of them, following the chain from subscriptions through SKU to the feature keys, and I'm keeping the \"benefitsFrom\" relationship in mind too. The customer in view is bill_custom.\n\nI'm now checking which customers are entitled to at least one impaired feature through their subscriptions, SKUs and feature keys, with the CRM link and the workspace home region in view. Entitlement is being judged against the incident day, 2026-08-02, and I'm planning to look at the subscriptions and SKUs next, including possible add-on bundles.\n\n"
+  },
+  {
+   "at": 23.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, GROUP_CONCAT(f.feature_key) AS feats FROM bill_skus s LEFT JOIN prod_sku_features f ON f.sku=s.sku GROUP BY s.sku"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd | feats\nMP-100 | Marlpit Core | plan |  | O | email-alerts,leave-requests,mobile-rota,rota-builder,rota-templates,shift-publish,staff-profiles,web-clock\nMP-200 | Marlpit Plus | plan | MP-100 | O | break-tracking,doc-vault,geo-clock,open-shifts,push-alerts,shift-swaps,sms-alerts,timesheet-approve\nMP-300 | Marlpit Enterprise | plan | MP-200 | O | audit-log,bulk-import,multi-language,multi-site,role-design,rota-assistant,sso\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G | group-directory,group-rollup,staff-lending\nMX-10 | Demand Forecasting add-on | addon |  | O | auto-staffing,demand-forecast,weather-adjust\nMX-20 | Pay Export add-on | addon |  | O | legacy-csv,overtime-rules,pay-export\nMX-30 | Working Time Compliance add-on | addon |  | O | hours-cap,inspection-pack,rest-checks\nMX-40 | Open Integrations add-on | addon |  | O | legacy-feed,rest-api,webhooks\nMX-50 | Insights add-on | addon |  | O | absence-trends,custom-reports,labour-dash\nMX-55 | Insights for Groups add-on | addon | MX-50 | G | group-insights\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 23.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "benefitsFrom entitled"
+   },
+   "output": "## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: account/AC-1019 mp:benefitsFrom subscription/700026\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\n## mp:CheckRetirementNotice: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: mp:NoticeRule, mp:benefitsFrom, mp:replacedBy\n\n## mp:includes: includes\nEvery feature in the product, including those from the products it builds on.\nPolicy: CP-11\nLinks: mp:Product -> mp:Feature\nExample: product/MP-350 mp:includes feature/email-alerts\nWorked out from: mp:adds, mp:buildsOn\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:SandboxCase: Sandbox case\nRaised from a sandbox workspace, so it has no response target and can't miss one.\nPolicy: CP-25\nProperties from it: none declared\nWorked out from: mp:SandboxWorkspace, mp:SupportCase, mp:raisedIn\nUsed by procedures: mp:CheckResponseTarget\n\n## mp:OpenEndedAgreement: Open-ended agreement\nA master agreement with no end date, either on itself or from an amendment.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03)\nWorked out from: mp:MasterAgreement (CP-03), mp:amends, mp:endsOn, mp:newEndsOn\n\nOther matches: mp:FindAffectedCustomers, mp:Amendment, mp:CalculateCredit, mp:FindGoverningAgreement",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 26.3,
+   "kind": "thinking",
+   "text": "I'm noting that group-wide subscriptions held by a parent account, under MP-350 and MX-55 scope G, carry down to child accounts. I still need the CP-12 and CP-02 rules, so I'll look at GroupWideProduct, ultimatelyOwnedBy, and the bill subscriptions, then pull the full subscription table and the bill_customers records joined on crm_ref.\n\n"
+  },
+  {
+   "at": 26.3,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "GroupWideProduct"
+   },
+   "output": "## mp:GroupWideProduct: Group-wide product\nServes the paying account and every account beneath it, at any depth. Other products serve only the account that pays.\nPolicy: CP-12\nIs a kind of: mp:Product\nProperties from it: none declared\nLeads to: mp:Product, mp:benefitsFrom (CP-12)\nWorked out from: mp:scopeCode\n\n## mp:groupCover: group cover\nY or N.\nLinks: any -> value\nExample: agreement/AGR-3180 mp:groupCover N\nLeads to: mp:GroupCoverAgreement\n\n## mp:Product: Product\nAlso called: SKU\nKinds of it: mp:AddOn, mp:GroupWideProduct, mp:Plan\nProperties from it: mp:buildsOn, mp:includes\nProperties pointing to it: mp:buildsOn, mp:forProduct\nWorked out from: mp:AddOn, mp:GroupWideProduct (CP-12), mp:Plan\n\n## mp:forProduct: for product\nLinks: mp:Subscription -> mp:Product\nExample: subscription/700265 mp:forProduct product/MP-300\nLeads to: mp:benefitsFrom (CP-12)\n\n## mp:productKind: product kind\nLinks: any -> value\nExample: product/MX-55 mp:productKind addon\nLeads to: mp:AddOn, mp:Plan\n\nOther matches: mp:GroupCoverAgreement, mp:ultimatelyOwnedBy, mp:includes, mp:adds, mp:scopeCode, mp:coverCandidate, mp:benefitsFrom",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 26.3,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "ultimatelyOwnedBy"
+   },
+   "output": "## mp:ultimatelyOwnedBy: ultimately owned by\nAlso called: parent company and its subsidiaries, family, group\nAny account above, at any number of levels. A group is the top account together with everything ultimately owned by it.\nPolicy: CP-02\nLinks: any -> value\nAlready followed to any depth, so don't chain it yourself.\nExample: account/AC-1097 mp:ultimatelyOwnedBy account/AC-1094\nLeads to: mp:benefitsFrom (CP-12), mp:coverCandidate (CP-04)\nWorked out from: mp:ownedBy\n\n## mp:ownedBy: owned by\nThe account one level above.\nLinks: mp:Subsidiary -> mp:OwningAccount\nReverse: mp:owns\nExample: account/AC-1097 mp:ownedBy account/AC-1096\nLeads to: mp:owns, mp:ultimatelyOwnedBy (CP-02)\nWorked out from: mp:owns\nUsed by procedures: mp:FindGoverningAgreement\n\n## mp:Subsidiary: Subsidiary\nAn account owned by another account.\nIs a kind of: mp:Account\nProperties from it: mp:ownedBy\nLeads to: mp:Account\n\n## mp:GroupCoverAgreement: Group cover agreement\nA master agreement that also covers accounts owned by its holder.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03), mp:coverCandidate (CP-04)\nWorked out from: mp:groupCover\n\n## mp:amendedBy: amended by\nLinks: any -> value\nReverse: mp:amends\nExample: agreement/AGR-3002 mp:amendedBy agreement/AGR-3090\nLeads to: mp:amends\nWorked out from: mp:amends\nUsed by procedures: mp:FindGoverningAgreement\n\nOther matches: mp:raisedBy, mp:replacedBy, mp:enhancedBy, mp:ExcusedIncident, mp:adds, mp:confirmedSeverity, mp:CreditBand, mp:NoticeRule, mp:FindGoverningAgreement",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 26.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.cust_no, c.legal_name, c.crm_ref, c.currency, s.sub_no, s.sku, s.monthly_fee, s.start_date, s.end_date, s.state FROM bill_customers c LEFT JOIN bill_subscriptions s ON s.cust_no=c.cust_no WHERE c.cust_no IN (SELECT bill_cust_no FROM prod_tenants WHERE home_region='eu' AND env='live') ORDER BY c.cust_no, s.sub_no"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | sub_no | sku | monthly_fee | start_date | end_date | state\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | EUR | 700004 | MP-300 | 7380.0 | 2025-11-01 |  | A\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | EUR | 700005 | MX-10 | 1250.0 | 2023-05-01 |  | A\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR | 700006 | MP-300 | 7490.0 | 2024-05-01 |  | A\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR | 700007 | MX-30 | 360.0 | 2023-07-01 |  | A\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR | 700008 | MX-40 | 330.0 | 2025-05-01 |  | A\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR | 700009 | MP-100 | 1040.0 | 2023-06-01 | 2026-06-30 | C\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR | 700010 | MP-200 | 1450.0 | 2026-07-01 |  | A\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR | 700011 | MX-10 | 880.0 | 2024-05-01 |  | A\n50252 | ASHBY SILVER STORES LTD | AC-1007 | EUR |  |  |  |  |  | \n50273 | ASHBY WAINWRIGHT STORES INC | AC-1010 | AUD |  |  |  |  |  | \n50301 | BARROW SADDLER CARE HOMES | AC-1014 | EUR | 700021 | MX-50 | 1060.0 | 2025-01-01 |  | S\n50308 | BARROW HERON CARE HOMES INC | AC-1015 | EUR | 700022 | MX-40 | 850.0 | 2025-09-01 |  | A\n50343 | CEDAR GROUP BV | AC-1020 | EUR | 700029 | MP-350 | 22370.0 | 2024-01-01 |  | A\n50343 | CEDAR GROUP BV | AC-1020 | EUR | 700030 | MX-10 | 580.0 | 2024-08-01 |  | A\n50343 | CEDAR GROUP BV | AC-1020 | EUR | 700031 | MX-30 | 430.0 | 2023-02-01 |  | A\n50350 | CEDAR ASHBY FREIGHT BV | AC-1021 | EUR |  |  |  |  |  | \n50378 | CEDAR BARROW COURIERS | AC-1025 | EUR | 700036 | MX-30 | 870.0 | 2024-09-01 |  | A\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | EUR | 700037 | MX-30 | 520.0 | 2024-10-01 |  | A\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | EUR | 700038 | MX-10 | 730.0 | 2025-12-01 |  | A\n50406 | CORBEL STANTON STORES LIMITED | AC-1029 | GBP | 700042 | MP-300 | 6890.0 | 2023-06-01 |  | A\n50406 | CORBEL STANTON STORES LIMITED | AC-1029 | GBP | 700043 | MX-30 | 280.0 | 2024-04-01 |  | A\n50427 | DUNMORE GROUP | AC-1032 | EUR | 700049 | MP-350 | 12370.0 | 2024-08-01 |  | A\n50427 | DUNMORE GROUP | AC-1032 | EUR | 700050 | MX-40 | 530.0 | 2024-11-01 |  | A\n50427 | DUNMORE GROUP | AC-1032 | EUR | 700051 | MX-50 | 940.0 | 2024-09-01 |  | A\n50427 | DUNMORE GROUP | AC-1032 | EUR | 700052 | MX-55 | 3870.0 | 2024-06-01 |  | A\n50441 | DUNMORE ASHBY LEISURE INC | AC-1034 | EUR | 700053 | MX-10 | 750.0 | 2023-02-01 |  | A\n50448 | DUNMORE HALLAM TAVERNS LTD | AC-1035 | EUR | 700054 | MX-40 | 790.0 | 2023-05-01 |  | A\n50490 | FENWICK EMBER FREIGHT | AC-1041 | EUR |  |  |  |  |  | \n50546 | GARNET LINDEN MARKETS LIMITED | AC-1049 | USD |  |  |  |  |  | \n50560 | GARNET HALLAM GROCERS LTD | AC-1051 | EUR |  |  |  |  |  | \n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR | 700079 | MP-100 | 690.0 | 2023-06-01 | 2026-09-30 | C\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR | 700080 | MP-200 | 2000.0 | 2026-10-01 |  | A\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR | 700081 | MX-40 | 810.0 | 2025-02-01 |  | A\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | EUR | 700084 | MP-100 | 490.0 | 2025-01-01 |  | A\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | EUR | 700085 | MX-50 | 870.0 | 2023-06-01 |  | A\n50651 | IVYBRIDGE IVYBRIDGE MARKETS BV | AC-1064 | EUR | 700100 | MX-20 | 330.0 | 2024-01-01 |  | A\n50686 | KESTREL SELBY LEISURE BV | AC-1069 | EUR | 700107 | MP-100 | 1190.0 | 2024-08-01 |  | A\n50714 | LARCH ROWAN KITCHENS LTD | AC-1073 | AUD | 700115 | MP-100 | 440.0 | 2025-02-01 |  | A\n50714 | LARCH ROWAN KITCHENS LTD | AC-1073 | AUD | 700116 | MX-10 | 1230.0 | 2024-11-01 |  | G\n50735 | LOMOND LARCH HOTELS INC | AC-1076 | EUR |  |  |  |  |  | \n50756 | MERROW GROUP INC | AC-1079 | EUR | 700124 | MP-350 | 10460.0 | 2023-01-01 |  | A\n50756 | MERROW GROUP INC | AC-1079 | EUR | 700125 | MX-40 | 580.0 | 2023-12-01 |  | A\n50756 | MERROW GROUP INC | AC-1079 | EUR | 700126 | MX-20 | 800.0 | 2024-03-01 |  | A\n50805 | NORBURY NORBURY MARKETS LIMITED | AC-1086 | EUR | 700135 | MP-200 | 1730.0 | 2024-05-01 |  | G\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | 700138 | MP-350 | 16000.0 | 2024-12-01 |  | A\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | 700139 | MX-10 | 690.0 | 2025-06-01 | 2026-02-28 | C\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | 700140 | MX-20 | 530.0 | 2025-10-01 |  | A\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | 700141 | MX-55 | 3470.0 | 2024-12-01 |  | A\n50833 | ORCHARD QUARRY LEISURE LTD | AC-1090 | EUR |  |  |  |  |  | \n50840 | ORCHARD CORBEL LEISURE LTD | AC-1091 | EUR |  |  |  |  |  | \n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR | 700146 | MP-100 | 1120.0 | 2025-06-01 |  | G\n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR | 700147 | MX-40 | 600.0 | 2023-03-01 |  | A\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR | 700148 | MP-200 | 1450.0 | 2023-12-01 |  | A\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR | 700149 | MX-30 | 920.0 | 2025-09-01 |  | A\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR | 700167 | MP-300 | 5890.0 | 2025-03-01 |  | A\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR | 700168 | MX-10 | 450.0 | 2025-04-01 |  | A\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR | 700169 | MX-50 | 1160.0 | 2025-08-01 |  | A\n50952 | KESTREL STORES | AC-1107 | EUR | 700176 | MP-100 | 970.0 | 2023-03-01 |  | A\n50952 | KESTREL STORES | AC-1107 | EUR | 700177 | MX-10 | 1160.0 | 2025-07-01 |  | A\n50959 | SORREL TAVERNS LIMITED | AC-1108 | AUD | 700178 | MP-300 | 7870.0 | 2025-02-01 |  | A\n50959 | SORREL TAVERNS LIMITED | AC-1108 | AUD | 700179 | MX-40 | 880.0 | 2024-03-01 |  | A\n50966 | YARROW WAREHOUSING INC | AC-1109 | EUR | 700180 | MP-200 | 1370.0 | 2024-07-01 |  | A\n50987 | TARN HOTELS | AC-1112 | EUR | 700187 | MP-200 | 2700.0 | 2024-09-01 |  | A\n50994 | STANTON LEISURE INC | AC-1113 | EUR | 700188 | MP-100 | 1020.0 | 2024-05-01 |  | A\n50994 | STANTON LEISURE INC | AC-1113 | EUR | 700189 | MX-10 | 530.0 | 2024-04-01 |  | A\n50994 | STANTON LEISURE INC | AC-1113 | EUR | 700190 | MX-20 | 300.0 | 2023-11-01 |  | A\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | EUR | 700199 | MP-100 | 520.0 | 2024-04-01 |  | A\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | EUR | 700200 | MX-20 | 260.0 | 2024-11-01 |  | A\n51029 | YARROW STORES INC | AC-1118 | EUR | 700201 | MP-200 | 2230.0 | 2024-07-01 |  | A\n51029 | YARROW STORES INC | AC-1118 | EUR | 700202 | MX-40 | 740.0 | 2025-07-01 |  | A\n51029 | YARROW STORES INC | AC-1118 | EUR | 700203 | MX-10 | 880.0 | 2023-10-01 |  | A\n51029 | YARROW STORES INC | AC-1118 | EUR | 700204 | MX-20 | 430.0 | 2023-07-01 |  | A\n51057 | MERROW GROCERS INC | AC-1122 | EUR | 700214 | MP-200 | 2150.0 | 2025-01-01 | 2026-07-31 | C\n51057 | MERROW GROCERS INC | AC-1122 | EUR | 700215 | MP-300 | 5630.0 | 2026-08-01 |  | A\n51057 | MERROW GROCERS INC | AC-1122 | EUR | 700216 | MX-10 | 310.0 | 2024-06-01 |  | A\n51078 | DUNMORE KITCHENS | AC-1125 | EUR | 700220 | MP-300 | 7920.0 | 2023-01-01 |  | A\n51078 | DUNMORE KITCHENS | AC-1125 | EUR | 700221 | MX-10 | 390.0 | 2023-01-01 |  | A\n51148 | LARCH MARKETS LTD | AC-1135 | EUR | 700240 | MP-200 | 2860.0 | 2023-08-01 |  | A\n51148 | LARCH MARKETS LTD | AC-1135 | EUR | 700241 | MX-30 | 1050.0 | 2024-07-01 |  | A\n(79 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 33.5,
+   "kind": "thinking",
+   "text": "I'm working out which customers were hit by INC-0802-39: those with an EU live workspace, who on 2026-08-02 held at least one impaired CommittedFeature, either through their own account's subscriptions or through a group-wide entitlement from above. Then I'll total their own bill subscriptions that were active that day, leaving out inherited ones.\n\nI'm listing which products carry the impaired features: the MX-40, MX-30, MX-20 and MP-200 tiers, plus MP-300 and MP-350, which pick up the bulk-import feature through the builds-on chain. MX-55 and MP-100 don't carry any of them. I still need to check the CRM hierarchy, since group-wide subscriptions from a top account reach its subsidiaries.\n\nI'm checking whether tenants with a blank home region could still count as live EU workspaces, and whether the unplaced-workspace rule (CP-16) decides that. I also want to confirm how the billing currency applies to the customer rather than the tenant.\n\nI still need to check the graph for how a workspace's home region is recorded and what the UnplacedWorkspace rule (CP-16) does with it.\n\n"
+  },
+  {
+   "at": 33.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "UnplacedWorkspace"
+   },
+   "output": "## mp:UnplacedWorkspace: Unplaced workspace\nNo home region recorded, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:Workspace, mp:homeRegion\n\n## mp:SandboxWorkspace: Sandbox workspace\nAlso called: test workspace, trial workspace\nNever counts for incident impact or response targets.\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:SandboxCase (CP-25), mp:Workspace\nWorked out from: mp:environment\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:environment\n\n## mp:hasWorkspace: has workspace\nLinks: mp:Account -> mp:Workspace\nReverse: mp:workspaceOf\nExample: account/AC-1001 mp:hasWorkspace workspace/t-aldergrou-210\nLeads to: mp:workspaceOf\nWorked out from: mp:billedAs, mp:workspaceOf, mp:workspaceOn\nUsed by procedures: mp:FindAffectedCustomers\n\nOther matches: mp:workspaceOf, mp:workspaceOn, mp:SandboxCase, mp:FindAffectedCustomers, mp:CalculateUptime",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 33.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "homeRegion"
+   },
+   "output": "## mp:homeRegion: home region\nLinks: mp:Workspace -> mp:Region\nExample: workspace/t-marlpitte-211 mp:homeRegion region/us\nLeads to: mp:UnplacedWorkspace (CP-16)\n\n## mp:UnplacedWorkspace: Unplaced workspace\nNo home region recorded, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:Workspace, mp:homeRegion\n\n## mp:Region: Region\nProperties from it: none declared\nProperties pointing to it: mp:homeRegion, mp:inRegion\n\n## mp:inRegion: in region\nLinks: any -> mp:Region\nExample: maintenance/MW-136 mp:inRegion region/eu\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\nOther matches: mp:CalculateUptime, mp:ProtectedWindow",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 33.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CP-12 group-wide subscription reach"
+   },
+   "output": "## mp:GroupWideProduct: Group-wide product\nServes the paying account and every account beneath it, at any depth. Other products serve only the account that pays.\nPolicy: CP-12\nIs a kind of: mp:Product\nProperties from it: none declared\nLeads to: mp:Product, mp:benefitsFrom (CP-12)\nWorked out from: mp:scopeCode\n\n## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: account/AC-1019 mp:benefitsFrom subscription/700026\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\n## mp:Subscription: Subscription\nKinds of it: mp:SuspendedSubscription, mp:UsableSubscription\nProperties from it: mp:forProduct\nProperties pointing to it: mp:benefitsFrom (CP-12), mp:hasSubscription\nWorked out from: mp:SuspendedSubscription, mp:UsableSubscription (CP-13)\n\n## mp:CurrentSubscription: Current subscription\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:hasSubscription: has subscription\nLinks: mp:BillingRecord -> mp:Subscription\nExample: billing/51211 mp:hasSubscription subscription/700265\nLeads to: mp:holds\n\nOther matches: mp:SuspendedSubscription, mp:CancelledSubscription, mp:GraceSubscription, mp:UsableSubscription, mp:holds, mp:CalculateCredit",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 36.4,
+   "kind": "thinking",
+   "text": "I'm guessing the ontology's graph already computes this, so I'll query it for accounts whose subscriptions give access to the impaired features. The chain should run from workspace to subscription to product to feature. I still need to check whether the CP-13 \"usable\" state counts as active or whether it differs from suspended.\n\nI'm checking the state codes next: active, suspended, cancelled, and possibly grace. I want to see how UsableSubscription and SuspendedSubscription are defined, and what CP-13 falls under.\n\n"
+  },
+  {
+   "at": 36.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "UsableSubscription"
+   },
+   "output": "## mp:UsableSubscription: Usable subscription\nAlso called: active subscription\nActive (A), in grace (G) or cancelled (C), so not suspended (S). It is active on a day when it is usable, startedOn <= day, and day <= endedOn if there is one. Only the latest state is kept, so apply it to any date.\nPolicy: CP-13\nIs a kind of: mp:Subscription\nProperties from it: none declared\nLeads to: mp:Subscription\nWorked out from: mp:CancelledSubscription, mp:CurrentSubscription, mp:GraceSubscription\n\n## mp:CancelledSubscription: Cancelled subscription\nStill usable up to and including its end date.\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:Subscription: Subscription\nKinds of it: mp:SuspendedSubscription, mp:UsableSubscription\nProperties from it: mp:forProduct\nProperties pointing to it: mp:benefitsFrom (CP-12), mp:hasSubscription\nWorked out from: mp:SuspendedSubscription, mp:UsableSubscription (CP-13)\n\n## mp:CurrentSubscription: Current subscription\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:hasSubscription: has subscription\nLinks: mp:BillingRecord -> mp:Subscription\nExample: billing/51211 mp:hasSubscription subscription/700265\nLeads to: mp:holds\n\nOther matches: mp:SuspendedSubscription, mp:GraceSubscription, mp:endedOn, mp:benefitsFrom, mp:holds, mp:CalculateCredit",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 36.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "SuspendedSubscription"
+   },
+   "output": "## mp:SuspendedSubscription: Suspended subscription\nGives no entitlement at all.\nIs a kind of: mp:Subscription\nProperties from it: none declared\nLeads to: mp:Subscription\nWorked out from: mp:billingState\n\n## mp:UsableSubscription: Usable subscription\nAlso called: active subscription\nActive (A), in grace (G) or cancelled (C), so not suspended (S). It is active on a day when it is usable, startedOn <= day, and day <= endedOn if there is one. Only the latest state is kept, so apply it to any date.\nPolicy: CP-13\nIs a kind of: mp:Subscription\nProperties from it: none declared\nLeads to: mp:Subscription\nWorked out from: mp:CancelledSubscription, mp:CurrentSubscription, mp:GraceSubscription\n\n## mp:Subscription: Subscription\nKinds of it: mp:SuspendedSubscription, mp:UsableSubscription\nProperties from it: mp:forProduct\nProperties pointing to it: mp:benefitsFrom (CP-12), mp:hasSubscription\nWorked out from: mp:SuspendedSubscription, mp:UsableSubscription (CP-13)\n\n## mp:CurrentSubscription: Current subscription\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:hasSubscription: has subscription\nLinks: mp:BillingRecord -> mp:Subscription\nExample: billing/51211 mp:hasSubscription subscription/700265\nLeads to: mp:holds\n\nOther matches: mp:CancelledSubscription, mp:GraceSubscription, mp:billingState, mp:benefitsFrom, mp:holds, mp:CalculateCredit",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 36.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "GraceSubscription"
+   },
+   "output": "## mp:GraceSubscription: Subscription in grace\nPayment is late but the customer keeps full use.\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:UsableSubscription: Usable subscription\nAlso called: active subscription\nActive (A), in grace (G) or cancelled (C), so not suspended (S). It is active on a day when it is usable, startedOn <= day, and day <= endedOn if there is one. Only the latest state is kept, so apply it to any date.\nPolicy: CP-13\nIs a kind of: mp:Subscription\nProperties from it: none declared\nLeads to: mp:Subscription\nWorked out from: mp:CancelledSubscription, mp:CurrentSubscription, mp:GraceSubscription\n\n## mp:Subscription: Subscription\nKinds of it: mp:SuspendedSubscription, mp:UsableSubscription\nProperties from it: mp:forProduct\nProperties pointing to it: mp:benefitsFrom (CP-12), mp:hasSubscription\nWorked out from: mp:SuspendedSubscription, mp:UsableSubscription (CP-13)\n\n## mp:CurrentSubscription: Current subscription\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:hasSubscription: has subscription\nLinks: mp:BillingRecord -> mp:Subscription\nExample: billing/51211 mp:hasSubscription subscription/700265\nLeads to: mp:holds\n\nOther matches: mp:SuspendedSubscription, mp:CancelledSubscription, mp:billingState, mp:benefitsFrom, mp:holds, mp:CalculateCredit",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 40.9,
+   "kind": "thinking",
+   "text": "I'm setting the usable condition: the state must be A, G, or C, and the day, 2026-08-02, has to fall between startedOn and endedOn. I'll lean on SQL for it, though the group-wide part means walking the CRM hierarchy from the customer's crm_ref through to the parent account. I'm also checking which products carry scope G, and so far only MP-350 and MX-55 look like they do.\n\nI'm checking the scope_cd values again, and the table marks MX-55 as G as well, so MP-350 and MX-55 both carry group scope. I want to confirm that and see whether the CRM parent link actually maps from the customer's crm_ref, so I'll look at the graph for the affected accounts directly.\n\n"
+  },
+  {
+   "at": 40.9,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?a ?s WHERE { ?a mp:benefitsFrom ?s } LIMIT 20"
+   },
+   "output": "a | s\naccount/AC-1019 | subscription/700026\naccount/AC-1035 | subscription/700052\naccount/AC-1041 | subscription/700062\naccount/AC-1043 | subscription/700062\naccount/AC-1047 | subscription/700067\naccount/AC-1049 | subscription/700067\naccount/AC-1051 | subscription/700067\naccount/AC-1065 | subscription/700099\naccount/AC-1093 | subscription/700141\naccount/AC-1008 | subscription/700015\naccount/AC-1010 | subscription/700015\naccount/AC-1013 | subscription/700018\naccount/AC-1019 | subscription/700023\naccount/AC-1022 | subscription/700029\naccount/AC-1024 | subscription/700029\naccount/AC-1035 | subscription/700049\naccount/AC-1041 | subscription/700059\naccount/AC-1043 | subscription/700059\naccount/AC-1047 | subscription/700064\naccount/AC-1049 | subscription/700064\n(20 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 41.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE acct_id IN (SELECT crm_ref FROM bill_customers) OR parent_acct_id IS NOT NULL ORDER BY acct_id"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1001 | Alder Group | customer | Retail | AU |  | L\nAC-1002 | Alder Ashby Markets | customer | Retail | DE | AC-1001 | W\nAC-1003 | Alder Fairlea Markets | customer | Retail | DE | AC-1002 | L\nAC-1004 | Alder Sorrel Outfitters | customer | Retail | DE | AC-1001 | L\nAC-1005 | Alder Silver Markets | customer | Retail | GB | AC-1001 | L\nAC-1006 | Ashby Group | customer | Retail | AU |  | L\nAC-1007 | Ashby Silver Stores | customer | Retail | IE | AC-1006 | L\nAC-1008 | Ashby Thistle Outfitters | customer | Retail | US | AC-1007 | L\nAC-1009 | Ashby Willow Markets | customer | Retail | US | AC-1006 | L\nAC-1010 | Ashby Wainwright Stores | customer | Retail | SG | AC-1009 | L\nAC-1011 | Barrow Group | customer | Care | US |  | L\nAC-1012 | Barrow Eastgate Clinics | customer | Care | US | AC-1011 | L\nAC-1013 | Barrow Willow Homecare | customer | Care | GB | AC-1012 | L\nAC-1014 | Barrow Saddler Care Homes | customer | Care | NL | AC-1011 | L\nAC-1015 | Barrow Heron Care Homes | customer | Care | DE | AC-1011 | L\nAC-1016 | Bramble Group | customer | Retail | AU |  | L\nAC-1017 | Bramble Eastgate Markets | customer | Retail | GB | AC-1016 | L\nAC-1018 | Bramble Foxley Stores | customer | Retail | US | AC-1016 | L\nAC-1019 | Bramble Silver Stores | customer | Retail | GB | AC-1018 | L\nAC-1020 | Cedar Group | customer | Logistics | NL |  | L\nAC-1021 | Cedar Ashby Freight | customer | Logistics | IE | AC-1020 | L\nAC-1022 | Cedar Ember Warehousing | customer | Logistics | GB | AC-1021 | L\nAC-1023 | Cedar Lomond Warehousing | customer | Logistics | US | AC-1020 | L\nAC-1024 | Cedar Corbel Couriers | customer | Logistics | GB | AC-1023 | L\nAC-1025 | Cedar Barrow Couriers | customer | Logistics | DE | AC-1020 | L\nAC-1026 | Cedar Quarry Warehousing | customer | Logistics | DE | AC-1020 | L\nAC-1027 | Corbel Group | customer | Retail | US |  | L\nAC-1028 | Corbel Ashby Stores | customer | Retail | AU | AC-1027 | L\nAC-1029 | Corbel Stanton Stores | customer | Retail | GB | AC-1027 | L\nAC-1030 | Corbel Silver Markets | customer | Retail | GB | AC-1027 | L\nAC-1031 | Corbel Pemberton Grocers | customer | Retail | SG | AC-1030 | L\nAC-1032 | Dunmore Group | customer | Hospitality | DE |  | L\nAC-1033 | Dunmore Sorrel Taverns | customer | Hospitality | AU | AC-1032 | L\nAC-1034 | Dunmore Ashby Leisure | customer | Hospitality | IE | AC-1032 | L\nAC-1035 | Dunmore Hallam Taverns | customer | Hospitality | DE | AC-1034 | L\nAC-1036 | Ember Group | customer | Care | GB |  | L\nAC-1037 | Ember Calder Care Homes | customer | Care | CA | AC-1036 | W\nAC-1038 | Ember Thistle Care Homes | customer | Care | GB | AC-1036 | L\nAC-1039 | Fenwick Group | customer | Logistics | GB |  | L\nAC-1040 | Fenwick Larch Haulage | customer | Logistics | US | AC-1039 | L\nAC-1041 | Fenwick Ember Freight | customer | Logistics | DE | AC-1040 | L\nAC-1042 | Fenwick Saddler Haulage | customer | Logistics | GB | AC-1039 | L\nAC-1043 | Fenwick Silver Warehousing | customer | Logistics | US | AC-1042 | L\nAC-1044 | Fenwick Linden Freight | customer | Logistics | US | AC-1039 | L\nAC-1045 | Garnet Group | customer | Retail | GB |  | L\nAC-1046 | Garnet Yarrow Stores | customer | Retail | SG | AC-1045 | L\nAC-1047 | Garnet Thistle Outfitters | customer | Retail | US | AC-1046 | L\nAC-1048 | Garnet Yarrow Grocers | customer | Retail | GB | AC-1045 | L\nAC-1049 | Garnet Linden Markets | customer | Retail | US | AC-1048 | L\nAC-1050 | Garnet Glenmoor Grocers | customer | Retail | GB | AC-1045 | W\nAC-1051 | Garnet Hallam Grocers | customer | Retail | IE | AC-1050 | L\nAC-1052 | Garnet Kingsmead Outfitters | customer | Retail | US | AC-1045 | L\nAC-1053 | Hallam Group | customer | Retail | AU |  | L\nAC-1054 | Hallam Upton Outfitters | customer | Retail | US | AC-1053 | L\nAC-1055 | Hallam Fenwick Outfitters | customer | Retail | GB | AC-1054 | L\nAC-1056 | Hallam Hallam Outfitters | customer | Retail | DE | AC-1053 | L\nAC-1057 | Hallam Wainwright Outfitters | customer | Retail | SG | AC-1056 | L\nAC-1058 | Hallam Otter Outfitters | customer | Retail | DE | AC-1053 | W\nAC-1059 | Hallam Tarn Outfitters | customer | Retail | US | AC-1058 | L\nAC-1060 | Hazel Group | customer | Hospitality | AU |  | L\nAC-1061 | Hazel Alder Kitchens | customer | Hospitality | US | AC-1060 | L\nAC-1062 | Hazel Alder Hotels | customer | Hospitality | AU | AC-1060 | L\nAC-1063 | Ivybridge Group | customer | Retail | GB |  | L\nAC-1064 | Ivybridge Ivybridge Markets | customer | Retail | DE | AC-1063 | L\nAC-1065 | Ivybridge Harbour Grocers | customer | Retail | GB | AC-1064 | L\nAC-1066 | Ivybridge Larch Stores | customer | Retail | US | AC-1063 | W\nAC-1067 | Ivybridge Linden Markets | customer | Retail | CA | AC-1063 | L\nAC-1068 | Kestrel Group | customer | Hospitality | GB |  | L\nAC-1069 | Kestrel Selby Leisure | customer | Hospitality | DE | AC-1068 | L\nAC-1070 | Kestrel Lomond Taverns | customer | Hospitality | GB | AC-1068 | L\nAC-1071 | Larch Group | customer | Hospitality | GB |  | L\nAC-1072 | Larch Saddler Taverns | customer | Hospitality | AU | AC-1071 | L\nAC-1073 | Larch Rowan Kitchens | customer | Hospitality | AU | AC-1071 | W\nAC-1074 | Larch Redfern Kitchens | customer | Hospitality | US | AC-1073 | L\nAC-1075 | Lomond Group | customer | Hospitality | GB |  | L\nAC-1076 | Lomond Larch Hotels | customer | Hospitality | DE | AC-1075 | L\nAC-1077 | Lomond Oakhurst Kitchens | customer | Hospitality | US | AC-1075 | W\nAC-1078 | Lomond Stanton Leisure | customer | Hospitality | US | AC-1075 | L\nAC-1079 | Merrow Group | customer | Logistics | DE |  | L\nAC-1080 | Merrow Orchard Warehousing | customer | Logistics | GB | AC-1079 | L\nAC-1081 | Merrow Tarn Haulage | customer | Logistics | US | AC-1079 | L\nAC-1082 | Merrow Kestrel Haulage | customer | Logistics | US | AC-1079 | L\nAC-1083 | Merrow Eastgate Couriers | customer | Logistics | US | AC-1082 | L\nAC-1084 | Norbury Group | customer | Retail | GB |  | L\nAC-1085 | Norbury Sorrel Outfitters | customer | Retail | GB | AC-1084 | L\nAC-1086 | Norbury Norbury Markets | customer | Retail | IE | AC-1084 | L\nAC-1087 | Norbury Barrow Outfitters | customer | Retail | GB | AC-1084 | L\nAC-1088 | Orchard Group | customer | Hospitality | IE |  | L\nAC-1089 | Orchard Sorrel Kitchens | customer | Hospitality | GB | AC-1088 | L\nAC-1090 | Orchard Quarry Leisure | customer | Hospitality | DE | AC-1088 | L\nAC-1091 | Orchard Corbel Leisure | customer | Hospitality | IE | AC-1088 | L\nAC-1092 | Orchard Barrow Kitchens | customer | Hospitality | GB | AC-1088 | W\nAC-1093 | Orchard Upton Kitchens | customer | Hospitality | AU | AC-1092 | L\nAC-1094 | Pemberton Group | customer | Logistics | US |  | L\nAC-1095 | Pemberton Dovetail Warehousing | customer | Logistics | NL | AC-1094 | L\nAC-1096 | Pemberton Willow Freight | customer | Logistics | DE | AC-1094 | L\nAC-1097 | Pemberton Copper Couriers | customer | Logistics | GB | AC-1096 | L\nAC-1098 | Ivybridge Hotels | customer | Hospitality | GB |  | L\nAC-1099 | Tarn Care Homes | customer | Care | AU |  | L\nAC-1100 | Yarrow Couriers | customer | Logistics | GB |  | L\nAC-1101 | Wainwright Couriers | customer | Logistics | GB |  | L\nAC-1102 | Wainwright Hotels | customer | Hospitality | GB |  | L\nAC-1103 | Maple Taverns | customer | Hospitality | GB |  | L\nAC-1104 | Saddler Taverns | customer | Hospitality | DE |  | W\nAC-1106 | Hazel Care Homes | customer | Care | GB |  | X\nAC-1107 | Kestrel Stores | customer | Retail | IE |  | L\nAC-1108 | Sorrel Taverns | customer | Hospitality | AU |  | L\nAC-1109 | Yarrow Warehousing | customer | Logistics | DE |  | L\nAC-1110 | Glenmoor Homecare | customer | Care | GB |  | L\nAC-1111 | Juniper Warehousing | customer | Logistics | US |  | L\nAC-1112 | Tarn Hotels | customer | Hospitality | NL |  | L\nAC-1113 | Stanton Leisure | customer | Hospitality | DE |  | L\nAC-1114 | Bramble Grocers | customer | Retail | SG |  | W\nAC-1115 | Alder Haulage | customer | Logistics | GB |  | L\nAC-1116 | Millbrook Grocers | customer | Retail | GB |  | L\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L\nAC-1118 | Yarrow Stores | customer | Retail | NL |  | L\nAC-1119 | Calder Homecare | customer | Care | CA |  | L\nAC-1120 | Oakhurst Clinics | customer | Care | GB |  | L\nAC-1121 | Corbel Leisure | customer | Hospitality | CA |  | L\nAC-1122 | Merrow Grocers | customer | Retail | NL |  | L\nAC-1123 | Cedar Kitchens | customer | Hospitality | GB |  | L\nAC-1124 | Garnet Stores | customer | Retail | GB |  | L\nAC-1125 | Dunmore Kitchens | customer | Hospitality | DE |  | L\nAC-1126 | Kestrel Nursing | customer | Care | GB |  | L\nAC-1127 | Kestrel Leisure | customer | Hospitality | GB |  | L\nAC-1128 | Ember Warehousing | customer | Logistics | US |  | L\nAC-1129 | Silver Warehousing | customer | Logistics | GB |  | L\nAC-1130 | Birch Homecare | customer | Care | GB |  | L\nAC-1132 | Rowan Leisure | customer | Hospitality | CA |  | L\nAC-1133 | Millbrook Warehousing | customer | Logistics | US |  | W\nAC-1134 | Fenwick Kitchens | customer | Hospitality | GB |  | L\nAC-1135 | Larch Markets | customer | Retail | DE |  | L\nAC-1136 | Alder Nursing | customer | Care | GB |  | L\nAC-1137 | Upton Nursing | customer | Care | US |  | X\nAC-1138 | Fenwick Markets | customer | Retail | CA |  | L\nAC-1145 | Marlpit Test 1 | internal | Logistics | US |  | L\nAC-1146 | Marlpit Test 2 | internal | Logistics | CA |  | L\nAC-1147 | Marlpit Test 3 | internal | Hospitality | GB |  | L\nAC-1148 | Marlpit Test 4 | internal | Retail | DE |  | L\nAC-1149 | Marlpit Test 5 | internal | Retail | GB |  | L\nAC-1150 | Marlpit Test 6 | internal | Retail | US |  | L\n(142 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 54.2,
+   "kind": "thinking",
+   "text": "I'm checking whether the graph's benefitsFrom data already covers the date filter, and then querying it for the affected accounts with a SPARQL query on workspace type and EU home region.\n\nI'm working through the SQL side now, since the graph's benefitsFrom data may not reflect the active-day check. First I'm pulling EU live customers and noting that workspaces with no home region can't be placed, so they need separate handling.\n\nI'm going to compute this in SQL: listing the subscriptions active on 2026-08-02 along with their SKU features, and mapping customers to CRM accounts.\n\nI'm checking which SKUs carry the impaired features, and I'm tracing how MP-350 inherits them through its build chain from MP-300 and MP-200.\n\nI'm checking how MP-350 picks up the impaired features through MP-200 and MP-300 in the build chain. Then I'm going to write a SQL query that sums each customer's own subscriptions that are usable on 2026-08-02, whatever the product, since I think every one of them counts.\n\nI'm checking which subscriptions held by each account count as entitled to the impaired features, including those inherited from an ancestor's group-wide MP-350 subscription.\n\nNext I'm checking how the ancestor's group-wide MP-350 subscription reaches its descendants, since only that one carries the impaired features across the account chain. Then I'm querying the SQL to confirm the parent-account links.\n\n"
+  },
+  {
+   "at": 54.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE anc(acct, anc_acct) AS (\n  SELECT acct_id, parent_acct_id FROM crm_accounts WHERE parent_acct_id IS NOT NULL\n  UNION ALL\n  SELECT a.acct, c.parent_acct_id FROM anc a JOIN crm_accounts c ON c.acct_id=a.anc_acct WHERE c.parent_acct_id IS NOT NULL\n),\neu AS (SELECT DISTINCT bill_cust_no FROM prod_tenants WHERE home_region='eu' AND env='live'),\nusable AS (SELECT s.*, c.crm_ref, c.currency FROM bill_subscriptions s JOIN bill_customers c ON c.cust_no=s.cust_no\n  WHERE s.state IN ('A','G','C') AND s.start_date<='2026-08-02' AND (s.end_date IS NULL OR s.end_date>='2026-08-02'))\nSELECT c.cust_no, c.legal_name, c.currency, c.crm_ref,\n (SELECT group_concat(u.sku) FROM usable u WHERE u.cust_no=c.cust_no) AS own_skus,\n (SELECT group_concat(u.sku) FROM usable u JOIN bill_customers b ON b.cust_no=u.cust_no JOIN anc a ON a.anc_acct=b.crm_ref WHERE a.acct=c.crm_ref AND u.sku='MP-350') AS group_from_above\nFROM bill_customers c\nWHERE c.cust_no IN (SELECT bill_cust_no FROM eu)\nORDER BY c.cust_no"
+   },
+   "output": "cust_no | legal_name | currency | crm_ref | own_skus | group_from_above\n50217 | ALDER ASHBY MARKETS INC | EUR | AC-1002 | MP-300,MX-10 | \n50224 | ALDER FAIRLEA MARKETS | EUR | AC-1003 | MP-300,MX-30,MX-40 | \n50231 | ALDER SORREL OUTFITTERS BV | EUR | AC-1004 | MP-200,MX-10 | \n50252 | ASHBY SILVER STORES LTD | EUR | AC-1007 |  | MP-350\n50273 | ASHBY WAINWRIGHT STORES INC | AUD | AC-1010 |  | MP-350\n50301 | BARROW SADDLER CARE HOMES | EUR | AC-1014 |  | MP-350\n50308 | BARROW HERON CARE HOMES INC | EUR | AC-1015 | MX-40 | MP-350\n50343 | CEDAR GROUP BV | EUR | AC-1020 | MP-350,MX-10,MX-30 | \n50350 | CEDAR ASHBY FREIGHT BV | EUR | AC-1021 |  | MP-350\n50378 | CEDAR BARROW COURIERS | EUR | AC-1025 | MX-30 | MP-350\n50385 | CEDAR QUARRY WAREHOUSING BV | EUR | AC-1026 | MX-30,MX-10 | MP-350\n50406 | CORBEL STANTON STORES LIMITED | GBP | AC-1029 | MP-300,MX-30 | \n50427 | DUNMORE GROUP | EUR | AC-1032 | MP-350,MX-40,MX-50,MX-55 | \n50441 | DUNMORE ASHBY LEISURE INC | EUR | AC-1034 | MX-10 | MP-350\n50448 | DUNMORE HALLAM TAVERNS LTD | EUR | AC-1035 | MX-40 | MP-350\n50490 | FENWICK EMBER FREIGHT | EUR | AC-1041 |  | MP-350\n50546 | GARNET LINDEN MARKETS LIMITED | USD | AC-1049 |  | MP-350\n50560 | GARNET HALLAM GROCERS LTD | EUR | AC-1051 |  | MP-350\n50595 | HALLAM HALLAM OUTFITTERS INC | EUR | AC-1056 | MP-100,MX-40 | \n50609 | HALLAM OTTER OUTFITTERS BV | EUR | AC-1058 | MP-100,MX-50 | \n50651 | IVYBRIDGE IVYBRIDGE MARKETS BV | EUR | AC-1064 | MX-20 | MP-350\n50686 | KESTREL SELBY LEISURE BV | EUR | AC-1069 | MP-100 | \n50714 | LARCH ROWAN KITCHENS LTD | AUD | AC-1073 | MP-100,MX-10 | \n50735 | LOMOND LARCH HOTELS INC | EUR | AC-1076 |  | MP-350\n50756 | MERROW GROUP INC | EUR | AC-1079 | MP-350,MX-40,MX-20 | \n50805 | NORBURY NORBURY MARKETS LIMITED | EUR | AC-1086 | MP-200 | \n50819 | ORCHARD GROUP LTD | EUR | AC-1088 | MP-350,MX-20,MX-55 | \n50833 | ORCHARD QUARRY LEISURE LTD | EUR | AC-1090 |  | MP-350\n50840 | ORCHARD CORBEL LEISURE LTD | EUR | AC-1091 |  | MP-350\n50868 | PEMBERTON DOVETAIL WAREHOUSING | EUR | AC-1095 | MP-100,MX-40 | \n50875 | PEMBERTON WILLOW FREIGHT LTD | EUR | AC-1096 | MP-200,MX-30 | \n50931 | SADDLER TAVERNS LIMITED | EUR | AC-1104 | MP-300,MX-10,MX-50 | \n50952 | KESTREL STORES | EUR | AC-1107 | MP-100,MX-10 | \n50959 | SORREL TAVERNS LIMITED | AUD | AC-1108 | MP-300,MX-40 | \n50966 | YARROW WAREHOUSING INC | EUR | AC-1109 | MP-200 | \n50987 | TARN HOTELS | EUR | AC-1112 | MP-200 | \n50994 | STANTON LEISURE INC | EUR | AC-1113 | MP-100,MX-10,MX-20 | \n51022 | FAIRLEA OUTFITTERS INC | EUR | AC-1117 | MP-100,MX-20 | \n51029 | YARROW STORES INC | EUR | AC-1118 | MP-200,MX-40,MX-10,MX-20 | \n51057 | MERROW GROCERS INC | EUR | AC-1122 | MP-300,MX-10 | \n51078 | DUNMORE KITCHENS | EUR | AC-1125 | MP-300,MX-10 | \n51148 | LARCH MARKETS LTD | EUR | AC-1135 | MP-200,MX-30 | \n(42 rows)",
+   "failed": false,
+   "ms": 11
+  },
+  {
+   "at": 72.7,
+   "kind": "thinking",
+   "text": "I'm checking whether Cedar Ashby (AC-1021) inherits the MP-350 meter through its parent, Cedar Group (AC-1020), which holds the meter directly.\n\nI'm now working out which EUR customers in the live tenant are entitled to the impaired SKUs, both from their own subscriptions and through group-from-above inheritance. I'll go through each EUR customer against the list of impaired products.\n\nI'm going through the remaining EUR customers and checking each one's MX-40 or MP-350 entitlement, either direct or inherited from the group above. Most of them come out as affected, and a few still need the subscription dates checked against the day in question.\n\nI'm tracing which ancestors of the Garnet Linden account (AC-1049) hold the MP-350 meter, checking Garnet Yarrow Grocers (AC-1048) and Garnet Group (AC-1045) as the likely holders.\n\nI'm running through the remaining EUR customers with the MP-350 and MX-40 entitlements in view. Hallam Otter (AC-1058) has only MP-100 and MX-50 of its own, and its ancestor Hallam Group shows no MP-350 holding, so it doesn't come out as affected. Ivybridge Markets is affected through its MX-20, and I'm now checking Kestrel Selby against its MP-100 and its ancestors.\n\nI'm going through the remaining EUR customers in the Lomond to Pemberton stretch, checking each against the MP-350 and MX-40 entitlements. Lomond, Merrow, Orchard and its sub-accounts come out as affected through the group above or their own subscriptions, and Norbury is affected via its MP-200 subscription, which is still active.\n\nI'm going through the last few EUR customers against the MP-300, MP-200, and MX-20 entitlements. Kestrel Stores has only MP-100 and MX-10 with no ancestor holdings, so it's not affected. The rest, Yarrow Warehousing, Tarn Hotels, Stanton Leisure, Fairlea Outfitters, Yarrow Stores, and Merrow Grocers, come out as affected, with Merrow Grocers' MP-300 subscription active on the day in question.\n\nI'm checking the remaining EUR customers in the list: Dunmore Kitchens is affected through its MP-300 subscription, and Larch Markets through its MP-200. Alder Sorrel also holds MP-200 directly, which is still active. Cedar Group's MP-350 is its own holding. Hallam Otter, Kestrel Selby and Kestrel Stores come out as not entitled, since none of them has an impaired SKU of their own and none of their ancestors holds the MP-350.\n\nI'm checking the remaining EUR customers for any whose only live tenants are unplaced, and find none, since the GBP and USD accounts are outside the scope. I'm also confirming that the affected set is based on each tenant's home region from prod_tenants.\n\nNow I'm listing the affected EUR customers by account ID, having confirmed the MP-350 subscriptions are usable on the day in question.\n\nI'm going back over the EUR customers and realize Barrow Saddler Care Homes (50301) is also affected, since it inherits the MP-350 through its group, so I'm adding it to the list alongside the others I've already confirmed.\n\nNext I'm totaling each affected customer's own usable subscriptions as of 2026-08-02, counting only their direct subscriptions and not anything inherited from ancestors. I'll run the sum query against the explicit list and then check the details.\n\n"
+  },
+  {
+   "at": 72.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff(cust_no) AS (VALUES (50217),(50224),(50231),(50252),(50301),(50308),(50343),(50350),(50378),(50385),(50427),(50441),(50448),(50490),(50560),(50595),(50651),(50735),(50756),(50805),(50819),(50833),(50840),(50868),(50875),(50931),(50966),(50987),(50994),(51022),(51029),(51057),(51078),(51148))\nSELECT s.cust_no, s.sub_no, s.sku, s.monthly_fee, s.start_date, s.end_date, s.state\nFROM bill_subscriptions s JOIN aff USING(cust_no)\nWHERE s.state IN ('A','G','C') AND s.start_date<='2026-08-02' AND (s.end_date IS NULL OR s.end_date>='2026-08-02')\nORDER BY s.cust_no, s.sub_no"
+   },
+   "output": "cust_no | sub_no | sku | monthly_fee | start_date | end_date | state\n50217 | 700004 | MP-300 | 7380.0 | 2025-11-01 |  | A\n50217 | 700005 | MX-10 | 1250.0 | 2023-05-01 |  | A\n50224 | 700006 | MP-300 | 7490.0 | 2024-05-01 |  | A\n50224 | 700007 | MX-30 | 360.0 | 2023-07-01 |  | A\n50224 | 700008 | MX-40 | 330.0 | 2025-05-01 |  | A\n50231 | 700010 | MP-200 | 1450.0 | 2026-07-01 |  | A\n50231 | 700011 | MX-10 | 880.0 | 2024-05-01 |  | A\n50308 | 700022 | MX-40 | 850.0 | 2025-09-01 |  | A\n50343 | 700029 | MP-350 | 22370.0 | 2024-01-01 |  | A\n50343 | 700030 | MX-10 | 580.0 | 2024-08-01 |  | A\n50343 | 700031 | MX-30 | 430.0 | 2023-02-01 |  | A\n50378 | 700036 | MX-30 | 870.0 | 2024-09-01 |  | A\n50385 | 700037 | MX-30 | 520.0 | 2024-10-01 |  | A\n50385 | 700038 | MX-10 | 730.0 | 2025-12-01 |  | A\n50427 | 700049 | MP-350 | 12370.0 | 2024-08-01 |  | A\n50427 | 700050 | MX-40 | 530.0 | 2024-11-01 |  | A\n50427 | 700051 | MX-50 | 940.0 | 2024-09-01 |  | A\n50427 | 700052 | MX-55 | 3870.0 | 2024-06-01 |  | A\n50441 | 700053 | MX-10 | 750.0 | 2023-02-01 |  | A\n50448 | 700054 | MX-40 | 790.0 | 2023-05-01 |  | A\n50595 | 700079 | MP-100 | 690.0 | 2023-06-01 | 2026-09-30 | C\n50595 | 700081 | MX-40 | 810.0 | 2025-02-01 |  | A\n50651 | 700100 | MX-20 | 330.0 | 2024-01-01 |  | A\n50756 | 700124 | MP-350 | 10460.0 | 2023-01-01 |  | A\n50756 | 700125 | MX-40 | 580.0 | 2023-12-01 |  | A\n50756 | 700126 | MX-20 | 800.0 | 2024-03-01 |  | A\n50805 | 700135 | MP-200 | 1730.0 | 2024-05-01 |  | G\n50819 | 700138 | MP-350 | 16000.0 | 2024-12-01 |  | A\n50819 | 700140 | MX-20 | 530.0 | 2025-10-01 |  | A\n50819 | 700141 | MX-55 | 3470.0 | 2024-12-01 |  | A\n50868 | 700146 | MP-100 | 1120.0 | 2025-06-01 |  | G\n50868 | 700147 | MX-40 | 600.0 | 2023-03-01 |  | A\n50875 | 700148 | MP-200 | 1450.0 | 2023-12-01 |  | A\n50875 | 700149 | MX-30 | 920.0 | 2025-09-01 |  | A\n50931 | 700167 | MP-300 | 5890.0 | 2025-03-01 |  | A\n50931 | 700168 | MX-10 | 450.0 | 2025-04-01 |  | A\n50931 | 700169 | MX-50 | 1160.0 | 2025-08-01 |  | A\n50966 | 700180 | MP-200 | 1370.0 | 2024-07-01 |  | A\n50987 | 700187 | MP-200 | 2700.0 | 2024-09-01 |  | A\n50994 | 700188 | MP-100 | 1020.0 | 2024-05-01 |  | A\n50994 | 700189 | MX-10 | 530.0 | 2024-04-01 |  | A\n50994 | 700190 | MX-20 | 300.0 | 2023-11-01 |  | A\n51022 | 700199 | MP-100 | 520.0 | 2024-04-01 |  | A\n51022 | 700200 | MX-20 | 260.0 | 2024-11-01 |  | A\n51029 | 700201 | MP-200 | 2230.0 | 2024-07-01 |  | A\n51029 | 700202 | MX-40 | 740.0 | 2025-07-01 |  | A\n51029 | 700203 | MX-10 | 880.0 | 2023-10-01 |  | A\n51029 | 700204 | MX-20 | 430.0 | 2023-07-01 |  | A\n51057 | 700215 | MP-300 | 5630.0 | 2026-08-01 |  | A\n51057 | 700216 | MX-10 | 310.0 | 2024-06-01 |  | A\n51078 | 700220 | MP-300 | 7920.0 | 2023-01-01 |  | A\n51078 | 700221 | MX-10 | 390.0 | 2023-01-01 |  | A\n51148 | 700240 | MP-200 | 2860.0 | 2023-08-01 |  | A\n51148 | 700241 | MX-30 | 1050.0 | 2024-07-01 |  | A\n(54 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 80.2,
+   "kind": "thinking",
+   "text": "I'm checking off the customers that have no usable subscriptions of their own, so they add nothing. Customer 50651 does have its own MX-20 and stays in, and 50301 has no active subscriptions, which is fine as it is. I was about to double-check something else when the thought trailed off.\n\nI'm going to check whether the graph's entitlement for the group customers matches my own reading, starting with AC-1007. Then I'll work through the running sum of the per-customer totals.\n\nNow I'm adding up the per-customer totals in a running sum, moving from 50805 through the entries up to 51148.\n\nAdding up the running total, I land on 140,870. I'll confirm that figure with a SQL query, and also check the graph's entitlements for one of the group cases, AC-1007.\n\n"
+  },
+  {
+   "at": 80.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT SUM(monthly_fee), COUNT(*) FROM bill_subscriptions s WHERE cust_no IN (50217,50224,50231,50252,50301,50308,50343,50350,50378,50385,50427,50441,50448,50490,50560,50595,50651,50735,50756,50805,50819,50833,50840,50868,50875,50931,50966,50987,50994,51022,51029,51057,51078,51148) AND state IN ('A','G','C') AND start_date<='2026-08-02' AND (end_date IS NULL OR end_date>='2026-08-02')"
+   },
+   "output": "SUM(monthly_fee) | COUNT(*)\n140870.0 | 54\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 80.2,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?a ?s WHERE { ?a mp:benefitsFrom ?s . VALUES ?a { account/AC-1007 account/AC-1021 account/AC-1041 account/AC-1051 } }"
+   },
+   "output": "ValueError: SyntaxError: error at 2:65: expected one of \".\", \":\", ['-' | '0' ..= '9' | '\\u{00B7}' | '\\u{0300}'..='\\u{036F}' |\n'\\u{203F}'..='\\u{2040}'], ['A' ..= 'Z' | 'a' ..= 'z' | '\\u{00C0}'..='\\u{00D6}' | '\\u{00D8}'..='\\u{00F6}'\n| '\\u{00F8}'..='\\u{02FF}' | '\\u{0370}'..='\\u{037D}' | '\\u{037F}'..='\\u{1FFF}'\n| '\\u{200C}'..='\\u{200D}' | '\\u{2070}'..='\\u{218F}' | '\\u{2C00}'..='\\u{2FEF}'\n| '\\u{3001}'..='\\u{D7FF}' | '\\u{F900}'..='\\u{FDCF}' | '\\u{FDF0}'..='\\u{FFFD}'], ['_']",
+   "failed": true,
+   "ms": 0
+  },
+  {
+   "at": 82.0,
+   "kind": "thinking",
+   "text": "The SPARQL query failed because the IRIs were missing angle brackets, so I'll try a simpler check with check_records on the affected items. Then I'll query the graph for AC-1007's benefitsFrom relation.\n\n"
+  },
+  {
+   "at": 82.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?a ?s WHERE { ?a mp:benefitsFrom ?s . FILTER(?a IN (<account/AC-1007>, <account/AC-1021>, <account/AC-1041>, <account/AC-1051>)) }"
+   },
+   "output": "ValueError: SyntaxError: error at 2:77: expected IRI parsing failed",
+   "failed": true,
+   "ms": 2
+  },
+  {
+   "at": 83.5,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?a ?s WHERE { ?a mp:benefitsFrom ?s . FILTER(STR(?a) IN (\"account/AC-1007\", \"account/AC-1021\", \"account/AC-1041\", \"account/AC-1051\")) }"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 85.5,
+   "kind": "thinking",
+   "text": "I'm wondering whether graph IDs look like \"mp:AC-1007\", since an earlier result showed \"account/AC-1019\" as a value and STR might return the full IRI. I'll match on a substring with CONTAINS.\n\n"
+  },
+  {
+   "at": 85.5,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?a ?s WHERE { ?a mp:benefitsFrom ?s . FILTER(CONTAINS(STR(?a), \"AC-1007\") || CONTAINS(STR(?a), \"AC-1021\") || CONTAINS(STR(?a), \"AC-1041\") || CONTAINS(STR(?a), \"AC-1051\")) }"
+   },
+   "output": "a | s\naccount/AC-1041 | subscription/700062\naccount/AC-1051 | subscription/700067\naccount/AC-1041 | subscription/700059\naccount/AC-1051 | subscription/700064\naccount/AC-1007 | subscription/700015\naccount/AC-1021 | subscription/700029\n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 90.3,
+   "kind": "thinking",
+   "text": "I'm checking which group-wide discount each account receives: AC-1021 gets 700029 from the Cedar Group MP-350 entry, and AC-1007 seems to get 700015 through an ancestor, probably AC-1006 in the Ashby Group.\n\nI'm tallying the customer list, which comes to 34 accounts, and the total is 140,870 across 54 subscriptions.\n\n"
+  },
+  {
+   "at": 90.3,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 140870,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "INC-0802-39 (2026-08-02, region eu) impairs six committed features (legacy-feed, inspection-pack, legacy-csv, pay-export, bulk-import, doc-vault). I identified the 34 EUR-billed customers with a live eu workspace that were entitled on 2026-08-02 to one of these features, either through their own usable subscription (MP-200/300/350, MX-20/30/40, including builds-on chains) or through a group-wide MP-350 held by an ancestor account (CP-12). Summing the monthly fees of each customer's own subscriptions usable on that day (states A/G/C, start<=day<=end) gives 140,870 across 54 subscriptions; no tenants were unplaced among the EUR customers."
+  }
+ ],
+ "calls": 17,
+ "usd": 0.017706,
+ "usage": {
+  "input": 36,
+  "cache_write": 51761,
+  "cache_read": 467272,
+  "output": 13119
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 90.3
+}

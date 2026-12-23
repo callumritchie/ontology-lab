@@ -3,6 +3,7 @@ import json
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace as NS
 
@@ -33,7 +34,7 @@ def reply(*blocks, stop="tool_use", out=100):
 class Fake:
     def __init__(self, *replies):
         self.replies, self.sent = list(replies), []
-        self.messages = NS(create=self.create)
+        self.messages = NS(stream=lambda **kw: nullcontext(NS(get_final_message=lambda: self.create(**kw))))
 
     def create(self, **kw):
         self.sent.append(json.loads(json.dumps(kw, default=str)))
@@ -162,6 +163,15 @@ def test_haiku_is_charged_more_for_long_prompts(tmp_path):
     f = Fake(reply(tool("submit_answer", **ANSWER)))
     r = loop.run("q", "A", Ledger(tmp_path / "h.jsonl"), f, model=HAIKU)
     assert f.sent[0]["model"] == HAIKU == r["model"] and r["usd"] < 0.001
+
+
+def test_a_reply_that_breaks_off_partway_is_paid_for_and_tried_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(loop, "RETRY_WAIT", 0)
+    req = httpx.Request("POST", "https://x")
+    for broken in (anthropic.APIStatusError("overloaded", response=httpx.Response(200, request=req), body=None), httpx.RemoteProtocolError("cut")):
+        l = Ledger(tmp_path / f"{type(broken).__name__}.jsonl")
+        r = loop.run("q", "A", l, Flaky([broken], reply(tool("submit_answer", **ANSWER))))
+        assert r["status"] == "submitted" and l.spent() > 0.3 and l.held == pytest.approx(0)
 
 
 def test_the_database_is_read_only():

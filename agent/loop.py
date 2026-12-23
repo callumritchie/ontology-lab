@@ -10,9 +10,9 @@ from agent.pricing import MAX_TOKENS, MODEL, Ledger, OverBudget, cost, usage_of
 from agent.setups import Toolbox, system, tools
 
 EFFORT = "medium"
-MAX_CALLS = 30
+MAX_CALLS = 60
 MAX_TRIES, RETRY_WAIT = 5, 4
-TIMEOUT = 180  # seconds. Calls normally take under 30, and a full-length reply about two minutes
+TIMEOUT = 180  # seconds with nothing arriving
 
 
 def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: None, model=MODEL):
@@ -42,18 +42,25 @@ def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: Non
             return finish("budget", error=str(e))
         entry = dict(run=rid, tag=tag, setup=setup, model=model, usd=held, note="outcome unknown, recorded at worst case")
         try:
-            r = client.messages.create(model=model, max_tokens=MAX_TOKENS, system=[{"type": "text", "text": system(setup), "cache_control": {"type": "ephemeral"}}],
+            with client.messages.stream(model=model, max_tokens=MAX_TOKENS[model], system=[{"type": "text", "text": system(setup), "cache_control": {"type": "ephemeral"}}],
                                        tools=tools(setup), messages=messages, thinking={"type": "adaptive", "display": "summarized"},
-                                       output_config={"effort": EFFORT}, cache_control={"type": "ephemeral"})
+                                       output_config={"effort": EFFORT}, cache_control={"type": "ephemeral"}) as reply:
+                r = reply.get_final_message()
             u = usage_of(r.usage)
             entry = dict(run=rid, tag=tag, setup=setup, model=r.model, **u, usd=cost(u, model))
         except anthropic.APIStatusError as e:  # the API turned it down, so it isn't billed
-            entry = None
-            if e.status_code in (408, 409, 429) or e.status_code >= 500:
-                retry = f"{type(e).__name__}: {e}"
+            retry = f"{type(e).__name__}: {e}"
+            if e.status_code < 400:  # it broke off partway through a reply, so part of it was billed
+                out["usd"] += held
+            elif e.status_code in (408, 409, 429) or e.status_code >= 500:
+                entry = None
             else:
-                return finish("error", error=f"{type(e).__name__}: {e}")
-        except anthropic.APIConnectionError as e:  # it may have finished at the other end, so it stays in the ledger
+                entry = None
+                return finish("error", error=retry)
+        except TypeError:  # a fault in our own code: nothing was sent
+            entry = None
+            raise
+        except Exception as e:  # lost connection or unreadable reply. It may have finished at the other end, so it stays in the ledger
             out["usd"] += held
             retry = f"{type(e).__name__}: {e}"
         finally:

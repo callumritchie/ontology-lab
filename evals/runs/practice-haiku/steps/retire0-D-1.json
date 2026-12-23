@@ -1,0 +1,372 @@
+{
+ "qid": "retire0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "c03d1a0816a9",
+ "tag": "practice-haiku/retire0/D/1",
+ "setup": "D",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Which Irish customers were given short notice of at least one feature retirement? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1007",
+   "AC-1034",
+   "AC-1051",
+   "AC-1088"
+  ],
+  "number": 4,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1117"
+  ],
+  "explanation": "I took the nine Irish accounts, worked out which retiring features each was entitled to on the announcement day (own or group-wide subscriptions, CP-12), and checked the notice window against the service class of the governing agreement (CP-26, CP-04). Order forms and pilot agreements were ignored for class (CP-06, CP-05), and group_cover N agreements were not treated as cover. AC-1007 (Standard), AC-1034, AC-1051 and AC-1088 (Assured) were given under 90/180 days for bulk-import, which had no replacement, with an 88-day window. AC-1117 is left out because two of its own master agreements are in force from December 2025, so its class cannot be determined (CP-04 step 5); the others had no short notice."
+ },
+ "steps": [
+  {
+   "at": 2.2,
+   "kind": "thinking",
+   "text": "I'm looking at what's needed here: finding Irish customers in the CRM accounts and the feature retirements that have short-notice announcements. I still need to check how the ontology defines short notice and the retirement concepts.\n\n"
+  },
+  {
+   "at": 2.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "feature retirement short notice"
+   },
+   "output": "## mp:CheckRetirementNotice: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: mp:NoticeRule, mp:benefitsFrom, mp:replacedBy\n\n## mp:NoticeRule: Notice rule\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nProperties from it: none declared\n  mp:NoticeBasic: mp:minimumDays 30; mp:forClass mp:Basic\n  mp:NoticeStandard: mp:minimumDays 90; mp:forClass mp:Standard\n  mp:NoticeAssured: mp:minimumDays 180; mp:forClass mp:Assured\nUsed by procedures: mp:CheckRetirementNotice\n\n## mp:Retirement: Retirement\nAlso called: deprecation, sunset\nProperties from it: mp:replacedBy, mp:retires\n\n## mp:noticeDays: notice period in days\nLinks: any -> value\nExample: agreement/AGR-3180 mp:noticeDays 60\nUsed by procedures: mp:FindNoticeDeadline\n\n## mp:FindNoticeDeadline: Find the last day to give notice\nAlso called: renewal\nEnd date minus noticeDays, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: mp:endsOn, mp:newEndsOn, mp:noticeDays\n\nOther matches: mp:Feature, mp:RetiringFeature, mp:aboutFeature, mp:CommittedFeature, mp:BetaFeature, mp:impairs, mp:adds, mp:ProtectedWindow, mp:Service",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 2.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_retirements"
+   },
+   "output": "feature_key | announced_on | retires_on | replaced_by\nlegacy-csv | 2026-09-14 | 2027-01-31 | rest-api\nlegacy-feed | 2026-10-05 | 2026-12-28 | custom-reports\nsms-alerts | 2026-10-19 | 2027-02-14 | push-alerts\nrota-templates | 2026-08-03 | 2026-12-31 | multi-site\nbulk-import | 2026-11-02 | 2027-01-29 | \nabsence-trends | 2026-07-20 | 2026-12-31 | group-insights\ndoc-vault | 2026-09-28 | 2027-01-15 | \n(7 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 2.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id, name, kind, country, parent_acct_id, lifecycle_cd FROM crm_accounts WHERE country LIKE '%Ire%' OR country = 'IE'"
+   },
+   "output": "acct_id | name | kind | country | parent_acct_id | lifecycle_cd\nAC-1007 | Ashby Silver Stores | customer | IE | AC-1006 | L\nAC-1021 | Cedar Ashby Freight | customer | IE | AC-1020 | L\nAC-1034 | Dunmore Ashby Leisure | customer | IE | AC-1032 | L\nAC-1051 | Garnet Hallam Grocers | customer | IE | AC-1050 | L\nAC-1086 | Norbury Norbury Markets | customer | IE | AC-1084 | L\nAC-1088 | Orchard Group | customer | IE |  | L\nAC-1091 | Orchard Corbel Leisure | customer | IE | AC-1088 | L\nAC-1107 | Kestrel Stores | customer | IE |  | L\nAC-1117 | Fairlea Outfitters | customer | IE |  | L\n(9 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.8,
+   "kind": "thinking",
+   "text": "I need three things: the customers entitled on announcement day, their service class through the agreements, and whether a replacement is already entitled. Entitlement runs from the product features through subscriptions and customers to CRM accounts. I'll check the graph for the retiring feature and what it benefits from.\n\n"
+  },
+  {
+   "at": 4.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "benefitsFrom entitled customer feature"
+   },
+   "output": "## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: account/AC-1019 mp:benefitsFrom subscription/700026\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\n## mp:CheckRetirementNotice: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: mp:NoticeRule, mp:benefitsFrom, mp:replacedBy\n\n## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:includes: includes\nEvery feature in the product, including those from the products it builds on.\nPolicy: CP-11\nLinks: mp:Product -> mp:Feature\nExample: product/MP-350 mp:includes feature/email-alerts\nWorked out from: mp:adds, mp:buildsOn\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:Service: Service\nAn internal system that features run on. Not something customers buy.\nKinds of it: mp:CriticalService\nProperties from it: mp:needs, mp:prefers\nProperties pointing to it: mp:enhancedBy, mp:failed, mp:maintains, mp:needs, mp:prefers, mp:requires (CP-15), mp:takesDown (CP-14)\nWorked out from: mp:CriticalService\n\nOther matches: mp:Feature, mp:RetiringFeature, mp:aboutFeature, mp:CommittedFeature, mp:BetaFeature, mp:LiveCustomer, mp:WindingDownCustomer, mp:Customer, mp:impairs",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 4.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_sku_features WHERE feature_key IN ('legacy-csv','legacy-feed','sms-alerts','rota-templates','bulk-import','absence-trends','doc-vault','rest-api','custom-reports','push-alerts','multi-site','group-insights')"
+   },
+   "output": "sku | feature_key\nMP-100 | rota-templates\nMP-200 | push-alerts\nMP-200 | sms-alerts\nMP-200 | doc-vault\nMP-300 | multi-site\nMP-300 | bulk-import\nMX-20 | legacy-csv\nMX-40 | rest-api\nMX-40 | legacy-feed\nMX-50 | absence-trends\nMX-50 | custom-reports\nMX-55 | group-insights\n(12 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_customers WHERE crm_ref IN ('AC-1007','AC-1021','AC-1034','AC-1051','AC-1086','AC-1088','AC-1091','AC-1107','AC-1117') OR cust_no IN (SELECT cust_no FROM bill_customers)  AND crm_ref IS NOT NULL"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency\n50210 | ALDER GROUP BV | AC-1001 | AUD\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | EUR\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR\n50238 | ALDER SILVER MARKETS INC | AC-1005 | GBP\n50245 | ASHBY GROUP BV | AC-1006 | AUD\n50252 | ASHBY SILVER STORES LTD | AC-1007 | EUR\n50259 | ASHBY THISTLE OUTFITTERS BV | AC-1008 | USD\n50266 | ASHBY WILLOW MARKETS | AC-1009 | USD\n50273 | ASHBY WAINWRIGHT STORES INC | AC-1010 | AUD\n50280 | BARROW GROUP LTD | AC-1011 | USD\n50287 | BARROW EASTGATE CLINICS INC | AC-1012 | USD\n50294 | BARROW WILLOW HOMECARE LTD | AC-1013 | GBP\n50301 | BARROW SADDLER CARE HOMES | AC-1014 | EUR\n50308 | BARROW HERON CARE HOMES INC | AC-1015 | EUR\n50315 | BRAMBLE GROUP | AC-1016 | AUD\n50322 | BRAMBLE EASTGATE MARKETS INC | AC-1017 | GBP\n50329 | BRAMBLE FOXLEY STORES LTD | AC-1018 | USD\n50336 | BRAMBLE SILVER STORES INC | AC-1019 | GBP\n50343 | CEDAR GROUP BV | AC-1020 | EUR\n50350 | CEDAR ASHBY FREIGHT BV | AC-1021 | EUR\n50357 | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | GBP\n50364 | CEDAR LOMOND WAREHOUSING LTD | AC-1023 | USD\n50371 | CEDAR CORBEL COURIERS LTD | AC-1024 | GBP\n50378 | CEDAR BARROW COURIERS | AC-1025 | EUR\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | EUR\n50392 | CORBEL GROUP LIMITED | AC-1027 | USD\n50399 | CORBEL ASHBY STORES LIMITED | AC-1028 | AUD\n50406 | CORBEL STANTON STORES LIMITED | AC-1029 | GBP\n50413 | CORBEL SILVER MARKETS | AC-1030 | GBP\n50420 | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | AUD\n50427 | DUNMORE GROUP | AC-1032 | EUR\n50434 | DUNMORE SORREL TAVERNS LIMITED | AC-1033 | AUD\n50441 | DUNMORE ASHBY LEISURE INC | AC-1034 | EUR\n50448 | DUNMORE HALLAM TAVERNS LTD | AC-1035 | EUR\n50455 | EMBER GROUP BV | AC-1036 | GBP\n50462 | EMBER CALDER CARE HOMES BV | AC-1037 | USD\n50469 | EMBER THISTLE CARE HOMES INC | AC-1038 | GBP\n50476 | FENWICK GROUP INC | AC-1039 | GBP\n50483 | FENWICK LARCH HAULAGE | AC-1040 | USD\n50490 | FENWICK EMBER FREIGHT | AC-1041 | EUR\n50497 | FENWICK SADDLER HAULAGE BV | AC-1042 | GBP\n50504 | FENWICK SILVER WAREHOUSING | AC-1043 | USD\n50511 | FENWICK LINDEN FREIGHT | AC-1044 | USD\n50518 | GARNET GROUP | AC-1045 | GBP\n50525 | GARNET YARROW STORES BV | AC-1046 | AUD\n50532 | GARNET THISTLE OUTFITTERS LIMITED | AC-1047 | USD\n50539 | GARNET YARROW GROCERS INC | AC-1048 | GBP\n50546 | GARNET LINDEN MARKETS LIMITED | AC-1049 | USD\n50553 | GARNET GLENMOOR GROCERS | AC-1050 | GBP\n50560 | GARNET HALLAM GROCERS LTD | AC-1051 | EUR\n50567 | GARNET KINGSMEAD OUTFITTERS | AC-1052 | USD\n50574 | HALLAM GROUP BV | AC-1053 | AUD\n50581 | HALLAM UPTON OUTFITTERS LTD | AC-1054 | USD\n50588 | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR\n50602 | HALLAM WAINWRIGHT OUTFITTERS INC | AC-1057 | AUD\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | EUR\n50616 | HALLAM TARN OUTFITTERS INC | AC-1059 | USD\n50623 | HAZEL GROUP BV | AC-1060 | AUD\n50630 | HAZEL ALDER KITCHENS BV | AC-1061 | USD\n50637 | HAZEL ALDER HOTELS LTD | AC-1062 | AUD\n50644 | IVYBRIDGE GROUP LIMITED | AC-1063 | GBP\n50651 | IVYBRIDGE IVYBRIDGE MARKETS BV | AC-1064 | EUR\n50658 | IVYBRIDGE HARBOUR GROCERS | AC-1065 | GBP\n50665 | IVYBRIDGE LARCH STORES BV | AC-1066 | USD\n50672 | IVYBRIDGE LINDEN MARKETS BV | AC-1067 | USD\n50679 | KESTREL GROUP LTD | AC-1068 | GBP\n50686 | KESTREL SELBY LEISURE BV | AC-1069 | EUR\n50693 | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | GBP\n50700 | LARCH GROUP LTD | AC-1071 | GBP\n50707 | LARCH SADDLER TAVERNS INC | AC-1072 | AUD\n50714 | LARCH ROWAN KITCHENS LTD | AC-1073 | AUD\n50721 | LARCH REDFERN KITCHENS BV | AC-1074 | USD\n50728 | LOMOND GROUP LTD | AC-1075 | GBP\n50735 | LOMOND LARCH HOTELS INC | AC-1076 | EUR\n50742 | LOMOND OAKHURST KITCHENS LTD | AC-1077 | USD\n50749 | LOMOND STANTON LEISURE BV | AC-1078 | USD\n50756 | MERROW GROUP INC | AC-1079 | EUR\n50763 | MERROW ORCHARD WAREHOUSING | AC-1080 | GBP\n50770 | MERROW TARN HAULAGE INC | AC-1081 | USD\n50777 | MERROW KESTREL HAULAGE LTD | AC-1082 | USD\n50784 | MERROW EASTGATE COURIERS BV | AC-1083 | USD\n50791 | NORBURY GROUP LIMITED | AC-1084 | GBP\n50798 | NORBURY SORREL OUTFITTERS | AC-1085 | GBP\n50805 | NORBURY NORBURY MARKETS LIMITED | AC-1086 | EUR\n50812 | NORBURY BARROW OUTFITTERS LIMITED | AC-1087 | GBP\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR\n50826 | ORCHARD SORREL KITCHENS BV | AC-1089 | GBP\n50833 | ORCHARD QUARRY LEISURE LTD | AC-1090 | EUR\n50840 | ORCHARD CORBEL LEISURE LTD | AC-1091 | EUR\n50847 | ORCHARD BARROW KITCHENS | AC-1092 | GBP\n50854 | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | AUD\n50861 | PEMBERTON GROUP | AC-1094 | USD\n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR\n50882 | PEMBERTON COPPER COURIERS | AC-1097 | GBP\n50889 | IVYBRIDGE HOTELS LTD | AC-1098 | GBP\n50896 | TARN CARE HOMES LIMITED | AC-1099 | AUD\n50903 | YARROW COURIERS LIMITED | AC-1100 | GBP\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP\n50917 | WAINWRIGHT HOTELS LTD | AC-1102 | GBP\n50924 | MAPLE TAVERNS LTD | AC-1103 | GBP\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR\n50945 | HAZEL CARE HOMES LTD | AC-1106 | GBP\n50952 | KESTREL STORES | AC-1107 | EUR\n50959 | SORREL TAVERNS LIMITED | AC-1108 | AUD\n50966 | YARROW WAREHOUSING INC | AC-1109 | EUR\n50973 | GLENMOOR HOMECARE | AC-1110 | GBP\n50980 | JUNIPER WAREHOUSING LIMITED | AC-1111 | USD\n50987 | TARN HOTELS | AC-1112 | EUR\n50994 | STANTON LEISURE INC | AC-1113 | EUR\n51001 | BRAMBLE GROCERS | AC-1114 | AUD\n51008 | ALDER HAULAGE LIMITED | AC-1115 | GBP\n51015 | MILLBROOK GROCERS LIMITED | AC-1116 | GBP\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | EUR\n51029 | YARROW STORES INC | AC-1118 | EUR\n51036 | CALDER HOMECARE LTD | AC-1119 | USD\n51043 | OAKHURST CLINICS BV | AC-1120 | GBP\n51050 | CORBEL LEISURE INC | AC-1121 | USD\n51057 | MERROW GROCERS INC | AC-1122 | EUR\n51064 | CEDAR KITCHENS | AC-1123 | GBP\n51071 | GARNET STORES | AC-1124 | GBP\n51078 | DUNMORE KITCHENS | AC-1125 | EUR\n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP\n51092 | KESTREL LEISURE BV | AC-1127 | GBP\n51099 | EMBER WAREHOUSING | AC-1128 | USD\n51106 | SILVER WAREHOUSING LTD | AC-1129 | GBP\n51113 | BIRCH HOMECARE BV | AC-1130 | GBP\n51127 | ROWAN LEISURE BV | AC-1132 | USD\n51134 | MILLBROOK WAREHOUSING LIMITED | AC-1133 | USD\n51141 | FENWICK KITCHENS BV | AC-1134 | GBP\n51148 | LARCH MARKETS LTD | AC-1135 | EUR\n51155 | ALDER NURSING BV | AC-1136 | GBP\n51162 | UPTON NURSING | AC-1137 | USD\n51169 | FENWICK MARKETS INC | AC-1138 | USD\n51176 | MARLPIT TEST 1 LTD | AC-1145 | USD\n51183 | MARLPIT TEST 2 LIMITED | AC-1146 | USD\n51190 | MARLPIT TEST 3 LIMITED | AC-1147 | GBP\n51197 | MARLPIT TEST 4 LTD | AC-1148 | EUR\n51204 | MARLPIT TEST 5 | AC-1149 | GBP\n51211 | MARLPIT TEST 6 BV | AC-1150 | USD\n(142 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.5,
+   "kind": "thinking",
+   "text": "I'm guessing the graph has an inferred benefitsFrom relation. I'll query it for the retirement-related facts, starting with RetiringFeature and benefitsFrom, and look at the graph's structure first.\n\n"
+  },
+  {
+   "at": 7.5,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?feat ?ret WHERE { ?acct mp:benefitsFrom ?sub . ?sub mp:forProduct ?p . ?p mp:includes ?feat . ?feat a mp:RetiringFeature . ?acct mp:country ?c . FILTER(?c = \"IE\") } LIMIT 200"
+   },
+   "output": "acct | feat | ret\naccount/AC-1117 | feature/legacy-csv | \naccount/AC-1088 | feature/legacy-csv | \naccount/AC-1091 | feature/sms-alerts | \naccount/AC-1088 | feature/sms-alerts | \naccount/AC-1051 | feature/sms-alerts | \naccount/AC-1034 | feature/sms-alerts | \naccount/AC-1021 | feature/sms-alerts | \naccount/AC-1007 | feature/sms-alerts | \naccount/AC-1086 | feature/sms-alerts | \naccount/AC-1091 | feature/rota-templates | \naccount/AC-1088 | feature/rota-templates | \naccount/AC-1051 | feature/rota-templates | \naccount/AC-1034 | feature/rota-templates | \naccount/AC-1021 | feature/rota-templates | \naccount/AC-1007 | feature/rota-templates | \naccount/AC-1086 | feature/rota-templates | \naccount/AC-1117 | feature/rota-templates | \naccount/AC-1107 | feature/rota-templates | \naccount/AC-1091 | feature/bulk-import | \naccount/AC-1088 | feature/bulk-import | \naccount/AC-1051 | feature/bulk-import | \naccount/AC-1034 | feature/bulk-import | \naccount/AC-1021 | feature/bulk-import | \naccount/AC-1007 | feature/bulk-import | \naccount/AC-1091 | feature/absence-trends | \naccount/AC-1088 | feature/absence-trends | \naccount/AC-1051 | feature/absence-trends | \naccount/AC-1034 | feature/absence-trends | \naccount/AC-1091 | feature/doc-vault | \naccount/AC-1088 | feature/doc-vault | \naccount/AC-1051 | feature/doc-vault | \naccount/AC-1034 | feature/doc-vault | \naccount/AC-1021 | feature/doc-vault | \naccount/AC-1007 | feature/doc-vault | \naccount/AC-1086 | feature/doc-vault | \n(35 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 7.5,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?f ?ann ?ret ?rep WHERE { ?r a mp:Retirement . ?r mp:retires ?f . OPTIONAL { ?r mp:replacedBy ?rep } . OPTIONAL { ?r mp:announcedOn ?ann } . OPTIONAL { ?r mp:retiresOn ?ret } } LIMIT 200"
+   },
+   "output": "f | ann | ret | rep\nfeature/doc-vault | 2026-09-28 | 2027-01-15 | \nfeature/absence-trends | 2026-07-20 | 2026-12-31 | feature/group-insights\nfeature/bulk-import | 2026-11-02 | 2027-01-29 | \nfeature/rota-templates | 2026-08-03 | 2026-12-31 | feature/multi-site\nfeature/sms-alerts | 2026-10-19 | 2027-02-14 | feature/push-alerts\nfeature/legacy-feed | 2026-10-05 | 2026-12-28 | feature/custom-reports\nfeature/legacy-csv | 2026-09-14 | 2027-01-31 | feature/rest-api\n(7 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 12.6,
+   "kind": "thinking",
+   "text": "The benefitsFrom edge doesn't check dates, so I need to filter properly: subscriptions active on announcement day that include the feature, for accounts that reach them either directly or group-wide through a parent. I also need the notice class from each account's governing agreement as of that day. That's a lot, so I'll start by collecting the data, beginning with the retirements that have short notice candidates.\n\nNow I'm working through the notice-day counts for each retirement candidate, checking how many days fall between announcement and retirement and which notice classes (Basic, Standard, Assured) each one falls short of.\n\nI still need to figure out which notice class applies to each account, so I'm checking the agreement terms and looking up what the Assured class means in the ontology.\n\n"
+  },
+  {
+   "at": 12.6,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "governing agreement service class Assured Standard Basic"
+   },
+   "output": "## mp:ServiceClass: Service class\nThe level of promise in the governing agreement. A customer with no governing agreement has no uptime commitment and no response targets.\nPolicy: CP-08\nProperties from it: mp:classUptimePct\nProperties pointing to it: mp:forClass, mp:serviceClass\n  mp:Basic\n  mp:Standard: mp:classUptimePct 99.5\n  mp:Assured: mp:classUptimePct 99.9\n\n## mp:NoticeRule: Notice rule\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nProperties from it: none declared\n  mp:NoticeBasic: mp:minimumDays 30; mp:forClass mp:Basic\n  mp:NoticeStandard: mp:minimumDays 90; mp:forClass mp:Standard\n  mp:NoticeAssured: mp:minimumDays 180; mp:forClass mp:Assured\nUsed by procedures: mp:CheckRetirementNotice\n\n## mp:FindGoverningAgreement: Find the governing agreement\nAlso called: which contract applies\n1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: mp:amendedBy, mp:coverCandidate, mp:ownedBy, mp:serviceClass\n\n## mp:ResponseTarget: Response target\nAlso called: first reply target\nLongest time allowed for our first reply, by service class on the day the case was opened and confirmed severity. The clock runs day and night, weekends included. No target for Basic or for customers with no governing agreement.\nPolicy: CP-23\nProperties from it: none declared\n  mp:TargetStandard4: mp:withinMinutes 2880; mp:forSeverity 4; mp:forClass mp:Standard\n  mp:TargetStandard3: mp:withinMinutes 1440; mp:forSeverity 3; mp:forClass mp:Standard\n  mp:TargetStandard2: mp:withinMinutes 480; mp:forSeverity 2; mp:forClass mp:Standard\n  mp:TargetStandard1: mp:withinMinutes 120; mp:forSeverity 1; mp:forClass mp:Standard\n  mp:TargetAssured4: mp:withinMinutes 1440; mp:forSeverity 4; mp:forClass mp:Assured\n  mp:TargetAssured3: mp:withinMinutes 480; mp:forSeverity 3; mp:forClass mp:Assured\n  mp:TargetAssured2: mp:withinMinutes 120; mp:forSeverity 2; mp:forClass mp:Assured\n  mp:TargetAssured1: mp:withinMinutes 30; mp:forSeverity 1; mp:forClass mp:Assured\nUsed by procedures: mp:CheckResponseTarget\n\n## mp:coverCandidate: cover candidate\nAlso called: governing agreement\nEvery master agreement that could govern the account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See procedure FindGoverningAgreement.\nPolicy: CP-04\nLinks: mp:Account -> mp:MasterAgreement\nExample: account/AC-1083 mp:coverCandidate agreement/AGR-3038\nWorked out from: mp:GroupCoverAgreement, mp:MasterAgreement (CP-03), mp:partyTo, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:FindGoverningAgreement\n\nOther matches: mp:Standard, mp:Assured, mp:PilotAgreement, mp:serviceClass, mp:uptimePct, mp:Basic, mp:forClass, mp:classUptimePct, mp:Agreement",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 12.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, t.term_key, t.term_value FROM crm_agreements a LEFT JOIN crm_agreement_terms t ON a.agr_id=t.agr_id WHERE a.acct_id IN ('AC-1007','AC-1021','AC-1034','AC-1051','AC-1086','AC-1088','AC-1091','AC-1107','AC-1117','AC-1006','AC-1020','AC-1032','AC-1050','AC-1084')"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | group_cover | Y\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | notice_days | 90\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | service_class | S2\nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | group_cover | Y\nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | notice_days | 90\nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | service_class | S1\nAGR-3017 | AC-1032 | master |  | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | group_cover | Y\nAGR-3017 | AC-1032 | master |  | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | notice_days | 30\nAGR-3017 | AC-1032 | master |  | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | service_class | S2\nAGR-3019 | AC-1034 | master |  | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | group_cover | Y\nAGR-3019 | AC-1034 | master |  | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | notice_days | 60\nAGR-3019 | AC-1034 | master |  | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | service_class | S1\nAGR-3025 | AC-1051 | master |  | 2025-11-13 | 2025-12-01 |  |  | group_cover | N\nAGR-3025 | AC-1051 | master |  | 2025-11-13 | 2025-12-01 |  |  | notice_days | 90\nAGR-3025 | AC-1051 | master |  | 2025-11-13 | 2025-12-01 |  |  | service_class | S1\nAGR-3040 | AC-1084 | master |  | 2023-08-07 | 2023-09-01 | 2027-08-31 |  | group_cover | N\nAGR-3040 | AC-1084 | master |  | 2023-08-07 | 2023-09-01 | 2027-08-31 |  | notice_days | 30\nAGR-3040 | AC-1084 | master |  | 2023-08-07 | 2023-09-01 | 2027-08-31 |  | service_class | S1\nAGR-3041 | AC-1088 | master |  | 2023-07-17 | 2023-08-01 |  |  | group_cover | N\nAGR-3041 | AC-1088 | master |  | 2023-07-17 | 2023-08-01 |  |  | notice_days | 60\nAGR-3041 | AC-1088 | master |  | 2023-07-17 | 2023-08-01 |  |  | service_class | S1\nAGR-3054 | AC-1107 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | notice_days | 14\nAGR-3054 | AC-1107 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | service_class | S1\nAGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | group_cover | N\nAGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | notice_days | 30\nAGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | service_class | S3\nAGR-3092 | AC-1006 | order | AGR-3004 | 2025-03-01 | 2025-03-01 |  |  | service_class | S1\nAGR-3099 | AC-1020 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  | credit_cap_pct | 30\nAGR-3100 | AC-1020 | amendment | AGR-3011 | 2026-02-14 | 2026-02-14 |  |  | service_class | S2\nAGR-3106 | AC-1032 | amendment | AGR-3017 | 2026-11-03 | 2026-11-17 |  |  | service_class | S2\nAGR-3108 | AC-1034 | order | AGR-3019 | 2026-07-01 | 2026-07-01 |  |  | service_class | S1\nAGR-3116 | AC-1051 | amendment | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  | ends_on | 2027-05-28\nAGR-3130 | AC-1084 | amendment | AGR-3040 | 2026-03-24 | 2026-03-29 |  |  | credit_cap_pct | 10\nAGR-3131 | AC-1088 | amendment | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | uptime_pct | 99.95\nAGR-3132 | AC-1088 | order | AGR-3041 | 2026-08-01 | 2026-08-01 |  |  | service_class | S2\nAGR-3161 | AC-1117 | order | AGR-3065 | 2026-02-01 | 2026-02-01 |  |  | service_class | S1\nAGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | group_cover | N\nAGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | notice_days | 60\nAGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | service_class | S1\n(39 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 12.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, b.cust_no, b.crm_ref FROM bill_subscriptions s JOIN bill_customers b ON s.cust_no=b.cust_no WHERE b.crm_ref IN ('AC-1007','AC-1021','AC-1034','AC-1051','AC-1086','AC-1088','AC-1091','AC-1107','AC-1117','AC-1006','AC-1020','AC-1032','AC-1050','AC-1084')"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | cust_no | crm_ref\n700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | 50245 | AC-1006\n700016 | 50245 | MX-20 | 810.0 | 2025-01-01 |  | A | 50245 | AC-1006\n700017 | 50245 | MX-10 | 780.0 | 2024-09-01 |  | A | 50245 | AC-1006\n700029 | 50343 | MP-350 | 22370.0 | 2024-01-01 |  | A | 50343 | AC-1020\n700030 | 50343 | MX-10 | 580.0 | 2024-08-01 |  | A | 50343 | AC-1020\n700031 | 50343 | MX-30 | 430.0 | 2023-02-01 |  | A | 50343 | AC-1020\n700049 | 50427 | MP-350 | 12370.0 | 2024-08-01 |  | A | 50427 | AC-1032\n700050 | 50427 | MX-40 | 530.0 | 2024-11-01 |  | A | 50427 | AC-1032\n700051 | 50427 | MX-50 | 940.0 | 2024-09-01 |  | A | 50427 | AC-1032\n700052 | 50427 | MX-55 | 3870.0 | 2024-06-01 |  | A | 50427 | AC-1032\n700053 | 50441 | MX-10 | 750.0 | 2023-02-01 |  | A | 50441 | AC-1034\n700130 | 50791 | MP-300 | 7590.0 | 2024-07-01 |  | A | 50791 | AC-1084\n700131 | 50791 | MX-10 | 510.0 | 2025-11-01 |  | A | 50791 | AC-1084\n700132 | 50791 | MX-20 | 650.0 | 2023-02-01 |  | A | 50791 | AC-1084\n700135 | 50805 | MP-200 | 1730.0 | 2024-05-01 |  | G | 50805 | AC-1086\n700138 | 50819 | MP-350 | 16000.0 | 2024-12-01 |  | A | 50819 | AC-1088\n700139 | 50819 | MX-10 | 690.0 | 2025-06-01 | 2026-02-28 | C | 50819 | AC-1088\n700140 | 50819 | MX-20 | 530.0 | 2025-10-01 |  | A | 50819 | AC-1088\n700141 | 50819 | MX-55 | 3470.0 | 2024-12-01 |  | A | 50819 | AC-1088\n700176 | 50952 | MP-100 | 970.0 | 2023-03-01 |  | A | 50952 | AC-1107\n700177 | 50952 | MX-10 | 1160.0 | 2025-07-01 |  | A | 50952 | AC-1107\n700199 | 51022 | MP-100 | 520.0 | 2024-04-01 |  | A | 51022 | AC-1117\n700200 | 51022 | MX-20 | 260.0 | 2024-11-01 |  | A | 51022 | AC-1117\n(23 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 15.8,
+   "kind": "thinking",
+   "text": "I'm trying to pin down which service classes S1, S2, and S3 map to, since the ontology names are unclear. I also need to check the agreement-level exclusions and the notice rule that compares days from the announcement to the retirement date against the minimum.\n\nI need to check whether a subscription is active on the announcement day and whether the product includes the feature through builds_on, so I'm looking at bill_skus and scope_cd. The group-wide case under CP-12 also matters, since a subscription held by an account above could cover this one, and I'll look up S1 and GroupWideProduct next.\n\n"
+  },
+  {
+   "at": 15.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "GroupWideProduct"
+   },
+   "output": "## mp:GroupWideProduct: Group-wide product\nServes the paying account and every account beneath it, at any depth. Other products serve only the account that pays.\nPolicy: CP-12\nIs a kind of: mp:Product\nProperties from it: none declared\nLeads to: mp:Product, mp:benefitsFrom (CP-12)\nWorked out from: mp:scopeCode\n\n## mp:groupCover: group cover\nY or N.\nLinks: any -> value\nExample: agreement/AGR-3180 mp:groupCover N\nLeads to: mp:GroupCoverAgreement\n\n## mp:Product: Product\nAlso called: SKU\nKinds of it: mp:AddOn, mp:GroupWideProduct, mp:Plan\nProperties from it: mp:buildsOn, mp:includes\nProperties pointing to it: mp:buildsOn, mp:forProduct\nWorked out from: mp:AddOn, mp:GroupWideProduct (CP-12), mp:Plan\n\n## mp:forProduct: for product\nLinks: mp:Subscription -> mp:Product\nExample: subscription/700265 mp:forProduct product/MP-300\nLeads to: mp:benefitsFrom (CP-12)\n\n## mp:productKind: product kind\nLinks: any -> value\nExample: product/MX-55 mp:productKind addon\nLeads to: mp:AddOn, mp:Plan\n\nOther matches: mp:GroupCoverAgreement, mp:ultimatelyOwnedBy, mp:includes, mp:adds, mp:scopeCode, mp:coverCandidate, mp:benefitsFrom",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 15.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "service class code S1 S2 S3"
+   },
+   "output": "## mp:serviceClass: service class\nLinks: any -> mp:ServiceClass\nExample: agreement/AGR-3181 mp:serviceClass mp:Assured\nUsed by procedures: mp:FindGoverningAgreement\n\n## mp:Standard: Standard\nAlso called: S2\nmp:classUptimePct: 99.5\n  mp:NoticeStandard: mp:minimumDays 90\n  mp:TargetStandard1: mp:forSeverity 1; mp:withinMinutes 120\n  mp:TargetStandard2: mp:forSeverity 2; mp:withinMinutes 480\n  mp:TargetStandard3: mp:forSeverity 3; mp:withinMinutes 1440\n  mp:TargetStandard4: mp:forSeverity 4; mp:withinMinutes 2880\n\n## mp:ServiceClass: Service class\nThe level of promise in the governing agreement. A customer with no governing agreement has no uptime commitment and no response targets.\nPolicy: CP-08\nProperties from it: mp:classUptimePct\nProperties pointing to it: mp:forClass, mp:serviceClass\n  mp:Basic\n  mp:Standard: mp:classUptimePct 99.5\n  mp:Assured: mp:classUptimePct 99.9\n\n## mp:Assured: Assured\nAlso called: gold, S1\nmp:classUptimePct: 99.9\n  mp:NoticeAssured: mp:minimumDays 180\n  mp:TargetAssured1: mp:forSeverity 1; mp:withinMinutes 30\n  mp:TargetAssured2: mp:forSeverity 2; mp:withinMinutes 120\n  mp:TargetAssured3: mp:forSeverity 3; mp:withinMinutes 480\n  mp:TargetAssured4: mp:forSeverity 4; mp:withinMinutes 1440\n\n## mp:Basic: Basic\nAlso called: S3\nNo uptime commitment and no response targets.\n  mp:NoticeBasic: mp:minimumDays 30\n\nOther matches: mp:scopeCode, mp:causeCode, mp:lifecycle, mp:forClass, mp:classUptimePct, mp:PilotAgreement, mp:OrderForm, mp:uptimePct, mp:country",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 15.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 25.2,
+   "kind": "thinking",
+   "text": "I'm mapping out the features for each SKU now, including the builds_on chains. MP-350 inherits from MP-300, MP-200 and MP-100, and MX-55 builds on MX-50 at group scope, so it picks up absence-trends and custom-reports as well. Rota-templates come in through MP-100 and MP-200, while MP-200 adds push-alerts, sms-alerts and doc-vault, and MP-300 brings multi-site and bulk-import.\n\nNow I'm checking which features each MX and MP SKU carries, and which ones are being retired. Next I'll go through the Irish customers and see which subscriptions are active on announcement day, whether through their own plan or through a group-wide entitlement from an ancestor.\n\nI'm checking the Irish customers' parent chains now, looking for group-wide MP-350 entitlements inherited from ancestors. For AC-1086 I still need to work out whether the state G on the MP-200 subscription means grace or pending.\n\nI'm checking AC-1088's own group-wide entitlements, MP-350 and MX-55, which would also reach AC-1091 beneath it. AC-1107 and AC-1117 have only their own subscriptions. I'm also noting that the earlier lookup showed AC-1088's features, including AC-1091's sms-alerts, and that AC-1034 inherits through AC-1032.\n\nI'm checking whether AC-1034 gets MP-350 features from its ancestor AC-1032, which holds a group-wide subscription starting 2024-08-01, and AC-1032 has no parent, so that holds. For AC-1051 I see no subscription of its own in the lookup, yet the graph shows it with sms-alerts, so the entitlement probably comes through its parent AC-1050.\n\nI'm working out whether AC-1051's sms-alerts and other features come from a group-wide subscription at its parent AC-1050, since AC-1050 didn't show up in the subscription output. I'll check the subscriptions for customer numbers 50553 and 50560 directly, and also look at the AC-1086 state G question.\n\nI'm going to query the graph for each account's subscriptions along with their dates and details, rather than relying on the filtered lookup.\n\n"
+  },
+  {
+   "at": 25.2,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?sub ?p ?st ?sd ?ed WHERE { ?acct mp:benefitsFrom ?sub . ?sub mp:forProduct ?p . OPTIONAL {?sub mp:state ?st} OPTIONAL {?sub mp:startDate ?sd} OPTIONAL {?sub mp:endDate ?ed} FILTER(?acct IN (account/AC-1007, account/AC-1021, account/AC-1034, account/AC-1051, account/AC-1086, account/AC-1088, account/AC-1091, account/AC-1107, account/AC-1117)) } ORDER BY ?acct"
+   },
+   "output": "ValueError: SyntaxError: error at 2:219: expected ENCODE_FOR_URI",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 25.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, b.legal_name FROM bill_subscriptions s JOIN bill_customers b ON s.cust_no=b.cust_no WHERE s.cust_no IN (50553,50560,50805,50441,50952,51022,50343,50427,50245,50819,50931) OR s.cust_no IN (SELECT cust_no FROM bill_customers WHERE crm_ref IS NULL OR crm_ref IN ('AC-1050','AC-1051','AC-1084','AC-1086'))"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | legal_name\n700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | ASHBY GROUP BV\n700016 | 50245 | MX-20 | 810.0 | 2025-01-01 |  | A | ASHBY GROUP BV\n700017 | 50245 | MX-10 | 780.0 | 2024-09-01 |  | A | ASHBY GROUP BV\n700029 | 50343 | MP-350 | 22370.0 | 2024-01-01 |  | A | CEDAR GROUP BV\n700030 | 50343 | MX-10 | 580.0 | 2024-08-01 |  | A | CEDAR GROUP BV\n700031 | 50343 | MX-30 | 430.0 | 2023-02-01 |  | A | CEDAR GROUP BV\n700049 | 50427 | MP-350 | 12370.0 | 2024-08-01 |  | A | DUNMORE GROUP\n700050 | 50427 | MX-40 | 530.0 | 2024-11-01 |  | A | DUNMORE GROUP\n700051 | 50427 | MX-50 | 940.0 | 2024-09-01 |  | A | DUNMORE GROUP\n700052 | 50427 | MX-55 | 3870.0 | 2024-06-01 |  | A | DUNMORE GROUP\n700053 | 50441 | MX-10 | 750.0 | 2023-02-01 |  | A | DUNMORE ASHBY LEISURE INC\n700130 | 50791 | MP-300 | 7590.0 | 2024-07-01 |  | A | NORBURY GROUP LIMITED\n700131 | 50791 | MX-10 | 510.0 | 2025-11-01 |  | A | NORBURY GROUP LIMITED\n700132 | 50791 | MX-20 | 650.0 | 2023-02-01 |  | A | NORBURY GROUP LIMITED\n700135 | 50805 | MP-200 | 1730.0 | 2024-05-01 |  | G | NORBURY NORBURY MARKETS LIMITED\n700138 | 50819 | MP-350 | 16000.0 | 2024-12-01 |  | A | ORCHARD GROUP LTD\n700139 | 50819 | MX-10 | 690.0 | 2025-06-01 | 2026-02-28 | C | ORCHARD GROUP LTD\n700140 | 50819 | MX-20 | 530.0 | 2025-10-01 |  | A | ORCHARD GROUP LTD\n700141 | 50819 | MX-55 | 3470.0 | 2024-12-01 |  | A | ORCHARD GROUP LTD\n700167 | 50931 | MP-300 | 5890.0 | 2025-03-01 |  | A | SADDLER TAVERNS LIMITED\n700168 | 50931 | MX-10 | 450.0 | 2025-04-01 |  | A | SADDLER TAVERNS LIMITED\n700169 | 50931 | MX-50 | 1160.0 | 2025-08-01 |  | A | SADDLER TAVERNS LIMITED\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | CEDAR TAVERNS LTD\n700171 | 50938 | MX-40 | 470.0 | 2023-10-01 |  | A | CEDAR TAVERNS LTD\n700176 | 50952 | MP-100 | 970.0 | 2023-03-01 |  | A | KESTREL STORES\n700177 | 50952 | MX-10 | 1160.0 | 2025-07-01 |  | A | KESTREL STORES\n700199 | 51022 | MP-100 | 520.0 | 2024-04-01 |  | A | FAIRLEA OUTFITTERS INC\n700200 | 51022 | MX-20 | 260.0 | 2024-11-01 |  | A | FAIRLEA OUTFITTERS INC\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | OTTER COURIERS INC\n(29 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 29.5,
+   "kind": "thinking",
+   "text": "I'm checking the benefitsFrom entry for AC-1086 through subscription 700135, which is in state G, and I still need to find out what that state means. I'm also trying to reconcile AC-1051, which has features but no matching subscription in the billing data, by mapping it to customer 50560 through the CRM reference.\n\nThe graph ties AC-1051 to a subscription even though the billing data shows no subscription for its matched customer, 50560, so I'm checking whether the graph uses a different link, possibly through the CRM parent chain. Its parent is AC-1050, and I'm not sure AC-1050 is in the relevant set. I'll query the graph directly for the benefitsFrom relations of these accounts.\n\n"
+  },
+  {
+   "at": 29.5,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?sub ?p WHERE { ?acct mp:benefitsFrom ?sub . ?sub mp:forProduct ?p . VALUES ?acct { <account/AC-1007> <account/AC-1021> <account/AC-1034> <account/AC-1051> <account/AC-1086> <account/AC-1088> <account/AC-1091> <account/AC-1107> <account/AC-1117> } } ORDER BY ?acct"
+   },
+   "output": "ValueError: SyntaxError: error at 2:115: expected IRI parsing failed",
+   "failed": true,
+   "ms": 0
+  },
+  {
+   "at": 29.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE acct_id IN ('AC-1050','AC-1084','AC-1032','AC-1020','AC-1006','AC-1088','AC-1117','AC-1107','AC-1051')"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1006 | Ashby Group | customer | Retail | AU |  | L\nAC-1020 | Cedar Group | customer | Logistics | NL |  | L\nAC-1032 | Dunmore Group | customer | Hospitality | DE |  | L\nAC-1050 | Garnet Glenmoor Grocers | customer | Retail | GB | AC-1045 | W\nAC-1051 | Garnet Hallam Grocers | customer | Retail | IE | AC-1050 | L\nAC-1084 | Norbury Group | customer | Retail | GB |  | L\nAC-1088 | Orchard Group | customer | Hospitality | IE |  | L\nAC-1107 | Kestrel Stores | customer | Retail | IE |  | L\nAC-1117 | Fairlea Outfitters | customer | Retail | IE |  | L\n(9 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 32.8,
+   "kind": "thinking",
+   "text": "I'm tracing AC-1051 up through its parent AC-1050 to AC-1045, which is the GARNET GROUP account for customer 50518 in GB. AC-1045 might hold the subscription, though it isn't in my list yet. I'll query subscriptions for that customer and check the graph without the VALUES clause. The last query failed with \"expected IRI\", so I'm switching to the correct IRI form.\n\nI'm weighing whether the records use a prefixed name like `mp:account_AC-1007` or some other form, since I don't know the pattern yet. I'll drop the exact IRI guess and try a plain query that filters on the string value of the account.\n\n"
+  },
+  {
+   "at": 32.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?sub ?p WHERE { ?acct mp:benefitsFrom ?sub . ?sub mp:forProduct ?p . FILTER(CONTAINS(STR(?acct), \"AC-10\")) } ORDER BY ?acct"
+   },
+   "output": "acct | sub | p\naccount/AC-1001 | subscription/700002 | product/MX-10\naccount/AC-1001 | subscription/700001 | product/MP-300\naccount/AC-1001 | subscription/700003 | product/MX-20\naccount/AC-1002 | subscription/700005 | product/MX-10\naccount/AC-1002 | subscription/700004 | product/MP-300\naccount/AC-1003 | subscription/700006 | product/MP-300\naccount/AC-1003 | subscription/700008 | product/MX-40\naccount/AC-1003 | subscription/700007 | product/MX-30\naccount/AC-1004 | subscription/700011 | product/MX-10\naccount/AC-1004 | subscription/700010 | product/MP-200\naccount/AC-1004 | subscription/700009 | product/MP-100\naccount/AC-1005 | subscription/700014 | product/MX-10\naccount/AC-1005 | subscription/700013 | product/MP-300\naccount/AC-1005 | subscription/700012 | product/MP-200\naccount/AC-1006 | subscription/700017 | product/MX-10\naccount/AC-1006 | subscription/700016 | product/MX-20\naccount/AC-1006 | subscription/700015 | product/MP-350\naccount/AC-1007 | subscription/700015 | product/MP-350\naccount/AC-1008 | subscription/700015 | product/MP-350\naccount/AC-1009 | subscription/700015 | product/MP-350\naccount/AC-1010 | subscription/700015 | product/MP-350\naccount/AC-1011 | subscription/700020 | product/MX-40\naccount/AC-1011 | subscription/700019 | product/MX-30\naccount/AC-1011 | subscription/700018 | product/MP-350\naccount/AC-1012 | subscription/700018 | product/MP-350\naccount/AC-1013 | subscription/700018 | product/MP-350\naccount/AC-1014 | subscription/700021 | product/MX-50\naccount/AC-1014 | subscription/700018 | product/MP-350\naccount/AC-1015 | subscription/700022 | product/MX-40\naccount/AC-1015 | subscription/700018 | product/MP-350\naccount/AC-1016 | subscription/700026 | product/MX-55\naccount/AC-1016 | subscription/700025 | product/MX-40\naccount/AC-1016 | subscription/700024 | product/MX-10\naccount/AC-1016 | subscription/700023 | product/MP-350\naccount/AC-1017 | subscription/700023 | product/MP-350\naccount/AC-1017 | subscription/700026 | product/MX-55\naccount/AC-1018 | subscription/700023 | product/MP-350\naccount/AC-1018 | subscription/700028 | product/MX-20\naccount/AC-1018 | subscription/700027 | product/MX-10\naccount/AC-1018 | subscription/700026 | product/MX-55\naccount/AC-1019 | subscription/700026 | product/MX-55\naccount/AC-1019 | subscription/700023 | product/MP-350\naccount/AC-1020 | subscription/700031 | product/MX-30\naccount/AC-1020 | subscription/700030 | product/MX-10\naccount/AC-1020 | subscription/700029 | product/MP-350\naccount/AC-1021 | subscription/700029 | product/MP-350\naccount/AC-1022 | subscription/700029 | product/MP-350\naccount/AC-1022 | subscription/700033 | product/MX-10\naccount/AC-1022 | subscription/700032 | product/MX-50\naccount/AC-1023 | subscription/700029 | product/MP-350\naccount/AC-1023 | subscription/700035 | product/MX-30\naccount/AC-1023 | subscription/700034 | product/MX-20\naccount/AC-1024 | subscription/700029 | product/MP-350\naccount/AC-1025 | subscription/700029 | product/MP-350\naccount/AC-1025 | subscription/700036 | product/MX-30\naccount/AC-1026 | subscription/700029 | product/MP-350\naccount/AC-1026 | subscription/700038 | product/MX-10\naccount/AC-1026 | subscription/700037 | product/MX-30\naccount/AC-1027 | subscription/700040 | product/MX-30\naccount/AC-1027 | subscription/700039 | product/MP-300\naccount/AC-1028 | subscription/700041 | product/MP-300\naccount/AC-1029 | subscription/700043 | product/MX-30\naccount/AC-1029 | subscription/700042 | product/MP-300\naccount/AC-1030 | subscription/700046 | product/MX-30\naccount/AC-1030 | subscription/700045 | product/MX-10\naccount/AC-1030 | subscription/700044 | product/MP-100\naccount/AC-1031 | subscription/700048 | product/MX-40\naccount/AC-1031 | subscription/700047 | product/MP-300\naccount/AC-1032 | subscription/700051 | product/MX-50\naccount/AC-1032 | subscription/700050 | product/MX-40\naccount/AC-1032 | subscription/700049 | product/MP-350\naccount/AC-1032 | subscription/700052 | product/MX-55\naccount/AC-1033 | subscription/700052 | product/MX-55\naccount/AC-1033 | subscription/700049 | product/MP-350\naccount/AC-1034 | subscription/700049 | product/MP-350\naccount/AC-1034 | subscription/700053 | product/MX-10\naccount/AC-1034 | subscription/700052 | product/MX-55\naccount/AC-1035 | subscription/700052 | product/MX-55\naccount/AC-1035 | subscription/700054 | product/MX-40\naccount/AC-1035 | subscription/700049 | product/MP-350\naccount/AC-1036 | subscription/700058 | product/MX-55\naccount/AC-1036 | subscription/700057 | product/MX-10\naccount/AC-1036 | subscription/700056 | product/MX-50\naccount/AC-1036 | subscription/700055 | product/MP-350\naccount/AC-1037 | subscription/700055 | product/MP-350\naccount/AC-1037 | subscription/700058 | product/MX-55\naccount/AC-1038 | subscription/700055 | product/MP-350\naccount/AC-1038 | subscription/700058 | product/MX-55\naccount/AC-1039 | subscription/700062 | product/MX-55\naccount/AC-1039 | subscription/700061 | product/MX-40\naccount/AC-1039 | subscription/700060 | product/MX-10\naccount/AC-1039 | subscription/700059 | product/MP-350\naccount/AC-1040 | subscription/700062 | product/MX-55\naccount/AC-1040 | subscription/700059 | product/MP-350\naccount/AC-1041 | subscription/700062 | product/MX-55\naccount/AC-1041 | subscription/700059 | product/MP-350\naccount/AC-1042 | subscription/700063 | product/MX-50\naccount/AC-1042 | subscription/700059 | product/MP-350\naccount/AC-1042 | subscription/700062 | product/MX-55\naccount/AC-1043 | subscription/700062 | product/MX-55\naccount/AC-1043 | subscription/700059 | product/MP-350\naccount/AC-1044 | subscription/700059 | product/MP-350\naccount/AC-1044 | subscription/700062 | product/MX-55\naccount/AC-1045 | subscription/700067 | product/MX-55\naccount/AC-1045 | subscription/700066 | product/MX-30\naccount/AC-1045 | subscription/700065 | product/MX-20\naccount/AC-1045 | subscription/700064 | product/MP-350\naccount/AC-1046 | subscription/700067 | product/MX-55\naccount/AC-1046 | subscription/700064 | product/MP-350\naccount/AC-1047 | subscription/700067 | product/MX-55\naccount/AC-1047 | subscription/700064 | product/MP-350\naccount/AC-1048 | subscription/700068 | product/MX-50\naccount/AC-1048 | subscription/700069 | product/MX-30\naccount/AC-1048 | subscription/700064 | product/MP-350\naccount/AC-1048 | subscription/700067 | product/MX-55\naccount/AC-1049 | subscription/700064 | product/MP-350\naccount/AC-1049 | subscription/700067 | product/MX-55\naccount/AC-1050 | subscription/700064 | product/MP-350\naccount/AC-1050 | subscription/700067 | product/MX-55\naccount/AC-1051 | subscription/700064 | product/MP-350\naccount/AC-1051 | subscription/700067 | product/MX-55\naccount/AC-1052 | subscription/700064 | product/MP-350\naccount/AC-1052 | subscription/700067 | product/MX-55\naccount/AC-1053 | subscription/700071 | product/MX-30\naccount/AC-1053 | subscription/700070 | product/MP-300\naccount/AC-1054 | subscription/700074 | product/MX-10\naccount/AC-1054 | subscription/700073 | product/MX-20\naccount/AC-1054 | subscription/700072 | product/MP-300\naccount/AC-1055 | subscription/700078 | product/MX-30\naccount/AC-1055 | subscription/700077 | product/MX-50\naccount/AC-1055 | subscription/700076 | product/MP-300\naccount/AC-1055 | subscription/700075 | product/MP-200\naccount/AC-1056 | subscription/700081 | product/MX-40\naccount/AC-1056 | subscription/700080 | product/MP-200\naccount/AC-1056 | subscription/700079 | product/MP-100\naccount/AC-1057 | subscription/700083 | product/MP-200\naccount/AC-1057 | subscription/700082 | product/MP-100\naccount/AC-1058 | subscription/700085 | product/MX-50\naccount/AC-1058 | subscription/700084 | product/MP-100\naccount/AC-1059 | subscription/700087 | product/MX-30\naccount/AC-1059 | subscription/700086 | product/MP-200\naccount/AC-1060 | subscription/700089 | product/MX-40\naccount/AC-1060 | subscription/700088 | product/MP-100\naccount/AC-1061 | subscription/700092 | product/MX-40\naccount/AC-1061 | subscription/700091 | product/MX-30\naccount/AC-1061 | subscription/700090 | product/MP-100\naccount/AC-1062 | subscription/700095 | product/MX-30\naccount/AC-1062 | subscription/700094 | product/MX-40\naccount/AC-1062 | subscription/700093 | product/MP-200\naccount/AC-1063 | subscription/700099 | product/MX-55\naccount/AC-1063 | subscription/700098 | product/MX-50\naccount/AC-1063 | subscription/700097 | product/MX-10\naccount/AC-1063 | subscription/700096 | product/MP-350\naccount/AC-1064 | subscription/700099 | product/MX-55\naccount/AC-1064 | subscription/700100 | product/MX-20\naccount/AC-1064 | subscription/700096 | product/MP-350\naccount/AC-1065 | subscription/700099 | product/MX-55\naccount/AC-1065 | subscription/700102 | product/MX-50\naccount/AC-1065 | subscription/700096 | product/MP-350\naccount/AC-1065 | subscription/700101 | product/MX-40\naccount/AC-1066 | subscription/700103 | product/MX-20\naccount/AC-1066 | subscription/700096 | product/MP-350\naccount/AC-1066 | subscription/700099 | product/MX-55\naccount/AC-1067 | subscription/700104 | product/MX-30\naccount/AC-1067 | subscription/700096 | product/MP-350\naccount/AC-1067 | subscription/700099 | product/MX-55\naccount/AC-1068 | subscription/700106 | product/MX-30\naccount/AC-1068 | subscription/700105 | product/MP-200\naccount/AC-1069 | subscription/700107 | product/MP-100\naccount/AC-1070 | subscription/700108 | product/MP-200\naccount/AC-1070 | subscription/700110 | product/MX-20\naccount/AC-1070 | subscription/700109 | product/MP-300\naccount/AC-1071 | subscription/700112 | product/MX-50\naccount/AC-1071 | subscription/700111 | product/MP-300\naccount/AC-1072 | subscription/700114 | product/MX-50\naccount/AC-1072 | subscription/700113 | product/MP-100\naccount/AC-1073 | subscription/700116 | product/MX-10\naccount/AC-1073 | subscription/700115 | product/MP-100\naccount/AC-1074 | subscription/700118 | product/MX-20\naccount/AC-1074 | subscription/700117 | product/MP-200\naccount/AC-1075 | subscription/700122 | product/MX-55\naccount/AC-1075 | subscription/700121 | product/MX-20\naccount/AC-1075 | subscription/700120 | product/MX-40\naccount/AC-1075 | subscription/700119 | product/MP-350\naccount/AC-1076 | subscription/700119 | product/MP-350\naccount/AC-1076 | subscription/700122 | product/MX-55\naccount/AC-1077 | subscription/700119 | product/MP-350\naccount/AC-1077 | subscription/700122 | product/MX-55\naccount/AC-1078 | subscription/700119 | product/MP-350\naccount/AC-1078 | subscription/700123 | product/MX-40\naccount/AC-1078 | subscription/700122 | product/MX-55\naccount/AC-1079 | subscription/700126 | product/MX-20\naccount/AC-1079 | subscription/700125 | product/MX-40\naccount/AC-1079 | subscription/700124 | product/MP-350\naccount/AC-1080 | subscription/700127 | product/MX-20\naccount/AC-1080 | subscription/700124 | product/MP-350\naccount/AC-1081 | subscription/700124 | product/MP-350\naccount/AC-1082 | subscription/700124 | product/MP-350\naccount/AC-1083 | subscription/700129 | product/MX-30\naccount/AC-1083 | subscription/700128 | product/MX-10\n(only the first 200 rows are shown)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 32.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, b.legal_name, b.crm_ref FROM bill_subscriptions s JOIN bill_customers b ON s.cust_no=b.cust_no WHERE b.crm_ref IN ('AC-1045','AC-1050','AC-1084','AC-1086','AC-1094')"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | legal_name | crm_ref\n700064 | 50518 | MP-350 | 22400.0 | 2023-03-01 |  | A | GARNET GROUP | AC-1045\n700065 | 50518 | MX-20 | 640.0 | 2025-03-01 |  | A | GARNET GROUP | AC-1045\n700066 | 50518 | MX-30 | 600.0 | 2025-06-01 |  | A | GARNET GROUP | AC-1045\n700067 | 50518 | MX-55 | 3070.0 | 2023-11-01 |  | A | GARNET GROUP | AC-1045\n700130 | 50791 | MP-300 | 7590.0 | 2024-07-01 |  | A | NORBURY GROUP LIMITED | AC-1084\n700131 | 50791 | MX-10 | 510.0 | 2025-11-01 |  | A | NORBURY GROUP LIMITED | AC-1084\n700132 | 50791 | MX-20 | 650.0 | 2023-02-01 |  | A | NORBURY GROUP LIMITED | AC-1084\n700135 | 50805 | MP-200 | 1730.0 | 2024-05-01 |  | G | NORBURY NORBURY MARKETS LIMITED | AC-1086\n700144 | 50861 | MP-100 | 420.0 | 2025-06-01 |  | A | PEMBERTON GROUP | AC-1094\n700145 | 50861 | MX-40 | 870.0 | 2025-04-01 |  | A | PEMBERTON GROUP | AC-1094\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 63.4,
+   "kind": "thinking",
+   "text": "I'm checking the graph for the Irish accounts to pull the subscription state and dates, since it's authoritative for entitlements. I'm also planning to compute entitlements from the tables on announcement days and use the graph to confirm.\n\nI'm working out what state G means for the subscriptions, since the graph treats G as active, and I'm listing each Irish account's entitlements from the group subscription, starting with AC-1007.\n\nI'm checking the retirement dates for AC-1007's entitled features, sms-alerts, rota-templates, bulk-import, and doc-vault, against each announcement day. Since AC-1007 has no agreement of its own, I'm looking up the nearest one above, AC-1006's master agreement AGR-3004 on service class S2, and I'm weighing whether the S1 order AGR-3092 from 2025-03-01 counts as an amendment that applies.\n\nI'm checking whether an order form like AGR-3092 counts as an amendment to AGR-3004, since its S1 class would override the S2 class from the master agreement. I'm also looking at the graph to see whether it already records AC-1007's governing agreement and service class directly.\n\nI'm checking the assurance class for AC-1007 against the retirement windows. Under Assured (180 days), sms-alerts from the 2026-10-19 announcement only has 118 days before 2027-02-14, which is short, while Standard (90 days) covers it. Rota-templates from 2026-08-03 has 150 days, also short for Assured but fine for Standard, so the class decides which of these count as sufficient notice.\n\nNow I'm checking whether the 88-day bulk-import notice falls short under either class, since it has no replacement to exempt it. Rota-templates is covered by the multi-site replacement exception, and doc-vault's 109-day window still needs checking against the class.\n\nChecking the 88-day bulk-import window against the class doesn't change the result: AC-1007's class is S1 or S2, and both require at least 90 days, so the notice is short either way. That means AC-1007 qualifies, provided its subscription 700015 was active on 2026-11-02. Next I'm moving on to AC-1021, whose parent AC-1020 holds the MP-350 group subscription from 2024-01-01.\n\nThe graph lists AC-1021's features as sms-alerts, rota-templates, bulk-import and doc-vault. AC-1020's only agreement, AGR-3011, was terminated on 2026-04-15, so nothing is in force on the announcement days and AC-1021 has no governing agreement, which puts it on Basic at 30 days. None of the retirement windows is under 30 days (the shortest is 88), so AC-1021 shows no short notice on that basis.\n\nNext I'm checking AC-1021's retirement windows against the Basic 30-day floor, and since all of them are at least 88 days, it's not short. Then I'm moving to AC-1034, whose parent AC-1032 holds two group subscriptions, MP-350 and MX-55, so I'm working out which features it inherits from each chain for the retirement check.\n\nI'm checking AC-1034's retirement windows, sms-alerts, rota-templates, bulk-import, doc-vault and absence-trends, against its own Assured-class agreement AGR-3019.\n\nI've confirmed AC-1034 qualifies, since its bulk-import notice is short against its Assured class and the subscription was active. Now I'm moving to AC-1051, whose parent chain runs through AC-1050 to AC-1045, which holds both MP-350 and MX-55 group subscriptions.\n\nI'm checking AC-1051's retirement windows against its Assured class, since its own S1 agreement AGR-3025 is in force and takes precedence over the group chain. Under that 180-day floor, the bulk-import notice, along with the others, is what I need to test next.\n\nI'm confirming AC-1051 qualifies, since its bulk-import notice is 88 days against the 180-day Assured floor and the bulk-import entitlement has no replacement exception. Next I'm checking AC-1086, whose parent AC-1084 holds AGR-3040 without group cover, so nothing governs it and it falls to the Basic 30-day class.\n\nI'm checking AC-1086's entitlements from its own MP-200 subscription, and since every retirement window is at least 30 days, AC-1086 isn't short on notice whichever state G turns out to mean. I'm also wondering whether AC-1084 might have an agreement that applies to AC-1086 after all.\n\nI'm checking AC-1086's own agreements and the group-cover candidates above it, since a non-cover agreement like AGR-3040 wouldn't apply. If nothing qualifies, AC-1086 falls to the Basic class, where every retirement window is well over 30 days, so it's not short.\n\nI'm checking AC-1086's coverCandidate list in the graph to confirm there's no group-cover agreement above it. Then I'm moving on to AC-1088, which has its own master agreement and an order switching it to the Standard class from 2026-08-01, so I need to see which class applies to each announcement day.\n\nI'm now checking the absence-trends notice, which falls on July 20 before AC-1088's switch to the Standard class, so it's judged under Assured. For the entitlements, I'm mapping AC-1088's own MP-350 subscription and the cancelled MX-10 one, plus the MX-20 and MX-55 subscriptions, and seeing which features each one brings in.\n\nI'm checking whether the legacy-csv notice is short for AC-1088: its September 14 announcement falls under the Standard class after the August 1 order, so the 139 days clears the 90-day floor. Legacy-feed I can drop, since AC-1088 doesn't hold MX-40 and so isn't entitled to it.\n\nI'm checking the remaining AC-1088 retirements against the Standard class. Legacy-feed doesn't apply since it isn't entitled, and rota-templates and sms-alerts are covered by replacements. Doc-vault's 109 days clears the 90-day floor, but bulk-import's 88 days falls short on Nov 2.\n\nI'm checking whether the bulk-import notice is short on Nov 2, which depends on the order from Aug 1 switching AC-1088 to the Standard class. I'm also weighing whether that order counts as an amendment that has taken effect.\n\nI'm now checking AC-1091, which sits under AC-1088 and so inherits the group subscriptions held there: the MP-350 chain's rota-templates, push-alerts, sms-alerts, doc-vault, multi-site and bulk-import, plus the MX-55 features absence-trends, custom-reports and group-insights. AC-1088's own MX-20 isn't group-wide, so it doesn't pass down.\n\nI'm checking AC-1091's governing agreement: none of its own, and the only candidate above, AGR-3041, isn't a group-cover agreement. That leaves it on the Basic class with a 30-day floor, and since every retirement window is 88 days or more, it isn't short. Next I'm turning to AC-1107, a top-level account whose pilot agreement AGR-3054 has a 14-day notice term.\n\nI'm checking whether a pilot agreement like AGR-3054 counts as a master agreement, since only those can be governing candidates here. Then I'll look at AC-1107's entitlements, starting with rota-templates from its own MP-100 subscription.\n\nI'm checking whether the pilot agreement AGR-3054 counts as a master agreement, since its notice term of 14 days doesn't decide the class. If it doesn't, AC-1107 falls to the Basic 30-day class and its 150-day rota-templates notice is fine; if it does, the Assured 180-day floor makes it short. Then I'll look at AC-1117 and its own master agreement AGR-3065.\n\nI'm checking whether AC-1117's two own master agreements, AGR-3065 and AGR-3178, both in force, create an ambiguous class, since the rule only settles the class when the nearest account has a single candidate.\n\nI'm checking whether two master agreements in force for AC-1117, AGR-3065 and AGR-3178, both land on Assured by Feb 2026, since the order AGR-3161 moves AGR-3065 to S1 and AGR-3178 is already S1 from December 2025. If both resolve to the same class, the two candidates don't make the class ambiguous.\n\nI'm checking AC-1117's entitlements next: rota-templates and legacy-csv, both owed notice since neither replacement applies. Under Assured both retirements fall short, but under Basic or Standard neither does, so the class decides it. Since AC-1117 has two master agreements in force, I need to see whether the class is actually determined.\n\nI'm now noticing that AC-1117 has two master agreements in force from December 2025, AGR-3065 and AGR-3178, so the nearest account has two candidates and the class may not be determinable for the August and September notices. Since that decides whether the rota-templates and legacy-csv retirements fall short, I need to settle how the rule treats that case.\n\nI'm now checking the graph for AC-1117's governing agreement, and also whether AC-1107's pilot agreement counts as a master agreement. I'll run the consistency checks on these accounts and look up the pilot and order form definitions.\n\n"
+  },
+  {
+   "at": 63.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "PilotAgreement"
+   },
+   "output": "## mp:PilotAgreement: Pilot agreement\nNever carries commitments. Ignore any service class on it.\nPolicy: CP-05\nIs a kind of: mp:Agreement\nProperties from it: none declared\nLeads to: mp:Agreement\n\n## mp:Agreement: Agreement\nAlso called: contract\nKinds of it: mp:Amendment, mp:MasterAgreement, mp:OrderForm, mp:PilotAgreement\nProperties from it: none declared\nProperties pointing to it: mp:partyTo\nWorked out from: mp:Amendment (CP-07), mp:MasterAgreement (CP-03), mp:OrderForm (CP-06), mp:PilotAgreement (CP-05)\n\n## mp:GroupCoverAgreement: Group cover agreement\nA master agreement that also covers accounts owned by its holder.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03), mp:coverCandidate (CP-04)\nWorked out from: mp:groupCover\n\n## mp:OpenEndedAgreement: Open-ended agreement\nA master agreement with no end date, either on itself or from an amendment.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03)\nWorked out from: mp:MasterAgreement (CP-03), mp:amends, mp:endsOn, mp:newEndsOn\n\n## mp:MasterAgreement: Master agreement\nAlso called: main contract, MSA\nThe agreement that carries our promises. In force on a day when startsOn <= day, day <= the end date (no end date means open-ended), and any terminatedOn is after the day.\nPolicy: CP-03\nIs a kind of: mp:Agreement\nKinds of it: mp:GroupCoverAgreement, mp:OpenEndedAgreement\nProperties from it: none declared\nProperties pointing to it: mp:coverCandidate (CP-04), mp:orderedUnder\nLeads to: mp:Agreement, mp:OpenEndedAgreement, mp:coverCandidate (CP-04)\nWorked out from: mp:GroupCoverAgreement, mp:OpenEndedAgreement\n\nOther matches: mp:coverCandidate, mp:FindGoverningAgreement, mp:amends, mp:ServiceClass, mp:partyTo, mp:NoticeRule, mp:Amendment, mp:FindNoticeDeadline, mp:ResponseTarget",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 63.4,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "OrderForm amendment"
+   },
+   "output": "## mp:OrderForm: Order form\nRecords a purchase. Never changes commitments, even if a service class is written on it.\nPolicy: CP-06\nIs a kind of: mp:Agreement\nProperties from it: mp:orderedUnder\nLeads to: mp:Agreement\n\n## mp:Amendment: Amendment\nChanges only the terms it states on the master agreement it amends, from its startsOn date. If two started amendments change the same term, the one signed later wins. It may replace the end date (newEndsOn).\nPolicy: CP-07\nIs a kind of: mp:Agreement\nProperties from it: mp:amends, mp:newEndsOn\nLeads to: mp:Agreement\n\n## mp:OpenEndedAgreement: Open-ended agreement\nA master agreement with no end date, either on itself or from an amendment.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03)\nWorked out from: mp:MasterAgreement (CP-03), mp:amends, mp:endsOn, mp:newEndsOn\n\n## mp:FindGoverningAgreement: Find the governing agreement\nAlso called: which contract applies\n1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: mp:amendedBy, mp:coverCandidate, mp:ownedBy, mp:serviceClass\n\n## mp:FindNoticeDeadline: Find the last day to give notice\nAlso called: renewal\nEnd date minus noticeDays, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: mp:endsOn, mp:newEndsOn, mp:noticeDays\n\nOther matches: mp:CalculateCredit",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 63.4,
+   "kind": "tool",
+   "tool": "check_records",
+   "input": {
+    "ids": [
+     "AC-1117",
+     "AC-1107",
+     "AC-1088",
+     "AC-1007"
+    ]
+   },
+   "output": "AC-1117: OneMasterAtATime. Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3065.\nAC-1117: OneMasterAtATime. Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3178.\nAC-1107: no problems found\nAC-1088: no problems found\nAC-1007: no problems found",
+   "failed": false,
+   "ms": 13
+  },
+  {
+   "at": 73.5,
+   "kind": "thinking",
+   "text": "I'm working through AC-1117 first: two masters are in force from December 2025, so its class can't be settled for August through November 2026, and I'm leaving it out as undeterminable. Whether it counts as short turns on that class, so without it I can't call it either way. Moving to AC-1107, where the pilot agreement gets set aside, leaving Basic with 30 days, and 150 days of rota-template entitlement clears that, so it isn't short.\n\nChecking AC-1088 next: its order AGR-3132 is an OrderForm and can't change commitments, so the class comes from the AGR-3041 master, which makes it Assured. Its legacy-csv retirement is short because the replacement isn't entitled, so AC-1088 qualifies. For AC-1007 the master is Standard and bulk-import at 88 days is under 90, so it's short too. AC-1034 and AC-1051 are both Assured with bulk-import under 180, and I'm verifying AC-1051's entitlement on Nov 2 through the AC-1045 chain.\n\nI'm checking AC-1021 next: its only agreement, AGR-3011, terminated in April 2026, so no master is in force and it falls back to Basic with 30 days, which makes it not short. AC-1086 has no group cover on its agreement, so it's Basic and not short too. I'm also confirming AC-1091's cover status through the AC-1088 master.\n\nI'm checking whether AC-1117 can be placed at all: its class depends on which of the two masters is in force, and I can't settle that, so it stays out. I'm also considering whether it could still come out not short regardless of class, based on its rota-template entitlement.\n\nI'm confirming that AC-1088's bulk-import entitlement holds, since the 88 days fall under the 180-day Assured notice, and I'm checking whether AC-1034 gets the same coverage through the AC-1032 chain, which looks good. Next is AC-1051 and whether it's entitled to bulk-import through the AC-1045 chain.\n\nI'm checking the bulk-import date against the notice: from November 2 to January 29 is 88 days, so AC-1051 is entitled and short. That leaves AC-1007, AC-1034, AC-1051 and AC-1088 as the qualifying accounts, with AC-1117 left out.\n\nIrish accounts with the country check done: AC-1007, AC-1034, AC-1051 and AC-1088 qualify, and AC-1117 stays out as undeterminable. I'm confirming AC-1034's own AGR-3019 master, which runs to 2028 and is Assured, so that account holds.\n\n"
+  },
+  {
+   "at": 73.5,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1007",
+    "AC-1034",
+    "AC-1051",
+    "AC-1088"
+   ],
+   "number": 4,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1117"
+   ],
+   "explanation": "I took the nine Irish accounts, worked out which retiring features each was entitled to on the announcement day (own or group-wide subscriptions, CP-12), and checked the notice window against the service class of the governing agreement (CP-26, CP-04). Order forms and pilot agreements were ignored for class (CP-06, CP-05), and group_cover N agreements were not treated as cover. AC-1007 (Standard), AC-1034, AC-1051 and AC-1088 (Assured) were given under 90/180 days for bulk-import, which had no replacement, with an 88-day window. AC-1117 is left out because two of its own master agreements are in force from December 2025, so its class cannot be determined (CP-04 step 5); the others had no short notice."
+  }
+ ],
+ "calls": 10,
+ "usd": 0.014311,
+ "usage": {
+  "input": 22,
+  "cache_write": 37760,
+  "cache_read": 149682,
+  "output": 16184
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 73.5
+}
