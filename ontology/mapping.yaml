@@ -1,0 +1,39 @@
+# Where each concept's facts come from. One entry per kind of record.
+# id: how the record is named. class: what it is. Each field: column -> property (as a value, or "to" another record).
+# "when" keeps only matching rows.
+- table: crm_accounts
+  id: "account/{acct_id}"
+  class: Account
+  label: name
+  record_id: acct_id
+  fields:
+    kind: accountKind
+    lifecycle_cd: lifecycle
+    sector: sector
+    country: country
+    parent_acct_id: {property: ownedBy, to: "account/{}"}
+- {table: crm_agreements, id: "agreement/{agr_id}", class: MasterAgreement, when: {kind: master}, record_id: agr_id, fields: &dates {signed_on: {property: signedOn, type: date}, starts_on: {property: startsOn, type: date}, ends_on: {property: endsOn, type: date}, terminated_on: {property: terminatedOn, type: date}, acct_id: {property: partyTo, from: "account/{}"}}}
+- {table: crm_agreements, id: "agreement/{agr_id}", class: PilotAgreement, when: {kind: pilot}, record_id: agr_id, fields: *dates}
+- {table: crm_agreements, id: "agreement/{agr_id}", class: Amendment, when: {kind: amendment}, record_id: agr_id, fields: {<<: *dates, under_agr_id: {property: amends, to: "agreement/{}"}}}
+- {table: crm_agreements, id: "agreement/{agr_id}", class: OrderForm, when: {kind: order}, record_id: agr_id, fields: {<<: *dates, under_agr_id: {property: orderedUnder, to: "agreement/{}"}}}
+- {table: crm_agreement_terms, id: "agreement/{agr_id}", when: {term_key: service_class}, fields: {term_value: {property: serviceClass, codes: {S1: Assured, S2: Standard, S3: Basic}}}}
+- {table: crm_agreement_terms, id: "agreement/{agr_id}", when: {term_key: group_cover}, fields: {term_value: groupCover}}
+- {table: crm_agreement_terms, id: "agreement/{agr_id}", when: {term_key: notice_days}, fields: {term_value: {property: noticeDays, type: integer}}}
+- {table: crm_agreement_terms, id: "agreement/{agr_id}", when: {term_key: uptime_pct}, fields: {term_value: {property: uptimePct, type: decimal}}}
+- {table: crm_agreement_terms, id: "agreement/{agr_id}", when: {term_key: credit_cap_pct}, fields: {term_value: {property: creditCapPct, type: decimal}}}
+- {table: crm_agreement_terms, id: "agreement/{agr_id}", when: {term_key: ends_on}, fields: {term_value: {property: newEndsOn, type: date}}}
+- {table: bill_customers, id: "billing/{cust_no}", class: BillingRecord, label: legal_name, record_id: cust_no, fields: {crm_ref: {property: billedAs, from: "account/{}"}}}
+- {table: bill_skus, id: "product/{sku}", class: Product, label: descr, record_id: sku, fields: {kind: productKind, scope_cd: scopeCode, builds_on: {property: buildsOn, to: "product/{}"}}}
+- {table: prod_sku_features, id: "product/{sku}", fields: {feature_key: {property: adds, to: "feature/{}"}}}
+- {table: bill_subscriptions, id: "subscription/{sub_no}", class: Subscription, record_id: sub_no, fields: {cust_no: {property: hasSubscription, from: "billing/{}"}, sku: {property: forProduct, to: "product/{}"}, monthly_fee: {property: monthlyFee, type: decimal}, start_date: {property: startedOn, type: date}, end_date: {property: endedOn, type: date}, state: billingState}}
+- {table: prod_features, id: "feature/{feature_key}", class: Feature, label: name, record_id: feature_key, fields: {module: moduleName, stage: stage}}
+- {table: prod_services, id: "service/{service_key}", class: Service, label: name, record_id: service_key, fields: {tier: {property: tier, type: integer}}}
+- {table: prod_service_deps, id: "service/{service_key}", when: {mode: hard}, fields: {needs_key: {property: needs, to: "service/{}"}}}
+- {table: prod_service_deps, id: "service/{service_key}", when: {mode: soft}, fields: {needs_key: {property: prefers, to: "service/{}"}}}
+- {table: prod_feature_services, id: "feature/{feature_key}", when: {role: required}, fields: {service_key: {property: requires, to: "service/{}"}}}
+- {table: prod_feature_services, id: "feature/{feature_key}", when: {role: enhancing}, fields: {service_key: {property: enhancedBy, to: "service/{}"}}}
+- {table: prod_tenants, id: "workspace/{tenant_key}", class: Workspace, label: label, record_id: tenant_key, fields: {bill_cust_no: {property: usesBillingRecord, to: "billing/{}"}, home_region: {property: homeRegion, to: "region/{}"}, env: environment}}
+- {table: prod_retirements, id: "retirement/{feature_key}", class: Retirement, record_id: feature_key, fields: {feature_key: {property: retires, to: "feature/{}"}, announced_on: {property: announcedOn, type: date}, retires_on: {property: retiresOn, type: date}, replaced_by: {property: replacedBy, to: "feature/{}"}}}
+- {table: sup_incidents, id: "incident/{inc_ref}", class: Incident, label: title, record_id: inc_ref, fields: {service_key: {property: failed, to: "service/{}"}, regions: {property: inRegion, to: "region/{}", split: ","}, impact: impact, started_at: {property: startedAt, type: dateTime}, ended_at: {property: endedAt, type: dateTime}, cause_cd: causeCode}}
+- {table: sup_maintenance, id: "maintenance/{mw_ref}", class: MaintenanceWindow, record_id: mw_ref, fields: {service_key: {property: maintains, to: "service/{}"}, region: {property: inRegion, to: "region/{}"}, notified_on: {property: notifiedOn, type: date}, starts_at: {property: startedAt, type: dateTime}, ends_at: {property: endedAt, type: dateTime}}}
+- {table: sup_cases, id: "case/{case_no}", class: SupportCase, record_id: case_no, fields: {tenant_key: {property: raisedIn, to: "workspace/{}"}, feature_key: {property: aboutFeature, to: "feature/{}"}, sev_reported: {property: reportedSeverity, type: integer}, sev_confirmed: {property: confirmedSeverity, type: integer}, opened_at: {property: openedAt, type: dateTime}, first_reply_at: {property: firstReplyAt, type: dateTime}, closed_at: {property: closedAt, type: dateTime}}}

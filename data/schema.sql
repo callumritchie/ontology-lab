@@ -1,0 +1,16 @@
+CREATE TABLE crm_accounts (acct_id TEXT PRIMARY KEY, name TEXT, kind TEXT, sector TEXT, country TEXT, parent_acct_id TEXT, lifecycle_cd TEXT);
+CREATE TABLE crm_agreements (agr_id TEXT PRIMARY KEY, acct_id TEXT, kind TEXT, under_agr_id TEXT, signed_on TEXT, starts_on TEXT, ends_on TEXT, terminated_on TEXT);
+CREATE TABLE crm_agreement_terms (agr_id TEXT, term_key TEXT, term_value TEXT);
+CREATE TABLE bill_customers (cust_no INTEGER PRIMARY KEY, legal_name TEXT, crm_ref TEXT, currency TEXT);
+CREATE TABLE bill_skus (sku TEXT PRIMARY KEY, descr TEXT, kind TEXT, builds_on TEXT, scope_cd TEXT);
+CREATE TABLE bill_subscriptions (sub_no INTEGER PRIMARY KEY, cust_no INTEGER, sku TEXT, monthly_fee REAL, start_date TEXT, end_date TEXT, state TEXT);
+CREATE TABLE prod_tenants (tenant_key TEXT PRIMARY KEY, label TEXT, bill_cust_no INTEGER, home_region TEXT, env TEXT);
+CREATE TABLE prod_features (feature_key TEXT PRIMARY KEY, name TEXT, module TEXT, stage TEXT);
+CREATE TABLE prod_sku_features (sku TEXT, feature_key TEXT);
+CREATE TABLE prod_services (service_key TEXT PRIMARY KEY, name TEXT, tier INTEGER);
+CREATE TABLE prod_service_deps (service_key TEXT, needs_key TEXT, mode TEXT);
+CREATE TABLE prod_feature_services (feature_key TEXT, service_key TEXT, role TEXT);
+CREATE TABLE prod_retirements (feature_key TEXT, announced_on TEXT, retires_on TEXT, replaced_by TEXT);
+CREATE TABLE sup_incidents (inc_ref TEXT PRIMARY KEY, title TEXT, service_key TEXT, regions TEXT, impact TEXT, started_at TEXT, ended_at TEXT, cause_cd TEXT);
+CREATE TABLE sup_maintenance (mw_ref TEXT PRIMARY KEY, service_key TEXT, region TEXT, notified_on TEXT, starts_at TEXT, ends_at TEXT);
+CREATE TABLE sup_cases (case_no INTEGER PRIMARY KEY, tenant_key TEXT, feature_key TEXT, sev_reported INTEGER, sev_confirmed INTEGER, opened_at TEXT, first_reply_at TEXT, closed_at TEXT);

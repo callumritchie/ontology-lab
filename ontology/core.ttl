@@ -1,0 +1,259 @@
+@prefix mp:   <https://marlpit.example/ontology#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<https://marlpit.example/ontology> a owl:Ontology ;
+    rdfs:label "Marlpit customer promises" ;
+    rdfs:comment "What Marlpit has promised each customer, and what follows when something happens. Records are a snapshot taken at the end of 30 November 2026." .
+
+mp:policy a owl:AnnotationProperty ; rdfs:label "policy" ; rdfs:comment "The company policy code this term or rule expresses." .
+mp:area a owl:AnnotationProperty ; rdfs:label "area" .
+
+#################################################################  Accounts
+
+mp:Account a owl:Class ; mp:area "Accounts" ; rdfs:label "Account" ;
+    skos:definition "Any organisation held in the CRM. Not every account is a customer." .
+mp:Customer a owl:Class ; mp:area "Accounts" ; rdfs:subClassOf mp:Account ; rdfs:label "Customer" ; skos:altLabel "client" ; mp:policy "CP-01" ;
+    skos:definition "An account marked as a customer that is live or winding down. Prospects, closed accounts, partners and internal test accounts are not customers." ;
+    owl:equivalentClass [ a owl:Class ; owl:unionOf ( mp:LiveCustomer mp:WindingDownCustomer ) ] .
+mp:LiveCustomer a owl:Class ; mp:area "Accounts" ; rdfs:label "Live customer" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( [ a owl:Restriction ; owl:onProperty mp:accountKind ; owl:hasValue "customer" ] [ a owl:Restriction ; owl:onProperty mp:lifecycle ; owl:hasValue "L" ] ) ] .
+mp:WindingDownCustomer a owl:Class ; mp:area "Accounts" ; rdfs:label "Winding-down customer" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( [ a owl:Restriction ; owl:onProperty mp:accountKind ; owl:hasValue "customer" ] [ a owl:Restriction ; owl:onProperty mp:lifecycle ; owl:hasValue "W" ] ) ] .
+mp:Prospect a owl:Class ; mp:area "Accounts" ; rdfs:subClassOf mp:Account ; rdfs:label "Prospect" ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:lifecycle ; owl:hasValue "P" ] .
+mp:ClosedAccount a owl:Class ; mp:area "Accounts" ; rdfs:subClassOf mp:Account ; rdfs:label "Closed account" ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:lifecycle ; owl:hasValue "X" ] .
+mp:Partner a owl:Class ; mp:area "Accounts" ; rdfs:subClassOf mp:Account ; rdfs:label "Partner" ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:accountKind ; owl:hasValue "partner" ] .
+mp:InternalAccount a owl:Class ; mp:area "Accounts" ; rdfs:subClassOf mp:Account ; rdfs:label "Internal test account" ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:accountKind ; owl:hasValue "internal" ] .
+mp:Subsidiary a owl:Class ; mp:area "Accounts" ; rdfs:subClassOf mp:Account ; rdfs:label "Subsidiary" ;
+    skos:definition "An account owned by another account." .
+mp:OwningAccount a owl:Class ; mp:area "Accounts" ; rdfs:subClassOf mp:Account ; rdfs:label "Owning account" ; skos:altLabel "parent company" ;
+    skos:definition "An account that owns at least one other account." .
+
+mp:ownedBy a owl:ObjectProperty ; mp:area "Accounts" ; rdfs:label "owned by" ; rdfs:domain mp:Subsidiary ; rdfs:range mp:OwningAccount ;
+    rdfs:subPropertyOf mp:ultimatelyOwnedBy ; skos:definition "The account one level above." .
+mp:ultimatelyOwnedBy a owl:ObjectProperty , owl:TransitiveProperty ; mp:area "Accounts" ; rdfs:label "ultimately owned by" ; mp:policy "CP-02" ;
+    skos:altLabel "group" , "family" , "parent company and its subsidiaries" ;
+    skos:definition "Any account above, at any number of levels. A group is the top account together with everything ultimately owned by it." .
+mp:owns a owl:ObjectProperty ; mp:area "Accounts" ; rdfs:label "owns" ; owl:inverseOf mp:ownedBy .
+mp:accountKind a owl:DatatypeProperty ; mp:area "Accounts" ; rdfs:label "account kind" ; rdfs:domain mp:Account .
+mp:lifecycle a owl:DatatypeProperty ; mp:area "Accounts" ; rdfs:label "lifecycle code" ; rdfs:domain mp:Account ; rdfs:comment "L live, W winding down, P prospect, X closed." .
+mp:sector a owl:DatatypeProperty ; mp:area "Accounts" ; rdfs:label "sector" ; rdfs:domain mp:Account .
+mp:country a owl:DatatypeProperty ; mp:area "Accounts" ; rdfs:label "country" ; rdfs:domain mp:Account ; rdfs:comment "Two-letter country code." .
+mp:recordId a owl:DatatypeProperty ; rdfs:label "record ID" ; rdfs:comment "The ID used in the source system. Give this in answers." .
+
+#################################################################  Agreements
+
+mp:Agreement a owl:Class ; mp:area "Agreements" ; rdfs:label "Agreement" ; skos:altLabel "contract" .
+mp:MasterAgreement a owl:Class ; mp:area "Agreements" ; rdfs:subClassOf mp:Agreement ; rdfs:label "Master agreement" ; skos:altLabel "MSA" , "main contract" ; mp:policy "CP-03" ;
+    skos:definition "The agreement that carries our promises. In force on a day when startsOn <= day, day <= the end date (no end date means open-ended), and any terminatedOn is after the day." .
+mp:GroupCoverAgreement a owl:Class ; mp:area "Agreements" ; rdfs:subClassOf mp:MasterAgreement ; rdfs:label "Group cover agreement" ;
+    skos:definition "A master agreement that also covers accounts owned by its holder." ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:groupCover ; owl:hasValue "Y" ] .
+mp:OpenEndedAgreement a owl:Class ; mp:area "Agreements" ; rdfs:subClassOf mp:MasterAgreement ; rdfs:label "Open-ended agreement" ; skos:definition "A master agreement with no end date, either on itself or from an amendment." .
+mp:Amendment a owl:Class ; mp:area "Agreements" ; rdfs:subClassOf mp:Agreement ; rdfs:label "Amendment" ; mp:policy "CP-07" ;
+    skos:definition "Changes only the terms it states on the master agreement it amends, from its startsOn date. If two started amendments change the same term, the one signed later wins. It may replace the end date (newEndsOn)." .
+mp:OrderForm a owl:Class ; mp:area "Agreements" ; rdfs:subClassOf mp:Agreement ; rdfs:label "Order form" ; mp:policy "CP-06" ;
+    skos:definition "Records a purchase. Never changes commitments, even if a service class is written on it." .
+mp:PilotAgreement a owl:Class ; mp:area "Agreements" ; rdfs:subClassOf mp:Agreement ; rdfs:label "Pilot agreement" ; mp:policy "CP-05" ;
+    skos:definition "Never carries commitments. Ignore any service class on it." .
+mp:ServiceClass a owl:Class ; mp:area "Agreements" ; rdfs:label "Service class" ; mp:policy "CP-08" ;
+    skos:definition "The level of promise in the governing agreement. A customer with no governing agreement has no uptime commitment and no response targets." .
+mp:Assured a mp:ServiceClass ; rdfs:label "Assured" ; skos:altLabel "S1" , "gold" ; mp:classUptimePct 99.9 .
+mp:Standard a mp:ServiceClass ; rdfs:label "Standard" ; skos:altLabel "S2" ; mp:classUptimePct 99.5 .
+mp:Basic a mp:ServiceClass ; rdfs:label "Basic" ; skos:altLabel "S3" ; rdfs:comment "No uptime commitment and no response targets." .
+
+mp:partyTo a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "party to" ; rdfs:domain mp:Account ; rdfs:range mp:Agreement ; skos:definition "An agreement the account signed itself." .
+mp:amends a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "amends" ; rdfs:domain mp:Amendment ; rdfs:range mp:MasterAgreement .
+mp:amendedBy a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "amended by" ; owl:inverseOf mp:amends .
+mp:orderedUnder a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "ordered under" ; rdfs:domain mp:OrderForm ; rdfs:range mp:MasterAgreement .
+mp:serviceClass a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "service class" ; rdfs:range mp:ServiceClass .
+mp:coverCandidate a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "cover candidate" ; mp:policy "CP-04" ; skos:altLabel "governing agreement" ;
+    rdfs:domain mp:Account ; rdfs:range mp:MasterAgreement ;
+    skos:definition "Every master agreement that could govern the account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See procedure FindGoverningAgreement." .
+mp:groupCover a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "group cover" ; rdfs:comment "Y or N." .
+mp:signedOn a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "signed on" ; rdfs:range xsd:date .
+mp:startsOn a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "starts on" ; rdfs:range xsd:date .
+mp:endsOn a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "ends on" ; rdfs:range xsd:date ; rdfs:comment "Last day covered. Missing means open-ended." .
+mp:newEndsOn a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "new end date" ; rdfs:domain mp:Amendment ; rdfs:range xsd:date .
+mp:terminatedOn a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "terminated on" ; rdfs:range xsd:date ; rdfs:comment "First day no longer covered." .
+mp:noticeDays a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "notice period in days" .
+mp:uptimePct a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "negotiated uptime" ; mp:policy "CP-09" ; skos:definition "Replaces the figure that comes with the service class." .
+mp:classUptimePct a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "class uptime commitment" ; rdfs:domain mp:ServiceClass .
+mp:creditCapPct a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "credit cap" ; rdfs:comment "Percent of monthly fees. 20 if not stated." .
+
+#################################################################  Products and subscriptions
+
+mp:Product a owl:Class ; mp:area "Products" ; rdfs:label "Product" ; skos:altLabel "SKU" .
+mp:Plan a owl:Class ; mp:area "Products" ; rdfs:subClassOf mp:Product ; rdfs:label "Plan" ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:productKind ; owl:hasValue "plan" ] .
+mp:AddOn a owl:Class ; mp:area "Products" ; rdfs:subClassOf mp:Product ; rdfs:label "Add-on" ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:productKind ; owl:hasValue "addon" ] .
+mp:GroupWideProduct a owl:Class ; mp:area "Products" ; rdfs:subClassOf mp:Product ; rdfs:label "Group-wide product" ; mp:policy "CP-12" ;
+    skos:definition "Serves the paying account and every account beneath it, at any depth. Other products serve only the account that pays." ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:scopeCode ; owl:hasValue "G" ] .
+mp:Subscription a owl:Class ; mp:area "Products" ; rdfs:label "Subscription" .
+mp:UsableSubscription a owl:Class ; mp:area "Products" ; rdfs:subClassOf mp:Subscription ; rdfs:label "Usable subscription" ; skos:altLabel "active subscription" ; mp:policy "CP-13" ;
+    skos:definition "Active (A), in grace (G) or cancelled (C), so not suspended (S). It is active on a day when it is usable, startedOn <= day, and day <= endedOn if there is one. Only the latest state is kept, so apply it to any date." ;
+    owl:equivalentClass [ a owl:Class ; owl:unionOf ( mp:CurrentSubscription mp:GraceSubscription mp:CancelledSubscription ) ] .
+mp:CurrentSubscription a owl:Class ; mp:area "Products" ; rdfs:label "Current subscription" ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:billingState ; owl:hasValue "A" ] .
+mp:GraceSubscription a owl:Class ; mp:area "Products" ; rdfs:label "Subscription in grace" ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:billingState ; owl:hasValue "G" ] ; skos:definition "Payment is late but the customer keeps full use." .
+mp:CancelledSubscription a owl:Class ; mp:area "Products" ; rdfs:label "Cancelled subscription" ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:billingState ; owl:hasValue "C" ] ; skos:definition "Still usable up to and including its end date." .
+mp:SuspendedSubscription a owl:Class ; mp:area "Products" ; rdfs:subClassOf mp:Subscription ; rdfs:label "Suspended subscription" ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:billingState ; owl:hasValue "S" ] ; skos:definition "Gives no entitlement at all." .
+mp:BillingRecord a owl:Class ; mp:area "Products" ; rdfs:label "Billing record" ; skos:altLabel "billing customer" ; mp:policy "CP-30" ;
+    skos:definition "Links an account to what it pays. If a customer has no linked billing record, its fees and entitlements cannot be determined." .
+mp:UnlinkedBillingRecord a owl:Class ; mp:area "Products" ; rdfs:subClassOf mp:BillingRecord ; rdfs:label "Unlinked billing record" ; skos:definition "A billing record that has lost its CRM reference." .
+
+mp:billedAs a owl:ObjectProperty ; mp:area "Products" ; rdfs:label "billed as" ; rdfs:domain mp:Account ; rdfs:range mp:BillingRecord .
+mp:hasSubscription a owl:ObjectProperty ; mp:area "Products" ; rdfs:label "has subscription" ; rdfs:domain mp:BillingRecord ; rdfs:range mp:Subscription .
+mp:holds a owl:ObjectProperty ; mp:area "Products" ; rdfs:label "holds" ; skos:definition "A subscription the account pays for itself. Use this for monthly fees." ;
+    rdfs:subPropertyOf mp:benefitsFrom ; owl:propertyChainAxiom ( mp:billedAs mp:hasSubscription ) .
+mp:benefitsFrom a owl:ObjectProperty ; mp:area "Products" ; rdfs:label "benefits from" ; mp:policy "CP-12" ; skos:altLabel "entitlement" , "entitled to" ;
+    rdfs:domain mp:Account ; rdfs:range mp:Subscription ;
+    skos:definition "Any subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature." .
+mp:forProduct a owl:ObjectProperty ; mp:area "Products" ; rdfs:label "for product" ; rdfs:domain mp:Subscription ; rdfs:range mp:Product .
+mp:buildsOn a owl:ObjectProperty ; mp:area "Products" ; rdfs:label "builds on" ; rdfs:domain mp:Product ; rdfs:range mp:Product .
+mp:adds a owl:ObjectProperty ; mp:area "Products" ; rdfs:label "adds" ; rdfs:subPropertyOf mp:includes ; rdfs:range mp:Feature ; skos:definition "A feature first introduced by this product." .
+mp:includes a owl:ObjectProperty ; mp:area "Products" ; rdfs:label "includes" ; mp:policy "CP-11" ; rdfs:domain mp:Product ; rdfs:range mp:Feature ;
+    owl:propertyChainAxiom ( mp:buildsOn mp:includes ) ; skos:definition "Every feature in the product, including those from the products it builds on." .
+mp:productKind a owl:DatatypeProperty ; mp:area "Products" ; rdfs:label "product kind" .
+mp:scopeCode a owl:DatatypeProperty ; mp:area "Products" ; rdfs:label "scope code" ; rdfs:comment "O serves the paying account only, G serves its whole group below." .
+mp:billingState a owl:DatatypeProperty ; mp:area "Products" ; rdfs:label "billing state" ; rdfs:comment "A active, G grace, C cancelled, S suspended." .
+mp:monthlyFee a owl:DatatypeProperty ; mp:area "Products" ; rdfs:label "monthly fee" .
+mp:startedOn a owl:DatatypeProperty ; mp:area "Products" ; rdfs:label "started on" ; rdfs:range xsd:date .
+mp:endedOn a owl:DatatypeProperty ; mp:area "Products" ; rdfs:label "ended on" ; rdfs:range xsd:date ; rdfs:comment "Last usable day." .
+
+#################################################################  Features, services and workspaces
+
+mp:Feature a owl:Class ; mp:area "Platform" ; rdfs:label "Feature" .
+mp:CommittedFeature a owl:Class ; mp:area "Platform" ; rdfs:subClassOf mp:Feature ; rdfs:label "Committed feature" ; mp:policy "CP-17" ; skos:definition "A generally available feature. Only these count for incident impact and uptime." ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:stage ; owl:hasValue "ga" ] .
+mp:BetaFeature a owl:Class ; mp:area "Platform" ; rdfs:subClassOf mp:Feature ; rdfs:label "Beta feature" ; mp:policy "CP-17" ; skos:definition "Carries no commitments. Leave out of incident impact and uptime." ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:stage ; owl:hasValue "beta" ] .
+mp:RetiringFeature a owl:Class ; mp:area "Platform" ; rdfs:subClassOf mp:Feature ; rdfs:label "Retiring feature" .
+mp:Service a owl:Class ; mp:area "Platform" ; rdfs:label "Service" ; skos:definition "An internal system that features run on. Not something customers buy." .
+mp:CriticalService a owl:Class ; mp:area "Platform" ; rdfs:subClassOf mp:Service ; rdfs:label "Critical service" ; skos:altLabel "tier 1" ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:tier ; owl:hasValue 1 ] .
+mp:Workspace a owl:Class ; mp:area "Platform" ; rdfs:label "Workspace" ; skos:altLabel "tenant" .
+mp:LiveWorkspace a owl:Class ; mp:area "Platform" ; rdfs:subClassOf mp:Workspace ; rdfs:label "Live workspace" ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:environment ; owl:hasValue "live" ] .
+mp:SandboxWorkspace a owl:Class ; mp:area "Platform" ; rdfs:subClassOf mp:Workspace ; rdfs:label "Sandbox workspace" ; skos:altLabel "trial workspace" , "test workspace" ; skos:definition "Never counts for incident impact or response targets." ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:environment ; owl:hasValue "sandbox" ] .
+mp:UnplacedWorkspace a owl:Class ; mp:area "Platform" ; rdfs:subClassOf mp:Workspace ; rdfs:label "Unplaced workspace" ; mp:policy "CP-16" ; skos:definition "No home region recorded, so whether an incident hit it cannot be determined." .
+mp:Region a owl:Class ; mp:area "Platform" ; rdfs:label "Region" .
+
+mp:needs a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "needs" ; skos:altLabel "hard dependency" ; rdfs:subPropertyOf mp:cannotRunWithout ; rdfs:domain mp:Service ; rdfs:range mp:Service .
+mp:prefers a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "prefers" ; skos:altLabel "soft dependency" ; rdfs:domain mp:Service ; rdfs:range mp:Service ; skos:definition "Losing the other service does not take this one down." .
+mp:cannotRunWithout a owl:ObjectProperty , owl:TransitiveProperty ; mp:area "Platform" ; rdfs:label "cannot run without" ; mp:policy "CP-14" ; skos:definition "Hard dependency followed all the way along the chain." .
+mp:propsUp a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "props up" ; owl:inverseOf mp:cannotRunWithout ; skos:definition "If this service is lost, the other goes down too." .
+mp:requires a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "requires" ; mp:policy "CP-15" ; rdfs:domain mp:Feature ; rdfs:range mp:Service .
+mp:requiredFor a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "required for" ; owl:inverseOf mp:requires .
+mp:enhancedBy a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "enhanced by" ; rdfs:domain mp:Feature ; rdfs:range mp:Service ; skos:definition "Nice to have. Losing the service does not impair the feature." .
+mp:usesBillingRecord a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "uses billing record" ; rdfs:domain mp:Workspace ; rdfs:range mp:BillingRecord .
+mp:workspaceOn a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "has workspace on it" ; owl:inverseOf mp:usesBillingRecord .
+mp:hasWorkspace a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "has workspace" ; rdfs:domain mp:Account ; rdfs:range mp:Workspace ; owl:propertyChainAxiom ( mp:billedAs mp:workspaceOn ) .
+mp:workspaceOf a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "workspace of" ; owl:inverseOf mp:hasWorkspace .
+mp:homeRegion a owl:ObjectProperty ; mp:area "Platform" ; rdfs:label "home region" ; rdfs:domain mp:Workspace ; rdfs:range mp:Region .
+mp:stage a owl:DatatypeProperty ; mp:area "Platform" ; rdfs:label "stage" .
+mp:moduleName a owl:DatatypeProperty ; mp:area "Platform" ; rdfs:label "module" .
+mp:tier a owl:DatatypeProperty ; mp:area "Platform" ; rdfs:label "tier" .
+mp:environment a owl:DatatypeProperty ; mp:area "Platform" ; rdfs:label "environment" .
+
+#################################################################  Incidents and maintenance
+
+mp:Incident a owl:Class ; mp:area "Incidents" ; rdfs:label "Incident" .
+mp:Outage a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Outage" ; mp:policy "CP-18" ; mp:countsAtRate 1.0 ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:impact ; owl:hasValue "outage" ] ; skos:definition "Counts in full towards downtime." .
+mp:Slowdown a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Slowdown" ; skos:altLabel "degraded" ; mp:policy "CP-18" ; mp:countsAtRate 0.5 ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:impact ; owl:hasValue "degraded" ] ; skos:definition "Counts at half its length, after taking off maintenance." .
+mp:CosmeticFault a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Cosmetic fault" ; mp:policy "CP-18" ; mp:countsAtRate 0.0 ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:impact ; owl:hasValue "cosmetic" ] ; skos:definition "Counts for nothing." .
+mp:CriticalOutage a owl:Class ; mp:area "Incidents" ; rdfs:label "Critical outage" ; rdfs:subClassOf mp:Outage ; mp:policy "CP-28" ; skos:altLabel "major incident" ;
+    skos:definition "An outage that takes down a critical service, directly or through the chain. It is a major incident if it also lasted 60 minutes or more." ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( mp:Outage [ a owl:Restriction ; owl:onProperty mp:takesDown ; owl:someValuesFrom mp:CriticalService ] ) ] .
+mp:ExcusedIncident a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Excused incident" ; mp:policy "CP-20" ;
+    skos:definition "Caused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused." ;
+    owl:equivalentClass [ a owl:Class ; owl:unionOf ( [ a owl:Restriction ; owl:onProperty mp:causeCode ; owl:hasValue "CUS" ] [ a owl:Restriction ; owl:onProperty mp:causeCode ; owl:hasValue "EXT" ] ) ] .
+mp:UnclosedIncident a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Unclosed incident" ; mp:policy "CP-29" ;
+    skos:definition "No end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected." .
+mp:MaintenanceWindow a owl:Class ; mp:area "Incidents" ; rdfs:label "Maintenance window" .
+mp:ProtectedWindow a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:MaintenanceWindow ; rdfs:label "Protected window" ; mp:policy "CP-19" ;
+    skos:definition "Notified at least 5 days before the day it started. Incident minutes inside it, for the same service and region, don't count. Windows with shorter notice give no protection." .
+
+mp:failed a owl:ObjectProperty ; mp:area "Incidents" ; rdfs:label "failed" ; rdfs:subPropertyOf mp:takesDown ; rdfs:domain mp:Incident ; rdfs:range mp:Service ; skos:definition "The service where the incident began." .
+mp:takesDown a owl:ObjectProperty ; mp:area "Incidents" ; rdfs:label "takes down" ; mp:policy "CP-14" ; rdfs:domain mp:Incident ; rdfs:range mp:Service ;
+    owl:propertyChainAxiom ( mp:failed mp:propsUp ) ; skos:definition "Every service hit, directly or through the chain." .
+mp:impairs a owl:ObjectProperty ; mp:area "Incidents" ; rdfs:label "impairs" ; mp:policy "CP-15" ; rdfs:domain mp:Incident ; rdfs:range mp:Feature ;
+    owl:propertyChainAxiom ( mp:takesDown mp:requiredFor ) ; skos:definition "Every feature that lost a service it requires. Filter to CommittedFeature for impact and uptime." .
+mp:inRegion a owl:ObjectProperty ; mp:area "Incidents" ; rdfs:label "in region" ; rdfs:range mp:Region .
+mp:maintains a owl:ObjectProperty ; mp:area "Incidents" ; rdfs:label "maintains" ; rdfs:domain mp:MaintenanceWindow ; rdfs:range mp:Service .
+mp:impact a owl:DatatypeProperty ; mp:area "Incidents" ; rdfs:label "impact" .
+mp:causeCode a owl:DatatypeProperty ; mp:area "Incidents" ; rdfs:label "cause code" ; rdfs:comment "CHG change, CAP capacity, BUG defect, SUP supplier, CUS customer's own systems, EXT outside anyone's control." .
+mp:startedAt a owl:DatatypeProperty ; mp:area "Incidents" ; rdfs:label "started at" ; rdfs:range xsd:dateTime .
+mp:endedAt a owl:DatatypeProperty ; mp:area "Incidents" ; rdfs:label "ended at" ; rdfs:range xsd:dateTime .
+mp:notifiedOn a owl:DatatypeProperty ; mp:area "Incidents" ; rdfs:label "notified on" ; rdfs:range xsd:date .
+mp:countsAtRate a owl:AnnotationProperty ; rdfs:label "counts at rate" .
+
+#################################################################  Support
+
+mp:SupportCase a owl:Class ; mp:area "Support" ; rdfs:label "Support case" ; skos:altLabel "ticket" .
+mp:UnansweredCase a owl:Class ; mp:area "Support" ; rdfs:subClassOf mp:SupportCase ; rdfs:label "Unanswered case" ; skos:definition "No first reply yet. The target is missed once its time has passed." .
+mp:SandboxCase a owl:Class ; mp:area "Support" ; rdfs:label "Sandbox case" ; mp:policy "CP-25" ; skos:definition "Raised from a sandbox workspace, so it has no response target and can't miss one." ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( mp:SupportCase [ a owl:Restriction ; owl:onProperty mp:raisedIn ; owl:someValuesFrom mp:SandboxWorkspace ] ) ] .
+mp:ResponseTarget a owl:Class ; mp:area "Support" ; rdfs:label "Response target" ; skos:altLabel "first reply target" ; mp:policy "CP-23" ;
+    skos:definition "Longest time allowed for our first reply, by service class on the day the case was opened and confirmed severity. The clock runs day and night, weekends included. No target for Basic or for customers with no governing agreement." .
+mp:raisedIn a owl:ObjectProperty ; mp:area "Support" ; rdfs:label "raised in" ; rdfs:domain mp:SupportCase ; rdfs:range mp:Workspace .
+mp:raisedBy a owl:ObjectProperty ; mp:area "Support" ; rdfs:label "raised by" ; rdfs:range mp:Account ; owl:propertyChainAxiom ( mp:raisedIn mp:workspaceOf ) .
+mp:aboutFeature a owl:ObjectProperty ; mp:area "Support" ; rdfs:label "about feature" ; rdfs:domain mp:SupportCase ; rdfs:range mp:Feature .
+mp:confirmedSeverity a owl:DatatypeProperty ; mp:area "Support" ; rdfs:label "confirmed severity" ; skos:altLabel "severity" ; mp:policy "CP-24" ; skos:definition "Set by our support team. Targets always use this one." .
+mp:reportedSeverity a owl:DatatypeProperty ; mp:area "Support" ; rdfs:label "reported severity" ; mp:policy "CP-24" ; skos:definition "What the customer chose. Never use it for targets." .
+mp:openedAt a owl:DatatypeProperty ; mp:area "Support" ; rdfs:label "opened at" ; rdfs:range xsd:dateTime .
+mp:firstReplyAt a owl:DatatypeProperty ; mp:area "Support" ; rdfs:label "first reply at" ; rdfs:range xsd:dateTime .
+mp:closedAt a owl:DatatypeProperty ; mp:area "Support" ; rdfs:label "closed at" ; rdfs:range xsd:dateTime .
+mp:forClass a owl:ObjectProperty ; rdfs:label "for class" ; rdfs:range mp:ServiceClass .
+mp:forSeverity a owl:DatatypeProperty ; rdfs:label "for severity" .
+mp:withinMinutes a owl:DatatypeProperty ; rdfs:label "within minutes" .
+mp:TargetAssured1 a mp:ResponseTarget ; mp:forClass mp:Assured ; mp:forSeverity 1 ; mp:withinMinutes 30 .
+mp:TargetAssured2 a mp:ResponseTarget ; mp:forClass mp:Assured ; mp:forSeverity 2 ; mp:withinMinutes 120 .
+mp:TargetAssured3 a mp:ResponseTarget ; mp:forClass mp:Assured ; mp:forSeverity 3 ; mp:withinMinutes 480 .
+mp:TargetAssured4 a mp:ResponseTarget ; mp:forClass mp:Assured ; mp:forSeverity 4 ; mp:withinMinutes 1440 .
+mp:TargetStandard1 a mp:ResponseTarget ; mp:forClass mp:Standard ; mp:forSeverity 1 ; mp:withinMinutes 120 .
+mp:TargetStandard2 a mp:ResponseTarget ; mp:forClass mp:Standard ; mp:forSeverity 2 ; mp:withinMinutes 480 .
+mp:TargetStandard3 a mp:ResponseTarget ; mp:forClass mp:Standard ; mp:forSeverity 3 ; mp:withinMinutes 1440 .
+mp:TargetStandard4 a mp:ResponseTarget ; mp:forClass mp:Standard ; mp:forSeverity 4 ; mp:withinMinutes 2880 .
+
+#################################################################  Retirement
+
+mp:Retirement a owl:Class ; mp:area "Retirement" ; rdfs:label "Retirement" ; skos:altLabel "sunset" , "deprecation" .
+mp:NoticeRule a owl:Class ; mp:area "Retirement" ; rdfs:label "Notice rule" ; mp:policy "CP-26" ; skos:definition "Fewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period." .
+mp:retires a owl:ObjectProperty ; mp:area "Retirement" ; rdfs:label "retires" ; rdfs:domain mp:Retirement ; rdfs:range mp:RetiringFeature .
+mp:replacedBy a owl:ObjectProperty ; mp:area "Retirement" ; rdfs:label "replaced by" ; rdfs:domain mp:Retirement ; rdfs:range mp:Feature .
+mp:announcedOn a owl:DatatypeProperty ; mp:area "Retirement" ; rdfs:label "announced on" ; rdfs:range xsd:date .
+mp:retiresOn a owl:DatatypeProperty ; mp:area "Retirement" ; rdfs:label "retires on" ; rdfs:range xsd:date .
+mp:minimumDays a owl:DatatypeProperty ; rdfs:label "minimum days" .
+mp:NoticeAssured a mp:NoticeRule ; mp:forClass mp:Assured ; mp:minimumDays 180 .
+mp:NoticeStandard a mp:NoticeRule ; mp:forClass mp:Standard ; mp:minimumDays 90 .
+mp:NoticeBasic a mp:NoticeRule ; mp:forClass mp:Basic ; mp:minimumDays 30 .
+
+#################################################################  Credits and procedures
+
+mp:CreditBand a owl:Class ; mp:area "Credits" ; rdfs:label "Credit band" ; mp:policy "CP-22" ; skos:definition "Share of monthly fees credited, by how many percentage points uptime fell below the commitment." .
+mp:shortfallOver a owl:DatatypeProperty ; rdfs:label "shortfall over" . mp:shortfallUpTo a owl:DatatypeProperty ; rdfs:label "shortfall up to and including" . mp:creditPct a owl:DatatypeProperty ; rdfs:label "credit percent" .
+mp:BandSmall a mp:CreditBand ; mp:shortfallOver 0.0 ; mp:shortfallUpTo 0.25 ; mp:creditPct 5 .
+mp:BandMedium a mp:CreditBand ; mp:shortfallOver 0.25 ; mp:shortfallUpTo 1.0 ; mp:creditPct 10 .
+mp:BandLarge a mp:CreditBand ; mp:shortfallOver 1.0 ; mp:creditPct 25 .
+
+mp:Procedure a owl:Class ; mp:area "Procedures" ; rdfs:label "Procedure" ; skos:definition "How to work out something that isn't stored." .
+mp:uses a owl:AnnotationProperty ; rdfs:label "uses" .
+mp:FindGoverningAgreement a mp:Procedure ; rdfs:label "Find the governing agreement" ; skos:altLabel "which contract applies" ; mp:policy "CP-04" , "CP-10" ; mp:uses mp:coverCandidate , mp:ownedBy , mp:amendedBy , mp:serviceClass ;
+    rdfs:comment "1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the account holding it has two of its own master agreements in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day." .
+mp:FindAffectedCustomers a mp:Procedure ; rdfs:label "Find who an incident affected" ; skos:altLabel "impact" ; mp:policy "CP-16" , "CP-17" ; mp:uses mp:impairs , mp:benefitsFrom , mp:includes , mp:hasWorkspace , mp:inRegion ;
+    rdfs:comment "A customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions." .
+mp:CalculateUptime a mp:Procedure ; rdfs:label "Calculate monthly uptime" ; skos:altLabel "availability" , "SLA breach" , "breach" ; mp:policy "CP-18" , "CP-19" , "CP-20" , "CP-21" ; mp:uses mp:Outage , mp:Slowdown , mp:ProtectedWindow , mp:ExcusedIncident , mp:UnclosedIncident ;
+    rdfs:comment "For one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach." .
+mp:CalculateCredit a mp:Procedure ; rdfs:label "Calculate a service credit" ; skos:altLabel "compensation" , "refund" ; mp:policy "CP-22" ; mp:uses mp:CreditBand , mp:holds , mp:monthlyFee , mp:creditCapPct ;
+    rdfs:comment "Only after a breach. Shortfall = commitment minus uptime, in percentage points. Take creditPct from the matching CreditBand, limited to the creditCapPct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthlyFee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing." .
+mp:CheckResponseTarget a mp:Procedure ; rdfs:label "Check a response target" ; skos:altLabel "missed target" , "late reply" ; mp:policy "CP-25" ; mp:uses mp:ResponseTarget , mp:confirmedSeverity , mp:SandboxCase ;
+    rdfs:comment "Missed if firstReplyAt is later than openedAt plus withinMinutes, or there is no reply and that time has passed. Use the service class on the day the case was opened. SandboxCase has no target." .
+mp:CheckRetirementNotice a mp:Procedure ; rdfs:label "Check retirement notice" ; skos:altLabel "short notice" ; mp:policy "CP-26" ; mp:uses mp:NoticeRule , mp:replacedBy , mp:benefitsFrom ;
+    rdfs:comment "Notice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed." .
+mp:FindNoticeDeadline a mp:Procedure ; rdfs:label "Find the last day to give notice" ; skos:altLabel "renewal" ; mp:policy "CP-27" ; mp:uses mp:noticeDays , mp:endsOn , mp:newEndsOn ;
+    rdfs:comment "End date minus noticeDays, after started amendments. An open-ended agreement has no last day for notice." .
