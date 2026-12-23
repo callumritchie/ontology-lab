@@ -8,11 +8,11 @@ SELECT acct_id, name, sector, country, parent_acct_id, lifecycle_cd FROM crm_acc
 -- name: accounts_above
 -- also: group, family, parent company and its subsidiaries, ownership chain, owned by
 -- policy: CP-02
--- about: Every account above each account, at any number of levels. steps_up 1 is the direct owner. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.
+-- about: Every account above each account, at any number of levels. The direct owner is parent_acct_id in crm_accounts. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.
 CREATE VIEW accounts_above AS
-WITH RECURSIVE up(acct_id, above_acct_id, steps_up) AS (
-  SELECT acct_id, parent_acct_id, 1 FROM crm_accounts WHERE parent_acct_id IS NOT NULL
-  UNION ALL SELECT up.acct_id, a.parent_acct_id, up.steps_up + 1 FROM up JOIN crm_accounts a ON a.acct_id = up.above_acct_id WHERE a.parent_acct_id IS NOT NULL)
+WITH RECURSIVE up(acct_id, above_acct_id) AS (
+  SELECT acct_id, parent_acct_id FROM crm_accounts WHERE parent_acct_id IS NOT NULL
+  UNION ALL SELECT up.acct_id, a.parent_acct_id FROM up JOIN crm_accounts a ON a.acct_id = up.above_acct_id WHERE a.parent_acct_id IS NOT NULL)
 SELECT * FROM up;
 
 -- name: master_agreements
@@ -46,10 +46,10 @@ CREATE VIEW non_binding_agreements AS SELECT agr_id, acct_id, kind, under_agr_id
 -- name: cover_candidates
 -- also: governing agreement
 -- policy: CP-04
--- about: Every master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.
+-- about: Every master agreement that could govern an account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.
 CREATE VIEW cover_candidates AS
-SELECT acct_id, agr_id, acct_id AS holder_acct_id, 0 AS steps_up FROM master_agreements
-UNION ALL SELECT a.acct_id, m.agr_id, m.acct_id, a.steps_up FROM master_agreements m JOIN accounts_above a ON a.above_acct_id = m.acct_id
+SELECT acct_id, agr_id FROM master_agreements
+UNION ALL SELECT a.acct_id, m.agr_id FROM master_agreements m JOIN accounts_above a ON a.above_acct_id = m.acct_id
 WHERE m.group_cover = 'Y' OR EXISTS (SELECT 1 FROM agreement_amendments x WHERE x.amends_agr_id = m.agr_id AND x.group_cover = 'Y');
 
 -- name: service_classes
@@ -107,7 +107,7 @@ SELECT DISTINCT t.service_key, r.feature_key, f.stage = 'ga' AS committed FROM s
 -- policy: CP-18, CP-20, CP-28, CP-29
 -- about: One row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.
 CREATE VIEW incident_facts AS
-SELECT i.inc_ref, i.service_key, i.impact, i.cause_cd, i.started_at, i.ended_at, (julianday(i.ended_at) - julianday(i.started_at)) * 1440 AS minutes,
+SELECT i.inc_ref, i.service_key, i.impact, i.cause_cd, i.started_at, i.ended_at,
   CASE i.impact WHEN 'outage' THEN 1.0 WHEN 'degraded' THEN 0.5 ELSE 0.0 END AS counts_at_rate, i.cause_cd IN ('CUS', 'EXT') AS excused,
   i.impact = 'outage' AND EXISTS (SELECT 1 FROM service_takes_down t JOIN prod_services s ON s.service_key = t.takes_down WHERE t.service_key = i.service_key AND s.tier = 1) AS critical_outage,
   i.ended_at IS NULL AS unclosed
@@ -173,7 +173,7 @@ CREATE VIEW unlinked_billing AS SELECT cust_no, legal_name, currency FROM bill_c
 -- also: which contract applies, governing agreement
 -- policy: CP-04, CP-10
 -- uses: cover_candidates, agreement_amendments, master_agreements
--- about: 1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.
+-- about: 1. Take the account's cover_candidates in force on the day. 2. Its own (the acct_id on master_agreements) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.
 
 -- guide: Find who an incident affected
 -- also: impact, affected customers

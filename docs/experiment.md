@@ -1,6 +1,6 @@
 # When is an ontology worth building?
 
-Written on 23 December 2026, before any run of this version of the test.
+Written on 23 December 2026, before any run of this version of the test. Revised the same day after 36 practice runs and an independent review, and before any locked question was run. The changes are listed at the end.
 
 ## The question
 
@@ -14,7 +14,7 @@ A model can write a clear handbook, so "clear rules help" says nothing about ont
 | E Database code | Documented SQL views | Views apply part of them, in advance |
 | D Ontology | Concepts, a graph and checks | The inference engine applies part of them, in advance |
 
-All three also get the raw database, the same model (claude-haiku-5-5), effort (medium), prompt and limits. E and D work out the same facts in advance, have the same step-by-step guides, and can both check records for faults. Final answers are never stored in either.
+All three also get the raw database, the same model (claude-haiku-5-5), effort (medium), prompt and limits. E and D work out the same facts in advance, checked fact for fact, and the same step-by-step guides. Both can both check records for faults. Final answers are never stored in either.
 
 ## Three conditions
 
@@ -24,15 +24,15 @@ All three also get the raw database, the same model (claude-haiku-5-5), effort (
 
 ## Questions
 
-24 locked questions, two from each of 12 families: numbers 1 and 2 of each. Number 0 is for practice. Number 3 is not used. The base and scale conditions ask exactly the same questions. In the ambiguity condition the same questions name a team, and half name a team whose meanings change the working, so some answers change.
+24 locked questions, two from each of 12 families: numbers 1 and 2 of each. Number 0 is for practice. Number 3 is not used. The base and scale conditions ask exactly the same questions. In the ambiguity condition the same questions name a team, and half name a team whose meanings change the working, so 11 of the 24 answers change. Five of the twelve team meanings are worked out in advance in both D and E. The other seven are written definitions in all three, so this condition mostly tests whether the agent finds and applies the right team's meaning.
 
 ## What would count as what
 
 - **D beats both B and E** as a condition gets harder: evidence for an ontology in that circumstance.
-- **D and E both beat B**: the value is in working facts out in advance, not in the ontology.
-- **B holds up**: a handbook is enough at this size.
+- **D and E both beat B**: the value is in what those two share (facts worked out in advance, fault checks and a search over named concepts), not in the ontology as such. The test can't say which of the three matters most.
+- **B is not clearly behind**: no evidence at this size that a handbook falls short. That isn't proof that it is just as good.
 
-Compared on accuracy first, then cost, time and steps. Differences are paired by question, and intervals resample whole families. With 24 questions only gaps of roughly 25 points or more will be convincing, so smaller ones are reported as "no clear difference".
+Compared on accuracy first, then cost, time and steps. Differences are paired by question, and intervals resample whole families. A gap counts as clear only when its interval excludes zero and a sign test gives p below 0.05. With 24 questions that takes a gap of about 25 points, and more if the wins are split. There are nine such comparisons, so one clear gap on its own could still be luck. Conditions are compared by how far each score and gap moves from the base condition.
 
 ## Rules we hold ourselves to
 
@@ -44,3 +44,13 @@ Compared on accuracy first, then cost, time and steps. Differences are paired by
 ## What this does not test
 
 One set of meanings shared by many systems and tools, the effort of building and maintaining each version, or other models.
+
+## Changes after practice and review
+
+- Graph results now print record names that work when pasted back into a query. Before, they failed, which cost the ontology setup steps.
+- Two shortcuts were taken out of the views, because the ontology had no equivalent: how many steps up a parent agreement sits, and incident length.
+- Fault checks can list every faulty record in both D and E.
+- Handbook search gives extra weight to titles and bold terms, as the other two searches do to names.
+- Product's definition of uptime now says which workspaces' regions count. One practice miss came from a fair second reading.
+- Which question in each pair names a team was rearranged, to avoid one that nearly every customer satisfies and one that repeated a practice answer.
+- Known weak spots, left in: fees1 has the same answer under both teams' meanings, and major2 can be answered correctly while ignoring what customers are entitled to.

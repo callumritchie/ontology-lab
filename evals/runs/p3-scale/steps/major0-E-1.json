@@ -1,0 +1,338 @@
+{
+ "qid": "major0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "00465c1e47aa",
+ "tag": "p3-scale/major0/E/1",
+ "setup": "E",
+ "world": "scale",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Which customers were affected by 2 or more of the major incidents that started in May 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1001",
+   "AC-1006",
+   "AC-1010",
+   "AC-1016",
+   "AC-1028",
+   "AC-1031",
+   "AC-1033",
+   "AC-1046",
+   "AC-1048",
+   "AC-1053",
+   "AC-1057",
+   "AC-1060",
+   "AC-1061",
+   "AC-1062",
+   "AC-1069",
+   "AC-1072",
+   "AC-1073",
+   "AC-1078",
+   "AC-1080",
+   "AC-1093",
+   "AC-1094",
+   "AC-1099",
+   "AC-1101",
+   "AC-1108",
+   "AC-1114",
+   "AC-1128",
+   "AC-1136"
+  ],
+  "number": 27,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1126"
+  ],
+  "explanation": "Major incidents are critical outages of 60+ minutes (CP-28); in May 2026 these are INC-0502-22 (us, 150 min), INC-0512-24 (ap/eu/uk/us, 95 min) and INC-0515-25 (ap, 120 min), while INC-0521-26 (50 min) and the cosmetic/short ones do not qualify. I applied the \"Find who an incident affected\" rule (entitled on the start day to an impaired committed feature via benefits_from/product_includes, with a live workspace homed in an affected region) and counted accounts hit by 2 or more of these three incidents. AC-1126 could not be fully determined because its live workspace for the 15 May ap incident has no home region, so it is left out."
+ },
+ "steps": [
+  {
+   "at": 1.6,
+   "kind": "thinking",
+   "text": "I'm going to search for the key terms first, \"major incident\" and \"affected customers,\" to find how incidents get linked to tenants or customers.\n\n"
+  },
+  {
+   "at": 1.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "major incident"
+   },
+   "output": "## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View major_campaign\nAlso called: major marketing incident\nA major campaign is one that is large, graded S1 and not exempt.\nPolicy: MA-08\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## View major_dispute\nAlso called: major legal incident\nA major dispute is one that is large, graded S1 and not exempt.\nPolicy: LE-08\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## View major_invoice\nAlso called: major receivables incident\nA major invoice is one that is large, graded S1 and not exempt.\nPolicy: RE-08\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## View major_vacancy\nAlso called: major recruitment incident\nA major vacancy is one that is large, graded S1 and not exempt.\nPolicy: RC-08\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\nOther matches: major_audit_finding, major_course_booking, major_customer_study, major_employment_contract, major_equipment_loan, major_event_booking, major_insurance_claim, major_pay_adjustment, major_referral_deal",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 1.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "sup_incidents"
+   },
+   "output": "## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, minutes, counts_at_rate, excused, critical_outage, unclosed\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View incident_regions\nAlso called: regions hit\nOne row per incident and region it hit.\nPolicy: CP-16\nColumns: inc_ref, region\nUsed by guides: Find who an incident affected\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\nOther matches: major_campaign, major_dispute, major_invoice, major_vacancy, major_audit_finding, major_course_booking, major_customer_study, major_employment_contract, major_equipment_loan",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 3.0,
+   "kind": "thinking",
+   "text": "I need to check the benefits_from, product_includes, and account_workspaces views, so I'll look those up next.\n\n"
+  },
+  {
+   "at": 3.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "benefits_from"
+   },
+   "output": "## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## Guide: Approving a campaign\nAlso called: campaign approval limit\nA line manager may approve a campaign with a budget below 500. Anything from 500 up needs the marketing director.\nPolicy: MA-09\nUses: mkt_campaigns\n\n## Guide: Approving a vacancy\nAlso called: vacancy approval limit\nA line manager may approve a vacancy with a agency fee below 900. Anything from 900 up needs the hiring lead.\nPolicy: RC-09\nUses: hiring_vacancies\n\n## Guide: Approving an invoice\nAlso called: invoice approval limit\nA line manager may approve an invoice with an invoice total below 1,500. Anything from 1,500 up needs the credit controller.\nPolicy: RE-09\nUses: ar_invoices\n\nOther matches: Approving a dispute, Notice for ending a campaign, Notice for ending a dispute, Notice for ending a vacancy, Notice for ending an invoice, Approving a course booking, Approving a customer study, Approving a pay adjustment, Approving a security event",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 3.1,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "product_includes"
+   },
+   "output": "## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View service_takes_down\nAlso called: hard dependency, soft dependency, dependency chain, props up\nIf service_key is lost, takes_down goes down too, directly or along the chain of hard dependencies. Includes the service itself. Soft dependencies don't take a service down. Already followed to any depth.\nPolicy: CP-14\nColumns: service_key, takes_down\nLeads to: incident_facts (CP-18, CP-20, CP-28, CP-29), service_impairs (CP-15)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 3.1,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "account_workspaces"
+   },
+   "output": "## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25)\nUsed by guides: Find who an incident affected\n\n## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. steps_up 1 is the direct owner. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id, steps_up\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\n## View customer_cases\nAlso called: ticket, support case, confirmed severity, reported severity, sandbox case, unanswered case\nSupport cases with the account that raised them. Targets always use sev_confirmed, set by our support team, never sev_reported, which the customer chose. sandbox is 1 when raised from a sandbox workspace: no target, so it can't miss one. first_reply_at is null when there has been no reply, and then the target is missed once its time has passed.\nPolicy: CP-24, CP-25\nColumns: case_no, acct_id, feature_key, sev_confirmed, sev_reported, opened_at, first_reply_at, sandbox\nWorked out from: account_workspaces (CP-16)\nUsed by guides: Check a response target\n\n## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\nOther matches: cover_candidates, Find the governing agreement, Calculate a service credit, Find who an incident affected, Calculate monthly uptime, usable_subscriptions, master_agreements",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 3.1,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Calculate monthly uptime"
+   },
+   "output": "## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## View credit_bands\nAlso called: service credit percentage\nShare of monthly fees credited, by how many percentage points uptime fell below the commitment: more than shortfall_over, up to and including shortfall_up_to.\nPolicy: CP-22\nColumns: shortfall_over, shortfall_up_to, credit_pct\nUsed by guides: Calculate a service credit\n\n## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, minutes, counts_at_rate, excused, critical_outage, unclosed\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\nOther matches: incident_impairs, committed_features, master_agreements, usable_subscriptions",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 5.1,
+   "kind": "thinking",
+   "text": "I'm checking whether a major incident needs any excuse flag, and the definition only requires a critical outage lasting 60 minutes or more, so a slowdown never qualifies. Nothing in the definition mentions excuses, so I'll look at the May 2026 incidents next.\n\n"
+  },
+  {
+   "at": 5.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT f.inc_ref, f.service_key, f.impact, f.cause_cd, f.started_at, f.ended_at, f.minutes, f.counts_at_rate, f.excused, f.critical_outage, f.unclosed, r.region FROM incident_facts f LEFT JOIN incident_regions r ON r.inc_ref=f.inc_ref WHERE f.started_at LIKE '2026-05%' ORDER BY f.started_at"
+   },
+   "output": "inc_ref | service_key | impact | cause_cd | started_at | ended_at | minutes | counts_at_rate | excused | critical_outage | unclosed | region\nINC-0502-22 | sv-api | outage | CHG | 2026-05-02T13:40 | 2026-05-02T16:10 | 149.99999977648258 | 1.0 | 0 | 1 | 0 | us\nINC-0505-23 | sv-weather | outage | CAP | 2026-05-05T08:40 | 2026-05-05T08:58 | 18.0000002682209 | 1.0 | 0 | 0 | 0 | ap\nINC-0505-23 | sv-weather | outage | CAP | 2026-05-05T08:40 | 2026-05-05T08:58 | 18.0000002682209 | 1.0 | 0 | 0 | 0 | us\nINC-0512-24 | sv-queue | outage | BUG | 2026-05-12T09:00 | 2026-05-12T10:35 | 94.99999970197678 | 1.0 | 0 | 1 | 0 | ap\nINC-0512-24 | sv-queue | outage | BUG | 2026-05-12T09:00 | 2026-05-12T10:35 | 94.99999970197678 | 1.0 | 0 | 1 | 0 | eu\nINC-0512-24 | sv-queue | outage | BUG | 2026-05-12T09:00 | 2026-05-12T10:35 | 94.99999970197678 | 1.0 | 0 | 1 | 0 | uk\nINC-0512-24 | sv-queue | outage | BUG | 2026-05-12T09:00 | 2026-05-12T10:35 | 94.99999970197678 | 1.0 | 0 | 1 | 0 | us\nINC-0515-25 | sv-ident | outage | BUG | 2026-05-15T11:10 | 2026-05-15T13:10 | 119.99999955296516 | 1.0 | 0 | 1 | 0 | ap\nINC-0521-26 | sv-export | outage | CAP | 2026-05-21T13:05 | 2026-05-21T13:55 | 49.999999701976776 | 1.0 | 0 | 0 | 0 | ap\nINC-0521-26 | sv-export | outage | CAP | 2026-05-21T13:05 | 2026-05-21T13:55 | 49.999999701976776 | 1.0 | 0 | 0 | 0 | eu\nINC-0521-26 | sv-export | outage | CAP | 2026-05-21T13:05 | 2026-05-21T13:55 | 49.999999701976776 | 1.0 | 0 | 0 | 0 | uk\nINC-0521-26 | sv-export | outage | CAP | 2026-05-21T13:05 | 2026-05-21T13:55 | 49.999999701976776 | 1.0 | 0 | 0 | 0 | us\nINC-0527-27 | sv-sync | cosmetic | BUG | 2026-05-27T09:00 | 2026-05-27T11:30 | 149.99999977648258 | 0.0 | 0 | 0 | 0 | uk\nINC-0527-27 | sv-sync | cosmetic | BUG | 2026-05-27T09:00 | 2026-05-27T11:30 | 149.99999977648258 | 0.0 | 0 | 0 | 0 | us\n(14 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 5.1,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "protected_windows"
+   },
+   "output": "## View protected_windows\nAlso called: maintenance window, planned maintenance\nMaintenance windows we gave notice of at least 5 days before the day they started. Incident minutes inside one, for the same service and region, don't count. Windows with shorter notice give no protection, so they aren't listed.\nPolicy: CP-19\nColumns: mw_ref, service_key, region, starts_at, ends_at\nUsed by guides: Calculate monthly uptime\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 9.1,
+   "kind": "thinking",
+   "text": "I'm filtering for major incidents: critical outages lasting at least 60 minutes, counted at rate 1. Among the May 2026 candidates, INC-0502-22 on sv-api runs 150 minutes in the US, INC-0512-24 on sv-queue runs 95 minutes across four regions, and INC-0515-25 on sv-ident runs 120 minutes in ap. I'm now checking the next one, INC-0521-26.\n\nI've ruled out the 50-minute sv-export incident and the short and cosmetic ones, since none of them is a major incident. None of the three remaining candidates is excused, and the 149.99-minute reading rounds to 150, so the qualifying set stands. Next I need the affected customers: entitled on the start date to an impaired committed feature, with a live workspace in one of the incident regions. I'm going to check the environment values and the date format before writing the query.\n\n"
+  },
+  {
+   "at": 9.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT i.inc_ref, i.feature_key, i.committed FROM incident_impairs i WHERE i.inc_ref IN ('INC-0502-22','INC-0512-24','INC-0515-25') ORDER BY 1,2"
+   },
+   "output": "inc_ref | feature_key | committed\nINC-0502-22 | rest-api | 1\nINC-0512-24 | audit-log | 1\nINC-0512-24 | break-tracking | 1\nINC-0512-24 | email-alerts | 1\nINC-0512-24 | geo-clock | 1\nINC-0512-24 | hours-cap | 1\nINC-0512-24 | inspection-pack | 1\nINC-0512-24 | open-shifts | 1\nINC-0512-24 | overtime-rules | 1\nINC-0512-24 | pay-export | 1\nINC-0512-24 | push-alerts | 1\nINC-0512-24 | shift-publish | 1\nINC-0512-24 | shift-swaps | 1\nINC-0512-24 | sms-alerts | 1\nINC-0512-24 | staff-lending | 1\nINC-0512-24 | timesheet-approve | 1\nINC-0512-24 | web-clock | 1\nINC-0512-24 | webhooks | 1\nINC-0515-25 | mobile-rota | 1\nINC-0515-25 | rest-api | 1\nINC-0515-25 | sso | 1\n(21 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 9.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT DISTINCT env, COUNT(*) FROM account_workspaces GROUP BY env"
+   },
+   "output": "env | COUNT(*)\nlive | 155\nsandbox | 39\n(2 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 13.5,
+   "kind": "thinking",
+   "text": "I'm working out the affected accounts for each incident, using the three start dates in May. I still need to confirm how the benefit start and end dates are formatted and whether end_date has nulls, so I'll assume ISO dates and build a query that compares the incident day, taken from the first ten characters of started_at.\n\nStill writing the incident query...\n\n"
+  },
+  {
+   "at": 13.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT DISTINCT imp.inc_ref, b.acct_id, w.home_region FROM (SELECT DISTINCT inc_ref, feature_key FROM incident_impairs WHERE committed=1 AND inc_ref IN ('INC-0502-22','INC-0512-24','INC-0515-25')) imp JOIN incident_facts f ON f.inc_ref=imp.inc_ref JOIN product_includes p ON p.feature_key=imp.feature_key JOIN benefits_from b ON b.sku=p.sku AND b.start_date <= substr(f.started_at,1,10) AND (b.end_date IS NULL OR b.end_date >= substr(f.started_at,1,10)) JOIN account_workspaces w ON w.acct_id=b.acct_id AND w.env='live' JOIN incident_regions r ON r.inc_ref=imp.inc_ref AND r.region=w.home_region ORDER BY 1,2"
+   },
+   "output": "inc_ref | acct_id | home_region\nINC-0502-22 | AC-1016 | us\nINC-0502-22 | AC-1061 | us\nINC-0502-22 | AC-1078 | us\nINC-0502-22 | AC-1094 | us\nINC-0502-22 | AC-1128 | us\nINC-0512-24 | AC-1001 | ap\nINC-0512-24 | AC-1002 | eu\nINC-0512-24 | AC-1003 | eu\nINC-0512-24 | AC-1004 | eu\nINC-0512-24 | AC-1005 | uk\nINC-0512-24 | AC-1006 | ap\nINC-0512-24 | AC-1007 | eu\nINC-0512-24 | AC-1008 | us\nINC-0512-24 | AC-1009 | us\nINC-0512-24 | AC-1010 | eu\nINC-0512-24 | AC-1010 | ap\nINC-0512-24 | AC-1011 | us\nINC-0512-24 | AC-1012 | us\nINC-0512-24 | AC-1013 | uk\nINC-0512-24 | AC-1014 | eu\nINC-0512-24 | AC-1015 | eu\nINC-0512-24 | AC-1016 | us\nINC-0512-24 | AC-1016 | ap\nINC-0512-24 | AC-1017 | uk\nINC-0512-24 | AC-1018 | us\nINC-0512-24 | AC-1019 | uk\nINC-0512-24 | AC-1020 | eu\nINC-0512-24 | AC-1021 | eu\nINC-0512-24 | AC-1022 | uk\nINC-0512-24 | AC-1023 | us\nINC-0512-24 | AC-1024 | uk\nINC-0512-24 | AC-1025 | eu\nINC-0512-24 | AC-1026 | eu\nINC-0512-24 | AC-1027 | us\nINC-0512-24 | AC-1028 | ap\nINC-0512-24 | AC-1029 | uk\nINC-0512-24 | AC-1029 | eu\nINC-0512-24 | AC-1030 | uk\nINC-0512-24 | AC-1031 | ap\nINC-0512-24 | AC-1032 | eu\nINC-0512-24 | AC-1033 | ap\nINC-0512-24 | AC-1034 | eu\nINC-0512-24 | AC-1035 | eu\nINC-0512-24 | AC-1036 | uk\nINC-0512-24 | AC-1037 | us\nINC-0512-24 | AC-1038 | uk\nINC-0512-24 | AC-1039 | uk\nINC-0512-24 | AC-1040 | us\nINC-0512-24 | AC-1041 | eu\nINC-0512-24 | AC-1042 | uk\nINC-0512-24 | AC-1043 | us\nINC-0512-24 | AC-1044 | us\nINC-0512-24 | AC-1045 | uk\nINC-0512-24 | AC-1046 | ap\nINC-0512-24 | AC-1047 | us\nINC-0512-24 | AC-1048 | uk\nINC-0512-24 | AC-1048 | ap\nINC-0512-24 | AC-1049 | eu\nINC-0512-24 | AC-1049 | us\nINC-0512-24 | AC-1050 | uk\nINC-0512-24 | AC-1051 | uk\nINC-0512-24 | AC-1051 | eu\nINC-0512-24 | AC-1052 | us\nINC-0512-24 | AC-1053 | us\nINC-0512-24 | AC-1053 | ap\nINC-0512-24 | AC-1054 | us\nINC-0512-24 | AC-1055 | uk\nINC-0512-24 | AC-1056 | eu\nINC-0512-24 | AC-1057 | ap\nINC-0512-24 | AC-1058 | eu\nINC-0512-24 | AC-1059 | us\nINC-0512-24 | AC-1060 | ap\nINC-0512-24 | AC-1061 | us\nINC-0512-24 | AC-1062 | ap\nINC-0512-24 | AC-1063 | uk\nINC-0512-24 | AC-1064 | eu\nINC-0512-24 | AC-1065 | uk\nINC-0512-24 | AC-1066 | us\nINC-0512-24 | AC-1067 | us\nINC-0512-24 | AC-1068 | uk\nINC-0512-24 | AC-1069 | eu\nINC-0512-24 | AC-1069 | ap\nINC-0512-24 | AC-1070 | uk\nINC-0512-24 | AC-1071 | uk\nINC-0512-24 | AC-1072 | ap\nINC-0512-24 | AC-1073 | eu\nINC-0512-24 | AC-1073 | ap\nINC-0512-24 | AC-1074 | us\nINC-0512-24 | AC-1075 | uk\nINC-0512-24 | AC-1076 | eu\nINC-0512-24 | AC-1077 | us\nINC-0512-24 | AC-1078 | us\nINC-0512-24 | AC-1079 | eu\nINC-0512-24 | AC-1080 | uk\nINC-0512-24 | AC-1080 | ap\nINC-0512-24 | AC-1081 | us\nINC-0512-24 | AC-1082 | us\nINC-0512-24 | AC-1083 | us\nINC-0512-24 | AC-1084 | uk\nINC-0512-24 | AC-1085 | uk\nINC-0512-24 | AC-1086 | eu\nINC-0512-24 | AC-1087 | uk\nINC-0512-24 | AC-1088 | eu\nINC-0512-24 | AC-1089 | uk\nINC-0512-24 | AC-1089 | us\nINC-0512-24 | AC-1090 | eu\nINC-0512-24 | AC-1091 | eu\nINC-0512-24 | AC-1092 | uk\nINC-0512-24 | AC-1093 | ap\nINC-0512-24 | AC-1094 | us\nINC-0512-24 | AC-1095 | eu\nINC-0512-24 | AC-1096 | eu\nINC-0512-24 | AC-1097 | uk\nINC-0512-24 | AC-1098 | uk\nINC-0512-24 | AC-1099 | ap\nINC-0512-24 | AC-1100 | uk\nINC-0512-24 | AC-1101 | ap\nINC-0512-24 | AC-1102 | uk\nINC-0512-24 | AC-1103 | uk\nINC-0512-24 | AC-1104 | eu\nINC-0512-24 | AC-1106 | uk\nINC-0512-24 | AC-1107 | eu\nINC-0512-24 | AC-1108 | eu\nINC-0512-24 | AC-1108 | ap\nINC-0512-24 | AC-1109 | eu\nINC-0512-24 | AC-1110 | uk\nINC-0512-24 | AC-1111 | uk\nINC-0512-24 | AC-1111 | us\nINC-0512-24 | AC-1112 | eu\nINC-0512-24 | AC-1113 | eu\nINC-0512-24 | AC-1114 | ap\nINC-0512-24 | AC-1115 | uk\nINC-0512-24 | AC-1116 | uk\nINC-0512-24 | AC-1117 | eu\nINC-0512-24 | AC-1118 | eu\nINC-0512-24 | AC-1119 | us\nINC-0512-24 | AC-1121 | us\nINC-0512-24 | AC-1122 | eu\nINC-0512-24 | AC-1123 | uk\nINC-0512-24 | AC-1124 | uk\nINC-0512-24 | AC-1125 | eu\nINC-0512-24 | AC-1126 | uk\nINC-0512-24 | AC-1127 | uk\nINC-0512-24 | AC-1128 | us\nINC-0512-24 | AC-1129 | uk\nINC-0512-24 | AC-1130 | uk\nINC-0512-24 | AC-1132 | us\nINC-0512-24 | AC-1133 | us\nINC-0512-24 | AC-1135 | eu\nINC-0512-24 | AC-1136 | uk\nINC-0512-24 | AC-1136 | ap\nINC-0512-24 | AC-1138 | us\nINC-0515-25 | AC-1001 | ap\nINC-0515-25 | AC-1006 | ap\nINC-0515-25 | AC-1010 | ap\nINC-0515-25 | AC-1016 | ap\nINC-0515-25 | AC-1028 | ap\nINC-0515-25 | AC-1031 | ap\nINC-0515-25 | AC-1033 | ap\nINC-0515-25 | AC-1046 | ap\nINC-0515-25 | AC-1048 | ap\nINC-0515-25 | AC-1053 | ap\nINC-0515-25 | AC-1057 | ap\nINC-0515-25 | AC-1060 | ap\nINC-0515-25 | AC-1062 | ap\nINC-0515-25 | AC-1069 | ap\nINC-0515-25 | AC-1072 | ap\nINC-0515-25 | AC-1073 | ap\nINC-0515-25 | AC-1080 | ap\nINC-0515-25 | AC-1093 | ap\nINC-0515-25 | AC-1099 | ap\nINC-0515-25 | AC-1101 | ap\nINC-0515-25 | AC-1108 | ap\nINC-0515-25 | AC-1114 | ap\nINC-0515-25 | AC-1136 | ap\n(175 rows)",
+   "failed": false,
+   "ms": 72
+  },
+  {
+   "at": 13.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT COUNT(*), SUM(home_region IS NULL), SUM(env='live' AND home_region IS NULL) FROM account_workspaces WHERE env='live' AND home_region IS NULL"
+   },
+   "output": "COUNT(*) | SUM(home_region IS NULL) | SUM(env='live' AND home_region IS NULL)\n3 | 3 | 3\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 17.9,
+   "kind": "thinking",
+   "text": "I'm checking whether these accounts actually count as \"customers\" in the sense the guide uses, and whether I should limit the search to the customers view by lifecycle status. The affected definition is per account, so I'm weighing whether the question's wording is meant to match that definition.\n\nI'm also looking at whether the benefits_from grants that flow through a group are already covered, which they seem to be. Next I want to count incidents per account to find the ones hit more than once, and check which accounts have a null home_region and what their lifecycle status is.\n\n"
+  },
+  {
+   "at": 18.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH imp AS (SELECT DISTINCT inc_ref, feature_key FROM incident_impairs WHERE committed=1 AND inc_ref IN ('INC-0502-22','INC-0512-24','INC-0515-25')), hits AS (SELECT DISTINCT imp.inc_ref, b.acct_id FROM imp JOIN incident_facts f ON f.inc_ref=imp.inc_ref JOIN product_includes p ON p.feature_key=imp.feature_key JOIN benefits_from b ON b.sku=p.sku AND b.start_date <= substr(f.started_at,1,10) AND (b.end_date IS NULL OR b.end_date >= substr(f.started_at,1,10)) JOIN account_workspaces w ON w.acct_id=b.acct_id AND w.env='live' JOIN incident_regions r ON r.inc_ref=imp.inc_ref AND r.region=w.home_region) SELECT h.acct_id, COUNT(DISTINCT h.inc_ref) n, GROUP_CONCAT(h.inc_ref) incs, c.lifecycle_cd, c.name FROM hits h LEFT JOIN crm_accounts c ON c.acct_id=h.acct_id GROUP BY h.acct_id HAVING n>=2 ORDER BY n DESC, h.acct_id"
+   },
+   "output": "acct_id | n | incs | lifecycle_cd | name\nAC-1016 | 3 | INC-0502-22,INC-0512-24,INC-0515-25 | L | Bramble Group\nAC-1001 | 2 | INC-0512-24,INC-0515-25 | L | Alder Group\nAC-1006 | 2 | INC-0512-24,INC-0515-25 | L | Ashby Group\nAC-1010 | 2 | INC-0512-24,INC-0515-25 | L | Ashby Wainwright Stores\nAC-1028 | 2 | INC-0512-24,INC-0515-25 | L | Corbel Ashby Stores\nAC-1031 | 2 | INC-0512-24,INC-0515-25 | L | Corbel Pemberton Grocers\nAC-1033 | 2 | INC-0512-24,INC-0515-25 | L | Dunmore Sorrel Taverns\nAC-1046 | 2 | INC-0512-24,INC-0515-25 | L | Garnet Yarrow Stores\nAC-1048 | 2 | INC-0512-24,INC-0515-25 | L | Garnet Yarrow Grocers\nAC-1053 | 2 | INC-0512-24,INC-0515-25 | L | Hallam Group\nAC-1057 | 2 | INC-0512-24,INC-0515-25 | L | Hallam Wainwright Outfitters\nAC-1060 | 2 | INC-0512-24,INC-0515-25 | L | Hazel Group\nAC-1061 | 2 | INC-0502-22,INC-0512-24 | L | Hazel Alder Kitchens\nAC-1062 | 2 | INC-0512-24,INC-0515-25 | L | Hazel Alder Hotels\nAC-1069 | 2 | INC-0512-24,INC-0515-25 | L | Kestrel Selby Leisure\nAC-1072 | 2 | INC-0512-24,INC-0515-25 | L | Larch Saddler Taverns\nAC-1073 | 2 | INC-0512-24,INC-0515-25 | W | Larch Rowan Kitchens\nAC-1078 | 2 | INC-0502-22,INC-0512-24 | L | Lomond Stanton Leisure\nAC-1080 | 2 | INC-0512-24,INC-0515-25 | L | Merrow Orchard Warehousing\nAC-1093 | 2 | INC-0512-24,INC-0515-25 | L | Orchard Upton Kitchens\nAC-1094 | 2 | INC-0502-22,INC-0512-24 | L | Pemberton Group\nAC-1099 | 2 | INC-0512-24,INC-0515-25 | L | Tarn Care Homes\nAC-1101 | 2 | INC-0512-24,INC-0515-25 | L | Wainwright Couriers\nAC-1108 | 2 | INC-0512-24,INC-0515-25 | L | Sorrel Taverns\nAC-1114 | 2 | INC-0512-24,INC-0515-25 | W | Bramble Grocers\nAC-1128 | 2 | INC-0502-22,INC-0512-24 | L | Ember Warehousing\nAC-1136 | 2 | INC-0512-24,INC-0515-25 | L | Alder Nursing\n(27 rows)",
+   "failed": false,
+   "ms": 72
+  },
+  {
+   "at": 18.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT w.acct_id, w.tenant_key, w.env, w.home_region, c.lifecycle_cd, c.name FROM account_workspaces w LEFT JOIN crm_accounts c ON c.acct_id=w.acct_id WHERE w.env='live' AND w.home_region IS NULL"
+   },
+   "output": "acct_id | tenant_key | env | home_region | lifecycle_cd | name\nAC-1101 | t-wainwrigh-910 | live |  | L | Wainwright Couriers\nAC-1126 | t-kestrelnu-085eu | live |  | L | Kestrel Nursing\nAC-1128 | t-emberware-099eu | live |  | L | Ember Warehousing\n(3 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 21.9,
+   "kind": "thinking",
+   "text": "I'm checking which null-region live workspaces are hit. AC-1101 and AC-1128 already have two hits each, so they're covered. AC-1126 is still unclear, and I'm checking whether INC-0512-24 or INC-0515-25 touches it.\n\nI'm checking AC-1126's other workspaces and entitlements to see whether it's entitled to the impaired features on the incident dates. Its region is unknown, so I can't tell which incidents hit it directly, and if it could be hit by two undetermined incidents it goes to left_out. I'm also confirming that the lifecycle filter keeps the W (winding down) workspaces under CP-01.\n\n"
+  },
+  {
+   "at": 21.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT w.acct_id, w.tenant_key, w.env, w.home_region FROM account_workspaces w WHERE w.acct_id IN ('AC-1126','AC-1101','AC-1128'); SELECT DISTINCT b.acct_id, f.inc_ref, f.started_at, imp.feature_key FROM incident_impairs imp JOIN (SELECT DISTINCT inc_ref, started_at FROM incident_facts) f ON f.inc_ref=imp.inc_ref AND imp.committed=1 JOIN product_includes p ON p.feature_key=imp.feature_key JOIN benefits_from b ON b.sku=p.sku AND b.start_date <= substr(f.started_at,1,10) AND (b.end_date IS NULL OR b.end_date >= substr(f.started_at,1,10)) WHERE b.acct_id='AC-1126' AND imp.inc_ref IN ('INC-0502-22','INC-0512-24','INC-0515-25')"
+   },
+   "output": "ProgrammingError: You can only execute one statement at a time.",
+   "failed": true,
+   "ms": 2
+  },
+  {
+   "at": 23.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT DISTINCT f.inc_ref, imp.feature_key, b.sub_no, b.sku, b.start_date, b.end_date FROM incident_impairs imp JOIN incident_facts f ON f.inc_ref=imp.inc_ref JOIN product_includes p ON p.feature_key=imp.feature_key JOIN benefits_from b ON b.sku=p.sku AND b.start_date <= substr(f.started_at,1,10) AND (b.end_date IS NULL OR b.end_date >= substr(f.started_at,1,10)) WHERE imp.committed=1 AND b.acct_id='AC-1126' AND imp.inc_ref IN ('INC-0502-22','INC-0512-24','INC-0515-25')"
+   },
+   "output": "inc_ref | feature_key | sub_no | sku | start_date | end_date\nINC-0512-24 | break-tracking | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | email-alerts | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | geo-clock | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | open-shifts | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | push-alerts | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | shift-publish | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | shift-swaps | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | sms-alerts | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | timesheet-approve | 700222 | MP-200 | 2025-01-01 | \nINC-0512-24 | web-clock | 700222 | MP-200 | 2025-01-01 | \nINC-0515-25 | mobile-rota | 700222 | MP-200 | 2025-01-01 | \n(11 rows)",
+   "failed": false,
+   "ms": 8
+  },
+  {
+   "at": 23.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id, tenant_key, env, home_region FROM account_workspaces WHERE acct_id IN ('AC-1126','AC-1101','AC-1128')"
+   },
+   "output": "acct_id | tenant_key | env | home_region\nAC-1101 | t-wainwrigh-910 | live | \nAC-1101 | t-wainwrigh-910ap | live | ap\nAC-1126 | t-kestrelnu-085 | live | uk\nAC-1126 | t-kestrelnu-085eu | live | \nAC-1128 | t-emberware-099 | live | us\nAC-1128 | t-emberware-099eu | live | \n(6 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 30.6,
+   "kind": "thinking",
+   "text": "I'm checking AC-1126's workspaces against each incident. Its uk workspace is live and placed, and it's entitled to the 0512 impairs, so that hit is confirmed. For 0515 the entitlement is there, but neither a placed ap workspace nor a null region one clearly lands in ap, so it stays undetermined. Now I'm moving on to the us-only incident 0502.\n\nChecking the remaining accounts, AC-1101 is confirmed via the ap workspace hit on 0515 and AC-1128 is confirmed for both us incidents. AC-1126 stays at one confirmed hit with the 0515 result still open, and I'm checking whether any other null-region account could change the count.\n\nI'm settling the final list: the 27 confirmed accounts go in, and AC-1126 has one confirmed hit with a second still undetermined, so it goes in left_out. Checking the customer labels, AC-1073 is a customer, and there are no unclosed incidents to account for.\n\nI'm tallying the final list to confirm it comes to 27 accounts.\n\n"
+  },
+  {
+   "at": 30.6,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1001",
+    "AC-1006",
+    "AC-1010",
+    "AC-1016",
+    "AC-1028",
+    "AC-1031",
+    "AC-1033",
+    "AC-1046",
+    "AC-1048",
+    "AC-1053",
+    "AC-1057",
+    "AC-1060",
+    "AC-1061",
+    "AC-1062",
+    "AC-1069",
+    "AC-1072",
+    "AC-1073",
+    "AC-1078",
+    "AC-1080",
+    "AC-1093",
+    "AC-1094",
+    "AC-1099",
+    "AC-1101",
+    "AC-1108",
+    "AC-1114",
+    "AC-1128",
+    "AC-1136"
+   ],
+   "number": 27,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1126"
+   ],
+   "explanation": "Major incidents are critical outages of 60+ minutes (CP-28); in May 2026 these are INC-0502-22 (us, 150 min), INC-0512-24 (ap/eu/uk/us, 95 min) and INC-0515-25 (ap, 120 min), while INC-0521-26 (50 min) and the cosmetic/short ones do not qualify. I applied the \"Find who an incident affected\" rule (entitled on the start day to an impaired committed feature via benefits_from/product_includes, with a live workspace homed in an affected region) and counted accounts hit by 2 or more of these three incidents. AC-1126 could not be fully determined because its live workspace for the 15 May ap incident has no home region, so it is left out."
+  }
+ ],
+ "calls": 9,
+ "usd": 0.006882,
+ "usage": {
+  "input": 20,
+  "cache_write": 21196,
+  "cache_read": 98407,
+  "output": 6493
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 30.6
+}

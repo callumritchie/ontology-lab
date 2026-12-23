@@ -218,9 +218,9 @@ class Knowledge:
             self.why.update(fresh)
             self.store.extend(ox.Quad(*k, G_INFERRED) for k in fresh)
 
-    def query(self, text, facts_only=False):
+    def query(self, text, facts_only=False, base=None):
         graphs = [G_STATED, G_INFERRED] + ([] if facts_only else [G_ONT])
-        return self.store.query(PREFIXES + text, default_graph=graphs)
+        return self.store.query((f"BASE <{base}> " if base else "") + PREFIXES + text, default_graph=graphs)
 
     def rows(self, text):
         return [{v.value: r[v] for v in res.variables} for res in [self.query(text)] for r in res]

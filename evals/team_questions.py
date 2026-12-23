@@ -1,6 +1,7 @@
 """The ambiguity condition's questions: the portfolio ones, each naming the team whose meanings apply.
 
 In every family one of the two test questions names a team with its own meanings and the other names the team that owns the shared rules.
+Which is which is set by hand: six of each, avoiding ones where a team's answer would be nearly every customer.
 """
 import json
 from pathlib import Path
@@ -13,17 +14,17 @@ FILE = Path(__file__).parent / "questions-ambiguity.json"
 OWN = dict(credit="Finance", nocredit="Finance", fees="Support Operations", breach="Product", whatif="Product", below="Product",
            deadline="Account Management", retire="Account Management", major="Support Operations", replies="Support Operations", unknown="Product")
 OWN["class"] = "Account Management"
+FIRST = {"credit", "fees", "breach", "whatif", "major", "replies"}
 
 
 def build():
     worlds = {t: c() for t, c in WORLDS.items()}
-    order = [f[0] for f in portfolio.FAMILIES]
     out = []
     for i, typ, split, kind, text, fn, fam, params in portfolio.rows():
         n = int(i[-1])
         if n == 3:
             continue
-        own = n == 0 or n == (1 if fam == "major" else 1 + order.index(fam) % 2)  # practice always uses a team's own meanings; the test alternates, except that major2 would cover almost every customer
+        own = n == 0 or n == (1 if fam in FIRST else 2)  # practice always uses a team's own meanings
         team = OWN[fam] if own else "Customer Promises"
         with portfolio.seen_by(worlds[team]):
             answer = solve(fn)

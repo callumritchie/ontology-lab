@@ -20,7 +20,7 @@ def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: Non
     ledger, client = ledger or Ledger(), client or anthropic.Anthropic(max_retries=0, timeout=TIMEOUT)
     box, rid = Toolbox(setup, world), uuid.uuid4().hex[:12]
     messages = [{"role": "user", "content": question}]
-    out = dict(run_id=rid, tag=tag, setup=setup, world=world, model=model, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0,
+    out = dict(run_id=rid, tag=tag, setup=setup, world=world, model=model, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0, usd_unknown=0.0,
                usage=dict(input=0, cache_write=0, cache_read=0, output=0), served_by=[])
     began, nudged, resent, tries = time.time(), False, 0, 0
 
@@ -51,17 +51,17 @@ def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: Non
         except anthropic.APIStatusError as e:  # the API turned it down, so it isn't billed
             retry = f"{type(e).__name__}: {e}"
             if e.status_code < 400:  # it broke off partway through a reply, so part of it was billed
-                out["usd"] += held
+                out["usd_unknown"] += held
             elif e.status_code in (408, 409, 429) or e.status_code >= 500:
                 entry = None
             else:
                 entry = None
-                return finish("error", error=retry)
+                return finish("truncated" if "prompt is too long" in str(e).lower() else "error", error=retry)
         except TypeError:  # a fault in our own code: nothing was sent
             entry = None
             raise
         except Exception as e:  # lost connection or unreadable reply. It may have finished at the other end, so it stays in the ledger
-            out["usd"] += held
+            out["usd_unknown"] += held
             retry = f"{type(e).__name__}: {e}"
         finally:
             ledger.settle(held, entry)
@@ -85,7 +85,7 @@ def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: Non
         if r.stop_reason == "schema_enforcement_failed":  # the reply is unusable by design: drop it and ask again
             resent += 1
             if resent > 2:
-                return finish("error", error="schema_enforcement_failed three times")
+                return finish("no_answer", error="schema_enforcement_failed three times")
             continue
         for b in r.content:
             if b.type == "thinking" and b.thinking:

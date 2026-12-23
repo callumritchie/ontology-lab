@@ -37,7 +37,7 @@ class SupportOperations(Shared):
         return self.col(f"SELECT DISTINCT ?x {{ ?i mp:recordId '{inc}' ; mp:inRegion ?r . ?w a mp:LiveWorkspace ; mp:homeRegion ?r . ?a mp:hasWorkspace ?w ; a mp:Customer ; mp:recordId ?x }}")
 
     def major(self, n, x, y):
-        big = [r["x"].value for r in self.k.rows("SELECT ?x ?s ?e { ?i a mp:SupportMajorCandidate ; mp:recordId ?x ; mp:startedAt ?s ; mp:endedAt ?e }")
+        big = [r["x"].value for r in self.k.rows("SELECT ?x ?s ?e { ?i a mp:SupportMajorIncident ; mp:recordId ?x ; mp:startedAt ?s ; mp:endedAt ?e }")
                if self.ym(x) <= r["s"].value[:7] <= self.ym(y) and T(r["e"].value) - T(r["s"].value) >= timedelta(minutes=30)]
         return [a for a in self.everyone if sum(a in self.hit(i) for i in big) >= n]
 

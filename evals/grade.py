@@ -2,7 +2,7 @@
 
 
 def _id(x):
-    return str(x).strip().split("/")[-1].lower()
+    return str(x).strip().strip("<>").split("/")[-1].lower()
 
 
 def grade(q, record):

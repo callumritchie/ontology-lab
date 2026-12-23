@@ -1,0 +1,318 @@
+{
+ "qid": "retire0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "e73836b9f8a6",
+ "tag": "p3-base/retire0/E/1",
+ "setup": "E",
+ "world": "base",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Which Irish customers were given short notice of at least one feature retirement? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1007",
+   "AC-1034",
+   "AC-1051",
+   "AC-1088"
+  ],
+  "number": 4,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1117"
+  ],
+  "explanation": "I took the nine live Irish customers and, for each retirement, checked who was entitled to the feature on the announcement day under CP-12 and CP-26. Short notice means fewer days than the governing agreement's class minimum (S1 180, S2 90, S3 or no agreement 30). AC-1007 (S2, bulk-import 88 days), AC-1034, AC-1051 and AC-1088 (all S1, bulk-import 88 days, no replacement) were short; the others either had no governing agreement or enough notice. AC-1117 has two in-force agreements (S3 and S1), so its class is undeterminable and it is left out."
+ },
+ "steps": [
+  {
+   "at": 1.7,
+   "kind": "thinking",
+   "text": "I'm going to look up what applies to feature retirement, the notice requirements, and how they affect customers in Ireland.\n\n"
+  },
+  {
+   "at": 1.7,
+   "kind": "text",
+   "text": "I'll start by checking how the database defines feature retirements and short notice."
+  },
+  {
+   "at": 1.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "feature retirement"
+   },
+   "output": "## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\n## View committed_features\nAlso called: generally available, beta feature\nGenerally available features. Only these count for incident impact and uptime. Beta features carry no commitments, so leave them out.\nPolicy: CP-17\nColumns: feature_key, name, module\n\n## View service_impairs\nAlso called: impaired feature, requires, enhancing\nIf service_key is lost, every feature that loses a service it requires, directly or through the chain. Losing a service that only enhances a feature does not impair it. committed is 1 for generally available features, 0 for beta.\nPolicy: CP-15\nColumns: service_key, feature_key, committed\nLeads to: incident_impairs (CP-15, CP-17)\nWorked out from: service_takes_down (CP-14)\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\nOther matches: incident_impairs, product_includes, Find who an incident affected",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 1.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "short notice"
+   },
+   "output": "## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\n## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## View protected_windows\nAlso called: maintenance window, planned maintenance\nMaintenance windows we gave notice of at least 5 days before the day they started. Incident minutes inside one, for the same service and region, don't count. Windows with shorter notice give no protection, so they aren't listed.\nPolicy: CP-19\nColumns: mw_ref, service_key, region, starts_at, ends_at\nUsed by guides: Calculate monthly uptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 1.8,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "crm_accounts"
+   },
+   "output": "## View unlinked_billing\nAlso called: billing record, billing customer, lost CRM reference\nBilling records that have lost their CRM reference. If a customer has no linked billing record, its fees and entitlements cannot be determined.\nPolicy: CP-30\nColumns: cust_no, legal_name, currency\n\n## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. steps_up 1 is the direct owner. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id, steps_up\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\n## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25)\nUsed by guides: Find who an incident affected\n\n## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\nOther matches: Find the governing agreement, cover_candidates, Calculate a service credit, usable_subscriptions, customer_cases, master_agreements",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "thinking",
+   "text": "I need to pull up the product retirement records, the rules for retirement notice tied to the service class, the governing agreement guide, what the product includes, and which subscriptions are still usable. Let me look up more.\n\n"
+  },
+  {
+   "at": 3.6,
+   "kind": "text",
+   "text": "The rules depend on the governing agreement, the service class and the entitlement views, so I need those next."
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Find the governing agreement"
+   },
+   "output": "## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id, holder_acct_id, steps_up\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\nOther matches: response_targets, retirement_notice_rules, Find major incidents, master_agreements, agreement_amendments, non_binding_agreements, Calculate a service credit, Calculate monthly uptime, Check retirement notice",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "product_includes"
+   },
+   "output": "## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View service_takes_down\nAlso called: hard dependency, soft dependency, dependency chain, props up\nIf service_key is lost, takes_down goes down too, directly or along the chain of hard dependencies. Includes the service itself. Soft dependencies don't take a service down. Already followed to any depth.\nPolicy: CP-14\nColumns: service_key, takes_down\nLeads to: incident_facts (CP-18, CP-20, CP-28, CP-29), service_impairs (CP-15)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "usable_subscriptions"
+   },
+   "output": "## View usable_subscriptions\nAlso called: active subscription, grace, cancelled, suspended\nSubscriptions that are active (A), in grace (G) or cancelled (C), so not suspended (S). One is active on a day when it is listed here, start_date <= day, and day <= end_date if there is one. Only the latest state is kept, so apply it to any date. acct_id is the account that pays: use it for monthly fees.\nPolicy: CP-13\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: benefits_from (CP-12)\nUsed by guides: Calculate a service credit\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM retirement_notice_rules"
+   },
+   "output": "service_class | minimum_days\nS1 | 180\nS2 | 90\nS3 | 30\n(3 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_retirements"
+   },
+   "output": "feature_key | announced_on | retires_on | replaced_by\nlegacy-csv | 2026-09-14 | 2027-01-31 | rest-api\nlegacy-feed | 2026-10-05 | 2026-12-28 | custom-reports\nsms-alerts | 2026-10-19 | 2027-02-14 | push-alerts\nrota-templates | 2026-08-03 | 2026-12-31 | multi-site\nbulk-import | 2026-11-02 | 2027-01-29 | \nabsence-trends | 2026-07-20 | 2026-12-31 | group-insights\ndoc-vault | 2026-09-28 | 2027-01-15 | \n(7 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 5.7,
+   "kind": "thinking",
+   "text": "I need the Irish customers, so I'll check the customers view for country = Ireland and see what the country values look like. I also want to look at agreements, amendments, master agreements, and the SKU features. Next I'll inspect the agreement tables, crm_agreements and crm_agreement_terms, and query the master_agreements and agreement_amendments views directly.\n\n"
+  },
+  {
+   "at": 5.7,
+   "kind": "text",
+   "text": "Next I'll pull the Irish customers, the agreement views and the SKU feature mappings."
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id, name, country, lifecycle_cd, parent_acct_id FROM customers WHERE country IN ('IE','Ireland','IRL','ie') OR country LIKE '%Ire%'"
+   },
+   "output": "acct_id | name | country | lifecycle_cd | parent_acct_id\nAC-1007 | Ashby Silver Stores | IE | L | AC-1006\nAC-1021 | Cedar Ashby Freight | IE | L | AC-1020\nAC-1034 | Dunmore Ashby Leisure | IE | L | AC-1032\nAC-1051 | Garnet Hallam Grocers | IE | L | AC-1050\nAC-1086 | Norbury Norbury Markets | IE | L | AC-1084\nAC-1088 | Orchard Group | IE | L | \nAC-1091 | Orchard Corbel Leisure | IE | L | AC-1088\nAC-1107 | Kestrel Stores | IE | L | \nAC-1117 | Fairlea Outfitters | IE | L | \n(9 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT DISTINCT country FROM crm_accounts"
+   },
+   "output": "country\nAU\nDE\nGB\nIE\nUS\nSG\nNL\nCA\n(8 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "master_agreements"
+   },
+   "output": "## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id, holder_acct_id, steps_up\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## View non_binding_agreements\nAlso called: pilot agreement, order form\nPilot agreements never carry commitments, and order forms only record purchases. Neither changes commitments, even if a service class is written on it. Ignore that class.\nPolicy: CP-05, CP-06\nColumns: agr_id, acct_id, kind, under_agr_id, signed_on, starts_on\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\nOther matches: service_classes, Find the last day to give notice, response_targets, retirement_notice_rules, Calculate a service credit",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "agreement_amendments"
+   },
+   "output": "## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\nOther matches: non_binding_agreements, cover_candidates, service_classes, response_targets, retirement_notice_rules",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 12.0,
+   "kind": "thinking",
+   "text": "I'm pulling the data for the seven retirements: each announcement date, plus the Irish customers entitled to the feature on that day, which means an active subscription on that date with a SKU that includes it. I plan to do this in one SQL query, also pulling each customer's governing agreement as of the announcement date. I'm also noting that the customers view only covers two customer types and lists nine Irish customers, but entitlement might come through parent groups, so I need to check that too.\n\nI'm checking the Irish accounts for entitlement, including subscriptions that reach them through parent groups. I'm writing a query that pulls each account's feature entitlements alongside the announcement and retirement dates, and filtering for subscriptions active on the announcement day.\n\nI'm now writing the query that joins entitlements to product includes and retirements, keeping only subscriptions active on the announcement day, and I'll pull the governing agreements for the Irish accounts afterward.\n\n"
+  },
+  {
+   "at": 12.0,
+   "kind": "text",
+   "text": "I have the rules. Now I'll check which Irish customers were entitled to each retiring feature on its announcement day, and pull their candidate agreements."
+  },
+  {
+   "at": 12.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT b.acct_id, p.feature_key, p.announced_on, p.retires_on, p.replaced_by, b.sub_no, b.sku, b.start_date, b.end_date, b.own FROM benefits_from b JOIN product_includes pi ON pi.sku=b.sku JOIN prod_retirements p ON p.feature_key=pi.feature_key WHERE b.acct_id IN ('AC-1007','AC-1021','AC-1034','AC-1051','AC-1086','AC-1088','AC-1091','AC-1107','AC-1117') AND b.start_date<=p.announced_on AND (b.end_date IS NULL OR b.end_date>=p.announced_on) ORDER BY b.acct_id, p.feature_key"
+   },
+   "output": "acct_id | feature_key | announced_on | retires_on | replaced_by | sub_no | sku | start_date | end_date | own\nAC-1007 | bulk-import | 2026-11-02 | 2027-01-29 |  | 700015 | MP-350 | 2023-09-01 |  | 0\nAC-1007 | doc-vault | 2026-09-28 | 2027-01-15 |  | 700015 | MP-350 | 2023-09-01 |  | 0\nAC-1007 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700015 | MP-350 | 2023-09-01 |  | 0\nAC-1007 | sms-alerts | 2026-10-19 | 2027-02-14 | push-alerts | 700015 | MP-350 | 2023-09-01 |  | 0\nAC-1021 | bulk-import | 2026-11-02 | 2027-01-29 |  | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1021 | doc-vault | 2026-09-28 | 2027-01-15 |  | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1021 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1021 | sms-alerts | 2026-10-19 | 2027-02-14 | push-alerts | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1034 | absence-trends | 2026-07-20 | 2026-12-31 | group-insights | 700052 | MX-55 | 2024-06-01 |  | 0\nAC-1034 | bulk-import | 2026-11-02 | 2027-01-29 |  | 700049 | MP-350 | 2024-08-01 |  | 0\nAC-1034 | doc-vault | 2026-09-28 | 2027-01-15 |  | 700049 | MP-350 | 2024-08-01 |  | 0\nAC-1034 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700049 | MP-350 | 2024-08-01 |  | 0\nAC-1034 | sms-alerts | 2026-10-19 | 2027-02-14 | push-alerts | 700049 | MP-350 | 2024-08-01 |  | 0\nAC-1051 | absence-trends | 2026-07-20 | 2026-12-31 | group-insights | 700067 | MX-55 | 2023-11-01 |  | 0\nAC-1051 | bulk-import | 2026-11-02 | 2027-01-29 |  | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1051 | doc-vault | 2026-09-28 | 2027-01-15 |  | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1051 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1051 | sms-alerts | 2026-10-19 | 2027-02-14 | push-alerts | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1086 | doc-vault | 2026-09-28 | 2027-01-15 |  | 700135 | MP-200 | 2024-05-01 |  | 1\nAC-1086 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700135 | MP-200 | 2024-05-01 |  | 1\nAC-1086 | sms-alerts | 2026-10-19 | 2027-02-14 | push-alerts | 700135 | MP-200 | 2024-05-01 |  | 1\nAC-1088 | absence-trends | 2026-07-20 | 2026-12-31 | group-insights | 700141 | MX-55 | 2024-12-01 |  | 1\nAC-1088 | bulk-import | 2026-11-02 | 2027-01-29 |  | 700138 | MP-350 | 2024-12-01 |  | 1\nAC-1088 | doc-vault | 2026-09-28 | 2027-01-15 |  | 700138 | MP-350 | 2024-12-01 |  | 1\nAC-1088 | legacy-csv | 2026-09-14 | 2027-01-31 | rest-api | 700140 | MX-20 | 2025-10-01 |  | 1\nAC-1088 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700138 | MP-350 | 2024-12-01 |  | 1\nAC-1088 | sms-alerts | 2026-10-19 | 2027-02-14 | push-alerts | 700138 | MP-350 | 2024-12-01 |  | 1\nAC-1091 | absence-trends | 2026-07-20 | 2026-12-31 | group-insights | 700141 | MX-55 | 2024-12-01 |  | 0\nAC-1091 | bulk-import | 2026-11-02 | 2027-01-29 |  | 700138 | MP-350 | 2024-12-01 |  | 0\nAC-1091 | doc-vault | 2026-09-28 | 2027-01-15 |  | 700138 | MP-350 | 2024-12-01 |  | 0\nAC-1091 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700138 | MP-350 | 2024-12-01 |  | 0\nAC-1091 | sms-alerts | 2026-10-19 | 2027-02-14 | push-alerts | 700138 | MP-350 | 2024-12-01 |  | 0\nAC-1107 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700176 | MP-100 | 2023-03-01 |  | 1\nAC-1117 | legacy-csv | 2026-09-14 | 2027-01-31 | rest-api | 700200 | MX-20 | 2024-11-01 |  | 1\nAC-1117 | rota-templates | 2026-08-03 | 2026-12-31 | multi-site | 700199 | MP-100 | 2024-04-01 |  | 1\n(35 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 12.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.*, m.service_class AS base_class, m.starts_on, m.ends_on, m.terminated_on, m.notice_days, m.signed_on FROM cover_candidates c JOIN master_agreements m ON m.agr_id=c.agr_id WHERE c.acct_id IN ('AC-1007','AC-1021','AC-1034','AC-1051','AC-1086','AC-1088','AC-1091','AC-1107','AC-1117') ORDER BY c.acct_id, c.steps_up"
+   },
+   "output": "acct_id | agr_id | holder_acct_id | steps_up | base_class | starts_on | ends_on | terminated_on | notice_days | signed_on\nAC-1007 | AGR-3004 | AC-1006 | 1 | S2 | 2024-05-01 | 2027-04-30 |  | 90 | 2024-04-09\nAC-1021 | AGR-3011 | AC-1020 | 1 | S1 | 2023-01-01 | 2026-12-31 | 2026-04-15 | 90 | 2022-12-26\nAC-1034 | AGR-3019 | AC-1034 | 0 | S1 | 2025-03-01 | 2028-02-29 |  | 60 | 2025-02-11\nAC-1034 | AGR-3017 | AC-1032 | 1 | S2 | 2024-05-01 | 2028-04-30 |  | 30 | 2024-04-18\nAC-1051 | AGR-3025 | AC-1051 | 0 | S1 | 2025-12-01 |  |  | 90 | 2025-11-13\nAC-1051 | AGR-3023 | AC-1045 | 2 | S1 | 2025-02-01 | 2028-01-31 |  | 90 | 2025-01-15\nAC-1088 | AGR-3041 | AC-1088 | 0 | S1 | 2023-08-01 |  |  | 60 | 2023-07-17\nAC-1117 | AGR-3065 | AC-1117 | 0 | S3 | 2025-02-01 |  |  | 30 | 2025-01-20\nAC-1117 | AGR-3178 | AC-1117 | 0 | S1 | 2025-12-01 |  |  | 60 | 2025-11-04\n(9 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 12.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, m.acct_id AS holder FROM agreement_amendments a JOIN master_agreements m ON m.agr_id=a.amends_agr_id ORDER BY a.amends_agr_id, a.starts_on"
+   },
+   "output": "agr_id | amends_agr_id | signed_on | starts_on | service_class | group_cover | uptime_pct | credit_cap_pct | notice_days | new_ends_on | holder\nAGR-3090 | AGR-3002 | 2026-08-01 | 2026-08-01 | S1 |  |  |  |  |  | AC-1002\nAGR-3093 | AGR-3005 | 2026-02-18 | 2026-03-04 |  |  |  | 30.0 |  |  | AC-1010\nAGR-3099 | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  |  | 30.0 |  |  | AC-1020\nAGR-3100 | AGR-3011 | 2026-02-14 | 2026-02-14 | S2 |  |  |  |  |  | AC-1020\nAGR-3105 | AGR-3016 | 2026-03-18 | 2026-03-23 |  |  |  | 30.0 |  |  | AC-1031\nAGR-3106 | AGR-3017 | 2026-11-03 | 2026-11-17 | S2 |  |  |  |  |  | AC-1032\nAGR-3110 | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  |  |  | 75 |  | AC-1036\nAGR-3109 | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  |  |  |  | 2027-09-28 | AC-1036\nAGR-3112 | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  |  |  | 45 |  | AC-1039\nAGR-3116 | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  |  |  |  | 2027-05-28 | AC-1051\nAGR-3117 | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  |  |  | 45 |  | AC-1053\nAGR-3118 | AGR-3027 | 2026-09-01 | 2026-09-01 |  |  | 99.95 |  |  |  | AC-1056\nAGR-3119 | AGR-3028 | 2026-06-19 | 2026-07-03 |  |  | 99.7 |  |  |  | AC-1057\nAGR-3120 | AGR-3029 | 2026-09-05 | 2026-09-10 |  |  |  |  |  | 2027-12-28 | AC-1059\nAGR-3125 | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  |  |  | 120 |  | AC-1072\nAGR-3130 | AGR-3040 | 2026-03-24 | 2026-03-29 |  |  |  | 10.0 |  |  | AC-1084\nAGR-3131 | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | 99.95 |  |  |  | AC-1088\nAGR-3133 | AGR-3042 | 2026-08-20 | 2026-08-20 |  |  |  |  | 120 |  | AC-1092\nAGR-3135 | AGR-3043 | 2026-02-17 | 2026-02-17 |  |  | 99.95 |  |  |  | AC-1094\nAGR-3138 | AGR-3046 | 2026-01-21 | 2026-01-21 |  |  | 99.95 |  |  |  | AC-1099\nAGR-3139 | AGR-3046 | 2026-03-30 | 2026-03-30 | S2 |  |  |  |  |  | AC-1099\nAGR-3144 | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | 99.95 |  |  |  | AC-1104\nAGR-3145 | AGR-3052 | 2026-06-04 | 2026-06-04 | S2 |  |  |  |  |  | AC-1104\nAGR-3147 | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  |  |  | 120 |  | AC-1105\nAGR-3150 | AGR-3056 | 2026-11-21 | 2026-11-26 |  |  | 99.95 |  |  |  | AC-1109\nAGR-3153 | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | 99.7 |  |  |  | AC-1111\nAGR-3154 | AGR-3058 | 2026-04-14 | 2026-04-14 | S2 |  |  |  |  |  | AC-1111\nAGR-3156 | AGR-3061 | 2026-03-16 | 2026-03-30 |  |  |  | 10.0 |  |  | AC-1113\nAGR-3158 | AGR-3062 | 2026-02-09 | 2026-02-14 |  |  |  | 10.0 |  |  | AC-1114\nAGR-3163 | AGR-3068 | 2026-11-06 | 2026-11-11 | S1 |  |  |  |  |  | AC-1120\nAGR-3167 | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  |  | 30.0 |  |  | AC-1126\nAGR-3169 | AGR-3080 | 2026-04-21 | 2026-05-05 | S2 |  |  |  |  |  | AC-1131\nAGR-3174 | AGR-3085 | 2026-05-12 | 2026-05-26 |  |  |  |  |  |  | AC-1135\nAGR-3175 | AGR-3086 | 2026-05-01 | 2026-05-06 |  |  |  |  | 45 |  | AC-1136\n(34 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 28.7,
+   "kind": "thinking",
+   "text": "I'm going through each IE account and the agreement that governs it on each announcement day, since the notice requirement depends on the retirement, the customer, and the class as of that day. AC-1007 sits under parent AC-1006, which holds group cover AGR-3004, and I still need to confirm whether that agreement is marked as group cover.\n\nI'm checking AC-1007's notice window against the four announcements. Under class S2 it needs 90 days, and the bulk-import notice of 2026-11-02 for the 2027-01-29 retirement comes to 88 days, so that one falls short while the others clear the minimum.\n\nAC-1021's own agreement, AGR-3011, was terminated on 2026-04-15, before any of the announcements, so it isn't in force on those days. The only other candidate is AGR-3011 held by its parent AC-1020, which is also terminated, so AC-1021 has no agreement in force to rely on.\n\nI'm checking whether AC-1021 has any agreement in force on the announcement days, and the only candidate, AGR-3011 through its parent AC-1020, is also terminated before any of them, so it doesn't apply. That leaves AC-1021 with no governing agreement, which falls back to the basic class at 30 days.\n\nChecking AC-1021's fallback to the basic 30-day class, every announced notice clears that minimum, so it isn't short. Next I'm moving on to AC-1034, which runs on its own S1 agreement, AGR-3019.\n\nI'm checking AC-1034's absence-trends notice against its S1 agreement, which gives 180 days. The announcement on 2026-07-20 for the 2026-12-31 retirement is 164 days out, so it falls short unless the named replacement, group-insights, is already in place for the customer on that day. I still need to confirm whether the MX-55 subscription covers group-insights.\n\nI'm confirming that AC-1034 is entitled to bulk-import through its MP-350 subscription from 2024, so the 88-day notice falls short of the 180-day minimum with no replacement to offset it. Next I'm moving on to AC-1051, which runs on its own S1 agreement from December 2025 with a 90-day notice requirement.\n\nChecking AC-1051 gives 88 days against a 180-day requirement, so it falls short. Next I'm moving on to AC-1086, which has no matching cover candidate, so it likely falls back to the basic 30-day class.\n\nNext I'm checking AC-1088, whose own agreement AGR-3041 is on the S1 class, so its amendment AGR-3131 doesn't change the 180-day minimum. I'll go through its features against that.\n\nI'm now looking at AC-1088's absence-trends entitlement to group-insights on July 20, 2026, which I still need to verify, and its bulk-import notice falls short of the 180-day minimum with no replacement. That makes AC-1088 short. Next I'm turning to AC-1091, which is a subsidiary of AC-1088, and I'm checking whether any cover candidates exist for it, since none came up in the query.\n\nI'm checking AC-1117 next, which has its own S3 agreement from February 2025 with a 30-day notice, and a later S1 agreement from December 2025 that I still need to weigh.\n\nI'm checking AC-1117's two in-force candidates against its two retirement features, since the class decides the notice minimum for each. Under either a 30-day or 180-day minimum, the legacy-csv and rota-templates notices get measured against whichever class applies.\n\nI'm checking whether AC-1117 is entitled to the rest-api and multi-site replacements on the announcement days, since that decides whether any notice is owed for legacy-csv and rota-templates. Under the 180-day class the rota-templates notice falls short, while under the 30-day class both are fine.\n\nI need to check the product includes for the SKUs behind AC-1117's subscriptions, and whether the rest-api and multi-site replacements were already available to it on the announcement days. Both of its agreements look in force then, so the notice class is ambiguous unless one of those replacements was already in place.\n\n"
+  },
+  {
+   "at": 28.7,
+   "kind": "text",
+   "text": "Most Irish accounts are now resolved, but two need entitlement checks on the replacement features. AC-1117 also has two in-force agreements, which may make its class undeterminable. I'll check those."
+  },
+  {
+   "at": 28.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT pi.sku, pi.feature_key FROM product_includes pi WHERE pi.sku IN ('MX-55','MX-20','MP-100','MP-350','MP-200') AND pi.feature_key IN ('group-insights','rest-api','multi-site','push-alerts','custom-reports')"
+   },
+   "output": "sku | feature_key\nMP-200 | push-alerts\nMP-350 | push-alerts\nMP-350 | multi-site\nMX-55 | custom-reports\nMX-55 | group-insights\n(5 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 28.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM benefits_from WHERE acct_id IN ('AC-1117','AC-1034','AC-1088') "
+   },
+   "output": "acct_id | sub_no | sku | start_date | end_date | own\nAC-1034 | 700053 | MX-10 | 2023-02-01 |  | 1\nAC-1088 | 700138 | MP-350 | 2024-12-01 |  | 1\nAC-1088 | 700139 | MX-10 | 2025-06-01 | 2026-02-28 | 1\nAC-1088 | 700140 | MX-20 | 2025-10-01 |  | 1\nAC-1088 | 700141 | MX-55 | 2024-12-01 |  | 1\nAC-1117 | 700199 | MP-100 | 2024-04-01 |  | 1\nAC-1117 | 700200 | MX-20 | 2024-11-01 |  | 1\nAC-1034 | 700049 | MP-350 | 2024-08-01 |  | 0\nAC-1034 | 700052 | MX-55 | 2024-06-01 |  | 0\n(9 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 28.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM master_agreements WHERE agr_id IN ('AGR-3065','AGR-3178','AGR-3004','AGR-3019','AGR-3025','AGR-3041')"
+   },
+   "output": "agr_id | acct_id | signed_on | starts_on | ends_on | terminated_on | service_class | group_cover | uptime_pct | credit_cap_pct | notice_days\nAGR-3004 | AC-1006 | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | S2 | Y |  |  | 90\nAGR-3019 | AC-1034 | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | S1 | Y |  |  | 60\nAGR-3025 | AC-1051 | 2025-11-13 | 2025-12-01 |  |  | S1 | N |  |  | 90\nAGR-3041 | AC-1088 | 2023-07-17 | 2023-08-01 |  |  | S1 | N |  |  | 60\nAGR-3065 | AC-1117 | 2025-01-20 | 2025-02-01 |  |  | S3 | N |  |  | 30\nAGR-3178 | AC-1117 | 2025-11-04 | 2025-12-01 |  |  | S1 | N |  |  | 60\n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 38.5,
+   "kind": "thinking",
+   "text": "I'm checking AC-1034's entitlement to group-insights through MX-55 sub 700052, which was active from 2024-06-01 with no prior usage. That means absence-trends has a named replacement and the customer was already entitled on the announcement day, so no notice is owed for it. But bulk-import is short for this customer, at 88 days against a 180-day requirement with no replacement named, so I still need to address that one.\n\nChecking AC-1088 next: it's exempt through its group-insights entitlement, but bulk-import is still short for it. For AC-1117, I've found no rest-api or multi-site entitlement, so no exception applies there, and its class can't be settled between the two candidates, so it stays open for now.\n\nI'm double-checking the remaining accounts, AC-1021, AC-1086, AC-1091 and AC-1107, for any governing agreement. AC-1086 has no candidate rows and no group-cover agreement in force, and AC-1021's only agreement, AGR-3011, ended on 2026-04-15, so none of them has a governing agreement.\n\nChecking AC-1107 and AC-1086 against the Basic class: their shortest gaps (150 and 109 days) are well above the 30-day minimum, so they're fine. Turning to AC-1007, the S2 minimum is 90 days against a bulk-import gap of 88, which would make it short, so I want to verify that date arithmetic.\n\nI'm confirming the date arithmetic for AC-1007: 88 days from 2026-11-02 to 2027-01-29, which falls short of the 90-day S2 minimum. For AC-1051, the 88-day bulk-import gap is well under its 180-day S1 requirement, and no group cover applies. AC-1034 is also short on bulk-import at 88 days against its own S1 180-day minimum, even though its MP-350 entitlement is active.\n\nChecking AC-1091 next: it's on the Basic class with no governing agreement, since its parent's group-cover agreement doesn't extend to subsidiaries, and its 88-day bulk-import gap clears the 30-day minimum. That leaves AC-1007 and AC-1034 as the accounts short on bulk-import so far.\n\nShort list is settled at AC-1007, AC-1034, AC-1051 and AC-1088, with AC-1117 left out since its class can't be pinned down. AC-1021 doesn't need a closer look because it isn't short on anything. All nine accounts are on the Large side, so nothing else changes the picture.\n\n"
+  },
+  {
+   "at": 38.5,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1007",
+    "AC-1034",
+    "AC-1051",
+    "AC-1088"
+   ],
+   "number": 4,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1117"
+   ],
+   "explanation": "I took the nine live Irish customers and, for each retirement, checked who was entitled to the feature on the announcement day under CP-12 and CP-26. Short notice means fewer days than the governing agreement's class minimum (S1 180, S2 90, S3 or no agreement 30). AC-1007 (S2, bulk-import 88 days), AC-1034, AC-1051 and AC-1088 (all S1, bulk-import 88 days, no replacement) were short; the others either had no governing agreement or enough notice. AC-1117 has two in-force agreements (S3 and S1), so its class is undeterminable and it is left out."
+  }
+ ],
+ "calls": 6,
+ "usd": 0.007319,
+ "usage": {
+  "input": 14,
+  "cache_write": 19577,
+  "cache_read": 44389,
+  "output": 8853
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 38.5
+}

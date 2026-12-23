@@ -9,7 +9,7 @@ from functools import cached_property
 
 import pyoxigraph as ox
 
-from pipeline.graph import A, G_INFERRED, G_ONT, G_STATED, LABEL, ONT, OWL, RDFS, ROOT, Knowledge, mp, rec, short
+from pipeline.graph import A, G_INFERRED, G_ONT, G_STATED, LABEL, ONT, OWL, RDFS, REC, ROOT, Knowledge, mp, short
 
 MAX_ROWS = 200
 WORLDS = ROOT / "worlds"
@@ -64,7 +64,7 @@ class Handbook:
         q, scored = set(self._words(query)), []
         for (page, text), c in zip(self.parts, self.words):
             size = sum(c.values())
-            s = sum(math.log(1 + (len(self.parts) - self.df[w] + .5) / (self.df[w] + .5)) * c[w] * 2.2 / (c[w] + 1.2 * (.25 + .75 * size / self.avg)) for w in q if w in c)
+            s = sum(math.log(1 + (len(self.parts) - self.df[w] + .5) / (self.df[w] + .5)) * c[w] * 2.2 / (c[w] + 1.2 * (.5 + .5 * size / self.avg)) for w in q if w in c)
             if s:
                 scored.append((s, page, text))
         scored.sort(key=lambda x: -x[0])
@@ -77,8 +77,13 @@ class Handbook:
 
 # ---------------------------------------------------------------- ontology
 
+def show(term):
+    """Records as <account/AC-1001>, which works when pasted back into a query. Everything else in its short form."""
+    return f"<{short(term)}>" if isinstance(term, ox.NamedNode) and term.value.startswith(REC) else short(term)
+
+
 def run_query(k, sparql):
-    res = k.query(sparql)
+    res = k.query(sparql, base=REC)
     if isinstance(res, ox.QueryBoolean):
         return str(bool(res)).lower()
     if isinstance(res, ox.QueryTriples):
@@ -87,7 +92,7 @@ def run_query(k, sparql):
     for r in res:
         if len(rows) == MAX_ROWS:
             return table(cols, rows, True)
-        rows.append([None if v is None else short(v) for v in r])
+        rows.append([None if v is None else show(v) for v in r])
     return table(cols, rows, False)
 
 
@@ -162,7 +167,7 @@ def weigh(names, text):
 
 class OntologyTools:
     def __init__(self, k=None, world="base"):
-        self.k, self.worker = k or knowledge(world), QueryWorker(world)
+        self.k, self.world, self.mine = k or knowledge(world), world, threading.local()
 
     def _ont(self, s, p):
         return [q.object for q in self.k.store.quads_for_pattern(s, ox.NamedNode(p), None, G_ONT)]
@@ -239,7 +244,7 @@ class OntologyTools:
                 lines.append("Reverse: " + ", ".join(inv))
             ex = next((q for gr in (G_STATED, G_INFERRED) for q in st.quads_for_pattern(None, n, None, gr)), None)
             if ex:
-                lines.append(f"Example: {short(ex.subject)} {name} {short(ex.object)}")
+                lines.append(f"Example: {show(ex.subject)} {name} {show(ex.object)}")
         else:
             lines += [f"{short(q.predicate)}: {short(q.object)}" for q in st.quads_for_pattern(n, None, None, G_ONT)
                       if q.predicate.value.startswith(ONT) and short(q.predicate) not in ("mp:policy", "mp:uses")]
@@ -264,9 +269,13 @@ class OntologyTools:
         return "\n\n".join(self.card(h) for h in hits[:5]) + (f"\n\nOther matches: {', '.join(short(r) for r in rest)}" if rest else "")
 
     def query(self, sparql):
-        return self.worker.ask(sparql)
+        if not hasattr(self.mine, "worker"):  # one process per runner thread, so no run waits for another
+            self.mine.worker = QueryWorker(self.world)
+        return self.mine.worker.ask(sparql)
 
     def check_records(self, ids):
+        if not ids:
+            return "\n".join(sorted({f"{p['record'].split('/')[-1]}: {p['rule']}. {p['message']}" for p in self.problems}))
         out = []
         for i in ids:
             subj = {q.subject for q in self.k.store.quads_for_pattern(None, mp("recordId"), None, G_STATED) if q.object.value == i}
@@ -362,5 +371,5 @@ def book_for(world):
     return [BOOK[0], spec("read_handbook_page", "Read one whole handbook page.", page=dict(type="string", enum=pages))]
 
 ONTO = [spec("look_up_concept", "Look up a business term, property or procedure in the company ontology, which defines how the business works and the policies it follows. Understands synonyms. Returns the five best matches with definitions, how the concept connects to others, and which procedures use it.", term=STR("A word or phrase, or an exact name such as mp:Customer")),
-        spec("query_graph", f"Run a SPARQL SELECT or ASK over the company knowledge graph: all company records plus the facts the ontology infers from them. Prefixes mp:, rdf:, rdfs:, xsd: and skos: are already declared. Records carry mp:recordId and usually rdfs:label. Returns up to {MAX_ROWS} rows.", sparql=STR("The query")),
-        spec("check_records", "Check records against the ontology's rules. Reports anything missing or contradictory in them, or directly attached to them.", ids=dict(type="array", items=dict(type="string"), description="Record IDs such as AC-1001 or INC-0108-01"))]
+        spec("query_graph", f"Run a SPARQL SELECT or ASK over the company knowledge graph: all company records plus the facts the ontology infers from them. Prefixes mp:, rdf:, rdfs:, xsd: and skos: are already declared. Records are written like <account/AC-1001>, and carry mp:recordId and usually rdfs:label. Returns up to {MAX_ROWS} rows.", sparql=STR("The query")),
+        spec("check_records", "Check records against the ontology's rules. Reports anything missing or contradictory in them, or directly attached to them. With an empty list it reports every faulty record in the company.", ids=dict(type="array", items=dict(type="string"), description="Record IDs such as AC-1001 or INC-0108-01, or an empty list for everything"))]

@@ -7,6 +7,7 @@ import fcntl
 import hashlib
 import json
 import random
+import sqlite3
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +18,7 @@ from agent.pricing import HAIKU, MODEL, Ledger
 from agent.setups import Toolbox, system, tools
 from agent.tools import WORLDS
 from evals.grade import grade
+from pipeline.graph import ROOT
 
 HERE = Path(__file__).parent
 RUNS = HERE / "runs"
@@ -27,7 +29,7 @@ def load(world="base"):
 
 
 def locked():
-    """A fingerprint of everything fixed before the main test: the 24 questions in each condition, all the rule text, and what the agent is told."""
+    """A fingerprint of everything fixed before the main test: the 24 questions in each condition, all the rule text and records, what the agent is told, and the code that runs and marks it."""
     h = hashlib.sha256()
     for world in ("base", "scale", "ambiguity"):
         h.update(json.dumps([q for q in load(world) if q["split"] == "test" and q["id"][-1] in "12"], sort_keys=True).encode())
@@ -35,6 +37,12 @@ def locked():
             h.update(f.read_bytes())
         for s in "BDE":
             h.update((system(s, world) + json.dumps(tools(s, world))).encode())
+        for db in ("company.sqlite", "with-views.sqlite"):
+            con = sqlite3.connect(f"file:{WORLDS / world / db}?mode=ro", uri=True)
+            h.update("\n".join(con.iterdump()).encode())
+            con.close()
+    for f in sorted([*(ROOT / "agent").glob("*.py"), *(ROOT / "pipeline").glob("*.py"), *HERE.glob("*.py")]):
+        h.update(f.read_bytes())
     return h.hexdigest()
 
 
@@ -50,12 +58,13 @@ def main():
     ap.add_argument("--setups", default="BED")
     ap.add_argument("--world", choices=["base", "scale", "ambiguity"], default="base")
     ap.add_argument("--reps", default="1", help="which repeats, such as 1 or 2,3")
-    ap.add_argument("--model", choices=["opus", "haiku"], default="opus")
+    ap.add_argument("--model", choices=["opus", "haiku"], default="haiku")
     ap.add_argument("--name", required=True)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--cap", type=float, help="stop when total spend across the whole project reaches this")
     a = ap.parse_args()
     if a.split == "test":
+        assert a.model == "haiku", "the main test runs on Haiku only"
         assert locked() == (HERE / "locked.sha256").read_text().strip(), "the questions, rules or prompts changed after they were locked"
     RUNS.mkdir(exist_ok=True)
     only_me = (RUNS / ".lock").open("w")
@@ -80,7 +89,7 @@ def main():
         if r["status"] == "budget" or any(x in (r.get("error") or "") for x in ("credit balance", "AuthenticationError", "PermissionDeniedError")):
             stop.set()  # every other run would hit the same wall
         g = grade(q, r)
-        row = dict(qid=q["id"], type=q["type"], split=q["split"], world=a.world, model=r["model"], setup=s, rep=rep, status=r["status"], **g, answer=r["answer"], usd=r["usd"], seconds=r["seconds"], calls=r["calls"],
+        row = dict(qid=q["id"], type=q["type"], split=q["split"], world=a.world, model=r["model"], setup=s, rep=rep, status=r["status"], **g, answer=r["answer"], usd=r["usd"], usd_unknown=r["usd_unknown"], seconds=r["seconds"], calls=r["calls"],
                    tools=sum(x["kind"] == "tool" for x in r["steps"]), usage=r["usage"], served_by=r["served_by"], run_id=r["run_id"], error=r.get("error"))
         infra = r["status"] in ("budget", "error")
         with lock:

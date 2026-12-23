@@ -43,6 +43,9 @@ def test_team_meanings_say_the_same_in_every_format():
     k, con = knowledge("ambiguity"), sqlite3.connect(f"file:{WORLDS / 'ambiguity' / 'with-views.sqlite'}?mode=ro", uri=True)
     for t in teams.T:
         if t[6]:
+            if t[5].startswith("link: "):
+                assert {(r["x"].value, r["y"].value) for r in k.rows(f"SELECT ?x ?y {{ ?a mp:{t[4]} ?b . ?a mp:recordId ?x . ?b mp:recordId ?y }}")} == set(con.execute(f"SELECT * FROM {t[6]}")), t[0]
+                continue
             key = con.execute(f"SELECT * FROM {t[6]}").description[0][0]
             assert {x["x"].value for x in k.rows(f"SELECT ?x {{ ?a a mp:{t[4]} ; mp:recordId ?x }}")} == {str(x[0]) for x in con.execute(f"SELECT {key} FROM {t[6]}")}, t[0]
 

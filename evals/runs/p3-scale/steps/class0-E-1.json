@@ -1,0 +1,275 @@
+{
+ "qid": "class0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "7ad61214aab9",
+ "tag": "p3-scale/class0/E/1",
+ "setup": "E",
+ "world": "scale",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Which customers had a different service class on 1 January 2026 than on 1 June 2026? Treat having no governing agreement as a class of its own. Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1019",
+   "AC-1020",
+   "AC-1021",
+   "AC-1022",
+   "AC-1023",
+   "AC-1024",
+   "AC-1025",
+   "AC-1026",
+   "AC-1028",
+   "AC-1030",
+   "AC-1102",
+   "AC-1111",
+   "AC-1112"
+  ],
+  "number": 13,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1109",
+   "AC-1113",
+   "AC-1116",
+   "AC-1117",
+   "AC-1135"
+  ],
+  "explanation": "For each account I took the master agreements in force on 1 January and 1 June 2026 (using the cover_candidates view, applying end dates, terminations and amendments that had started by each day), kept the nearest one, and compared the service class; no governing agreement counts as its own class. Five accounts (AC-1109, AC-1135 with no class stated on the agreement, and AC-1113, AC-1116, AC-1117 with two agreements in force at the same level) cannot be classed on either date, so they are left out. The 13 listed accounts changed class between the two dates: 10 lost their governing agreement after expiry or termination, AC-1111 moved from S1 to S2 via an amendment, and AC-1112 moved from S3 to S1 on a new agreement."
+ },
+ "steps": [
+  {
+   "at": 1.5,
+   "kind": "thinking",
+   "text": "I need to pin down what \"service class\" and \"governing agreement\" mean here, so I'll look up both terms.\n\n"
+  },
+  {
+   "at": 1.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "service class"
+   },
+   "output": "## Guide: Grade of a campaign\nAlso called: campaign service class\nCampaigns are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: MA-04\nUses: mkt_campaigns\n\n## Guide: Grade of a dispute\nAlso called: dispute service class\nDisputes are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: LE-04\nUses: legal_disputes\n\n## Guide: Grade of a vacancy\nAlso called: vacancy service class\nVacancies are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: RC-04\nUses: hiring_vacancies\n\n## Guide: Grade of an invoice\nAlso called: invoice service class\nInvoices are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: RE-04\nUses: ar_invoices\n\n## Guide: Grade of a course booking\nAlso called: course booking service class\nCourse bookings are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: LD-04\nUses: training_bookings\n\nOther matches: Grade of a customer study, Grade of a data request, Grade of a pay adjustment, Grade of a referral deal, Grade of a security event, Grade of a site visit, Grade of a supplier agreement, Grade of a trip claim, Grade of an audit finding",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 1.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "governing agreement"
+   },
+   "output": "## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id, holder_acct_id, steps_up\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## View response_targets\nAlso called: first reply target\nLongest time allowed for our first reply, by service class on the day the case was opened and confirmed severity. The clock runs day and night, weekends included. No target for Basic or for customers with no governing agreement.\nPolicy: CP-23\nColumns: service_class, severity, within_minutes\nUsed by guides: Check a response target\n\n## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\nOther matches: Credit on a supplier agreement, large_supplier_agreement, exempt_supplier_agreement, Keeping records of supplier agreements, active_supplier_agreement, undated_supplier_agreement, Escalating a supplier agreement, Late supplier agreement, Region of a supplier agreement",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.0,
+   "kind": "thinking",
+   "text": "I need to check four views next: accounts_above, agreement_amendments, master_agreements, and cover_candidates, so I'll look those up.\n\n"
+  },
+  {
+   "at": 3.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "accounts_above"
+   },
+   "output": "## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. steps_up 1 is the direct owner. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id, steps_up\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id, holder_acct_id, steps_up\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25)\nUsed by guides: Find who an incident affected\n\nOther matches: customers, Calculate a service credit, usable_subscriptions, customer_cases, master_agreements",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 3.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "agreement_amendments"
+   },
+   "output": "## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\nOther matches: Credit on a supplier agreement, large_supplier_agreement, exempt_supplier_agreement, Keeping records of supplier agreements, active_supplier_agreement, undated_supplier_agreement, Escalating a supplier agreement, Late supplier agreement, Region of a supplier agreement",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 3.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "master_agreements"
+   },
+   "output": "## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id, holder_acct_id, steps_up\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## Guide: Credit on a supplier agreement\nAlso called: supplier agreement credit, supplier agreement refund\nWhen procurement gets something wrong on a supplier agreement, the credit is 3% of its yearly value. It is never added to a customer's service credit.\nPolicy: PR-12\nUses: proc_supplier_agreements\n\n## View large_supplier_agreement\nAlso called: high-value supplier agreement\nA supplier agreement is large when its yearly value is 2,000 or more.\nPolicy: PR-03\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\nOther matches: exempt_supplier_agreement, Keeping records of supplier agreements, active_supplier_agreement, undated_supplier_agreement, Escalating a supplier agreement, Late supplier agreement, Region of a supplier agreement, non_binding_agreements, Approving a supplier agreement",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 3.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "cover_candidates"
+   },
+   "output": "## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id, holder_acct_id, steps_up\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 5.0,
+   "kind": "thinking",
+   "text": "I'm checking whether cover_candidates is a view by querying sqlite_master, so I can see how it's defined.\n\n"
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name, sql FROM sqlite_master WHERE name IN ('cover_candidates','accounts_above','agreement_amendments','master_agreements','service_classes','record_problems')"
+   },
+   "output": "name | sql\naccounts_above | CREATE VIEW accounts_above AS\nWITH RECURSIVE up(acct_id, above_acct_id, steps_up) AS (\n  SELECT acct_id, parent_acct_id, 1 FROM crm_accounts WHERE parent_acct_id IS NOT NULL\n  UNION ALL SELECT up.acct_id, a.parent_acct_id, up.steps_up + 1 FROM up JOIN crm_accounts a ON a.acct_id = up.above_acct_id WHERE a.parent_acct_id IS NOT NULL)\nSELECT * FROM up\nmaster_agreements | CREATE VIEW master_agreements AS\nSELECT g.agr_id, g.acct_id, g.signed_on, g.starts_on, g.ends_on, g.terminated_on,\n  max(CASE WHEN term_key = 'service_class' THEN term_value END) AS service_class, max(CASE WHEN term_key = 'group_cover' THEN term_value END) AS group_cover,\n  max(CASE WHEN term_key = 'uptime_pct' THEN CAST(term_value AS REAL) END) AS uptime_pct, max(CASE WHEN term_key = 'credit_cap_pct' THEN CAST(term_value AS REAL) END) AS credit_cap_pct,\n  max(CASE WHEN term_key = 'notice_days' THEN CAST(term_value AS INTEGER) END) AS notice_days\nFROM crm_agreements g LEFT JOIN crm_agreement_terms t USING (agr_id) WHERE g.kind = 'master' GROUP BY g.agr_id\nagreement_amendments | CREATE VIEW agreement_amendments AS\nSELECT g.agr_id, g.under_agr_id AS amends_agr_id, g.signed_on, g.starts_on,\n  max(CASE WHEN term_key = 'service_class' THEN term_value END) AS service_class, max(CASE WHEN term_key = 'group_cover' THEN term_value END) AS group_cover,\n  max(CASE WHEN term_key = 'uptime_pct' THEN CAST(term_value AS REAL) END) AS uptime_pct, max(CASE WHEN term_key = 'credit_cap_pct' THEN CAST(term_value AS REAL) END) AS credit_cap_pct,\n  max(CASE WHEN term_key = 'notice_days' THEN CAST(term_value AS INTEGER) END) AS notice_days, max(CASE WHEN term_key = 'ends_on' THEN term_value END) AS new_ends_on\nFROM crm_agreements g LEFT JOIN crm_agreement_terms t USING (agr_id) WHERE g.kind = 'amendment' GROUP BY g.agr_id\ncover_candidates | CREATE VIEW cover_candidates AS\nSELECT acct_id, agr_id, acct_id AS holder_acct_id, 0 AS steps_up FROM master_agreements\nUNION ALL SELECT a.acct_id, m.agr_id, m.acct_id, a.steps_up FROM master_agreements m JOIN accounts_above a ON a.above_acct_id = m.acct_id\nWHERE m.group_cover = 'Y' OR EXISTS (SELECT 1 FROM agreement_amendments x WHERE x.amends_agr_id = m.agr_id AND x.group_cover = 'Y')\nservice_classes | CREATE VIEW service_classes AS SELECT 'S1' AS service_class, 'Assured' AS name, 99.9 AS uptime_pct UNION ALL SELECT 'S2', 'Standard', 99.5 UNION ALL SELECT 'S3', 'Basic', NULL\nrecord_problems | CREATE VIEW record_problems AS\nWITH m AS (SELECT a.agr_id, a.acct_id, a.starts_on, coalesce((SELECT x.new_ends_on FROM agreement_amendments x WHERE x.amends_agr_id = a.agr_id AND x.new_ends_on IS NOT NULL ORDER BY x.signed_on DESC LIMIT 1), a.ends_on, '9999-12-31') AS e, coalesce(a.terminated_on, '9999-12-31') AS t FROM master_agreements a)\nSELECT a.acct_id AS record, 'OneMasterAtATime' AS rule, 'Two of this account''s own master agreements are both in force from ' || max(a.starts_on, b.starts_on) || '. Dates before that are not affected. Record: agreement/' || a.agr_id || '.' AS message\n  FROM m a JOIN m b ON a.acct_id = b.acct_id AND a.agr_id <> b.agr_id WHERE b.e >= a.starts_on AND a.e >= b.starts_on AND b.t > a.starts_on AND a.t > b.starts_on\nUNION ALL SELECT agr_id, 'MasterStatesClass', 'No service class on this master agreement. An amendment may supply one.' FROM master_agreements WHERE service_class IS NULL\nUNION ALL SELECT inc_ref, 'IncidentHasEnd', 'No end time recorded.' FROM sup_incidents WHERE ended_at IS NULL\nUNION ALL SELECT tenant_key, 'WorkspaceHasRegion', 'No home region recorded.' FROM prod_tenants WHERE home_region IS NULL\nUNION ALL SELECT acct_id, 'CustomerHasBilling', 'No billing record is linked to this customer.' FROM customers WHERE acct_id NOT IN (SELECT crm_ref FROM bill_customers WHERE crm_ref IS NOT NULL)\nUNION ALL SELECT agr_id, 'AmendmentHasMaster', 'This amendment points to a master agreement that does not exist.' FROM crm_agreements WHERE kind = 'amendment' AND under_agr_id NOT IN (SELECT agr_id FROM crm_agreements)\nUNION ALL SELECT CAST(sub_no AS TEXT), 'SubscriptionDatesInOrder', 'This subscription ends before it starts, so it was never active.' FROM bill_subscriptions WHERE end_date < start_date\n(6 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM master_agreements"
+   },
+   "output": "agr_id | acct_id | signed_on | starts_on | ends_on | terminated_on | service_class | group_cover | uptime_pct | credit_cap_pct | notice_days\nAGR-3001 | AC-1001 | 2025-07-15 | 2025-08-01 |  |  | S1 | N |  |  | 60\nAGR-3002 | AC-1002 | 2023-08-26 | 2023-09-01 |  |  | S3 | N |  |  | 60\nAGR-3003 | AC-1005 | 2023-10-27 | 2023-11-01 | 2026-10-31 |  | S3 | N |  |  | 90\nAGR-3004 | AC-1006 | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | S2 | Y |  |  | 90\nAGR-3005 | AC-1010 | 2025-11-21 | 2025-12-01 |  |  | S3 | Y |  |  | 30\nAGR-3006 | AC-1011 | 2023-06-27 | 2023-07-01 | 2027-06-30 |  | S2 | Y |  |  | 30\nAGR-3007 | AC-1012 | 2024-04-15 | 2024-05-01 | 2027-04-30 |  | S1 | N |  |  | 90\nAGR-3008 | AC-1015 | 2024-05-10 | 2024-06-01 | 2028-05-31 |  | S2 | N |  |  | 30\nAGR-3009 | AC-1016 | 2024-06-13 | 2024-07-01 | 2027-06-30 |  | S1 | N |  |  | 60\nAGR-3010 | AC-1019 | 2023-04-10 | 2023-05-01 | 2026-04-30 |  | S2 | N |  |  | 90\nAGR-3011 | AC-1020 | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | S1 | Y |  |  | 90\nAGR-3012 | AC-1027 | 2025-03-21 | 2025-04-01 |  |  | S2 | N |  |  | 90\nAGR-3013 | AC-1028 | 2023-04-20 | 2023-05-01 |  | 2026-04-15 | S1 | N |  |  | 60\nAGR-3014 | AC-1029 | 2025-10-13 | 2025-11-01 | 2028-10-31 |  | S2 | Y |  |  | 30\nAGR-3015 | AC-1030 | 2023-03-10 | 2023-04-01 | 2026-03-31 |  | S3 | N |  |  | 30\nAGR-3016 | AC-1031 | 2023-09-25 | 2023-10-01 | 2026-09-30 |  | S3 | Y |  |  | 30\nAGR-3017 | AC-1032 | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | S2 | Y |  |  | 30\nAGR-3018 | AC-1033 | 2025-03-10 | 2025-04-01 |  |  | S3 | Y |  |  | 90\nAGR-3019 | AC-1034 | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | S1 | Y |  |  | 60\nAGR-3020 | AC-1036 | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | S1 | Y |  |  | 60\nAGR-3021 | AC-1039 | 2025-02-18 | 2025-03-01 |  |  | S2 | Y |  |  | 60\nAGR-3022 | AC-1042 | 2023-04-16 | 2023-05-01 | 2027-04-30 |  | S3 | N |  |  | 30\nAGR-3023 | AC-1045 | 2025-01-15 | 2025-02-01 | 2028-01-31 |  | S1 | Y |  |  | 90\nAGR-3024 | AC-1047 | 2023-03-07 | 2023-04-01 |  |  | S3 | N |  |  | 90\nAGR-3025 | AC-1051 | 2025-11-13 | 2025-12-01 |  |  | S1 | N |  |  | 90\nAGR-3026 | AC-1053 | 2023-11-26 | 2023-12-01 | 2026-11-30 |  | S2 | Y |  |  | 90\nAGR-3027 | AC-1056 | 2024-08-11 | 2024-09-01 | 2028-08-31 |  | S2 | N |  |  | 90\nAGR-3028 | AC-1057 | 2022-12-13 | 2023-01-01 | 2026-12-31 |  | S2 | N |  |  | 60\nAGR-3029 | AC-1059 | 2023-02-06 | 2023-03-01 |  |  | S2 | Y |  |  | 60\nAGR-3030 | AC-1060 | 2022-12-19 | 2023-01-01 | 2026-12-31 |  | S1 | Y |  |  | 30\nAGR-3031 | AC-1062 | 2023-07-26 | 2023-08-01 |  |  | S2 | N |  |  | 30\nAGR-3032 | AC-1063 | 2023-12-16 | 2024-01-01 | 2027-12-31 |  | S1 | Y |  |  | 30\nAGR-3033 | AC-1067 | 2024-03-26 | 2024-04-01 | 2027-03-31 |  | S2 | N |  |  | 30\nAGR-3034 | AC-1068 | 2024-05-07 | 2024-06-01 |  |  | S2 | N |  |  | 90\nAGR-3035 | AC-1071 | 2025-11-06 | 2025-12-01 |  |  | S1 | Y |  |  | 30\nAGR-3036 | AC-1072 | 2025-01-26 | 2025-02-01 | 2028-01-31 |  | S3 | N |  |  | 60\nAGR-3037 | AC-1075 | 2023-05-18 | 2023-06-01 | 2027-05-31 |  | S2 | Y |  |  | 30\nAGR-3038 | AC-1079 | 2024-09-16 | 2024-10-01 |  |  | S2 | Y |  |  | 90\nAGR-3039 | AC-1080 | 2025-07-15 | 2025-08-01 |  |  | S1 | N |  |  | 30\nAGR-3040 | AC-1084 | 2023-08-07 | 2023-09-01 | 2027-08-31 |  | S1 | N |  |  | 30\nAGR-3041 | AC-1088 | 2023-07-17 | 2023-08-01 |  |  | S1 | N |  |  | 60\nAGR-3042 | AC-1092 | 2023-06-15 | 2023-07-01 | 2026-06-30 |  | S1 | Y |  |  | 60\nAGR-3043 | AC-1094 | 2023-11-22 | 2023-12-01 |  |  | S1 | N |  |  | 60\nAGR-3044 | AC-1097 | 2024-04-09 | 2024-05-01 |  |  | S1 | N |  |  | 30\nAGR-3045 | AC-1098 | 2023-11-11 | 2023-12-01 | 2026-11-30 |  | S2 | N |  |  | 30\nAGR-3046 | AC-1099 | 2024-05-16 | 2024-06-01 | 2027-05-31 |  | S2 | N |  |  | 30\nAGR-3047 | AC-1100 | 2024-01-19 | 2024-02-01 |  | 2026-08-15 | S1 | N |  |  | 30\nAGR-3048 | AC-1101 | 2023-05-19 | 2023-06-01 |  |  | S2 | N |  |  | 30\nAGR-3049 | AC-1102 | 2023-01-28 | 2023-02-01 | 2026-01-31 |  | S3 | N |  |  | 60\nAGR-3051 | AC-1104 | 2024-02-20 | 2024-03-01 | 2026-06-30 |  | S1 | N |  |  | 60\nAGR-3052 | AC-1104 | 2026-06-06 | 2026-07-01 | 2028-06-30 |  | S3 | N |  |  | 30\nAGR-3053 | AC-1105 | 2023-10-23 | 2023-11-01 | 2026-10-31 |  | S1 | N |  |  | 30\nAGR-3055 | AC-1108 | 2023-08-24 | 2023-09-01 | 2027-08-31 |  | S2 | N |  |  | 90\nAGR-3056 | AC-1109 | 2023-04-15 | 2023-05-01 |  |  |  | N |  |  | 60\nAGR-3057 | AC-1110 | 2024-07-10 | 2024-08-01 |  |  | S1 | N |  |  | 30\nAGR-3058 | AC-1111 | 2023-03-23 | 2023-04-01 |  |  | S1 | N |  |  | 90\nAGR-3059 | AC-1112 | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | S3 | N |  |  | 30\nAGR-3060 | AC-1112 | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | S1 | N |  |  | 30\nAGR-3061 | AC-1113 | 2025-01-20 | 2025-02-01 |  |  | S2 | N |  |  | 60\nAGR-3062 | AC-1114 | 2023-10-07 | 2023-11-01 |  |  | S2 | N |  |  | 90\nAGR-3063 | AC-1115 | 2025-06-24 | 2025-07-01 |  |  | S2 | N |  |  | 30\nAGR-3064 | AC-1116 | 2025-01-20 | 2025-02-01 |  |  | S1 | N |  |  | 90\nAGR-3065 | AC-1117 | 2025-01-20 | 2025-02-01 |  |  | S3 | N |  |  | 30\nAGR-3066 | AC-1118 | 2024-10-13 | 2024-11-01 |  |  | S3 | N |  |  | 90\nAGR-3068 | AC-1120 | 2024-09-22 | 2024-10-01 | 2027-09-30 |  | S1 | N |  |  | 90\nAGR-3069 | AC-1121 | 2023-01-27 | 2023-02-01 |  |  | S3 | N |  |  | 30\nAGR-3070 | AC-1122 | 2024-09-25 | 2024-10-01 |  |  | S2 | N |  |  | 90\nAGR-3071 | AC-1123 | 2023-09-13 | 2023-10-01 | 2026-07-31 |  | S2 | N |  |  | 60\nAGR-3072 | AC-1123 | 2026-07-21 | 2026-08-01 | 2028-07-31 |  | S1 | N |  |  | 30\nAGR-3074 | AC-1125 | 2024-02-14 | 2024-03-01 |  | 2026-10-15 | S3 | N |  |  | 60\nAGR-3075 | AC-1126 | 2023-09-28 | 2023-10-01 | 2026-09-30 |  | S3 | N |  |  | 60\nAGR-3077 | AC-1128 | 2025-07-12 | 2025-08-01 | 2029-07-31 |  | S2 | N |  |  | 30\nAGR-3079 | AC-1131 | 2022-12-25 | 2023-01-01 | 2026-03-31 |  | S2 | N |  |  | 60\nAGR-3080 | AC-1131 | 2026-03-14 | 2026-04-01 | 2028-03-31 |  | S1 | N |  |  | 90\nAGR-3081 | AC-1132 | 2025-08-11 | 2025-09-01 | 2029-08-31 |  | S3 | N |  |  | 60\nAGR-3082 | AC-1133 | 2024-09-25 | 2024-10-01 | 2026-09-30 |  | S3 | N |  |  | 90\nAGR-3083 | AC-1133 | 2026-09-26 | 2026-10-01 | 2028-09-30 |  | S2 | N |  |  | 60\nAGR-3084 | AC-1134 | 2024-03-15 | 2024-04-01 |  | 2026-06-15 | S1 | N |  |  | 90\nAGR-3085 | AC-1135 | 2024-02-17 | 2024-03-01 | 2027-02-28 |  |  | N |  |  | 30\nAGR-3086 | AC-1136 | 2023-01-24 | 2023-02-01 |  |  | S1 | N |  |  | 90\nAGR-3087 | AC-1138 | 2023-07-25 | 2023-08-01 | 2026-07-31 |  | S2 | N |  |  | 30\nAGR-3088 | AC-1138 | 2026-07-29 | 2026-08-01 | 2028-07-31 |  | S3 | N |  |  | 30\nAGR-3178 | AC-1117 | 2025-11-04 | 2025-12-01 |  |  | S1 | N |  |  | 60\nAGR-3179 | AC-1113 | 2025-11-04 | 2025-12-01 |  |  | S1 | N |  |  | 60\nAGR-3180 | AC-1116 | 2025-11-04 | 2025-12-01 |  |  | S3 | N |  |  | 60\n(85 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM agreement_amendments"
+   },
+   "output": "agr_id | amends_agr_id | signed_on | starts_on | service_class | group_cover | uptime_pct | credit_cap_pct | notice_days | new_ends_on\nAGR-3090 | AGR-3002 | 2026-08-01 | 2026-08-01 | S1 |  |  |  |  | \nAGR-3093 | AGR-3005 | 2026-02-18 | 2026-03-04 |  |  |  | 30.0 |  | \nAGR-3099 | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  |  | 30.0 |  | \nAGR-3100 | AGR-3011 | 2026-02-14 | 2026-02-14 | S2 |  |  |  |  | \nAGR-3105 | AGR-3016 | 2026-03-18 | 2026-03-23 |  |  |  | 30.0 |  | \nAGR-3106 | AGR-3017 | 2026-11-03 | 2026-11-17 | S2 |  |  |  |  | \nAGR-3109 | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  |  |  |  | 2027-09-28\nAGR-3110 | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  |  |  | 75 | \nAGR-3112 | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  |  |  | 45 | \nAGR-3116 | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  |  |  |  | 2027-05-28\nAGR-3117 | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  |  |  | 45 | \nAGR-3118 | AGR-3027 | 2026-09-01 | 2026-09-01 |  |  | 99.95 |  |  | \nAGR-3119 | AGR-3028 | 2026-06-19 | 2026-07-03 |  |  | 99.7 |  |  | \nAGR-3120 | AGR-3029 | 2026-09-05 | 2026-09-10 |  |  |  |  |  | 2027-12-28\nAGR-3125 | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  |  |  | 120 | \nAGR-3130 | AGR-3040 | 2026-03-24 | 2026-03-29 |  |  |  | 10.0 |  | \nAGR-3131 | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | 99.95 |  |  | \nAGR-3133 | AGR-3042 | 2026-08-20 | 2026-08-20 |  |  |  |  | 120 | \nAGR-3135 | AGR-3043 | 2026-02-17 | 2026-02-17 |  |  | 99.95 |  |  | \nAGR-3138 | AGR-3046 | 2026-01-21 | 2026-01-21 |  |  | 99.95 |  |  | \nAGR-3139 | AGR-3046 | 2026-03-30 | 2026-03-30 | S2 |  |  |  |  | \nAGR-3144 | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | 99.95 |  |  | \nAGR-3145 | AGR-3052 | 2026-06-04 | 2026-06-04 | S2 |  |  |  |  | \nAGR-3147 | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  |  |  | 120 | \nAGR-3150 | AGR-3056 | 2026-11-21 | 2026-11-26 |  |  | 99.95 |  |  | \nAGR-3153 | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | 99.7 |  |  | \nAGR-3154 | AGR-3058 | 2026-04-14 | 2026-04-14 | S2 |  |  |  |  | \nAGR-3156 | AGR-3061 | 2026-03-16 | 2026-03-30 |  |  |  | 10.0 |  | \nAGR-3158 | AGR-3062 | 2026-02-09 | 2026-02-14 |  |  |  | 10.0 |  | \nAGR-3163 | AGR-3068 | 2026-11-06 | 2026-11-11 | S1 |  |  |  |  | \nAGR-3167 | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  |  | 30.0 |  | \nAGR-3169 | AGR-3080 | 2026-04-21 | 2026-05-05 | S2 |  |  |  |  | \nAGR-3174 | AGR-3085 | 2026-05-12 | 2026-05-26 |  |  |  |  |  | \nAGR-3175 | AGR-3086 | 2026-05-01 | 2026-05-06 |  |  |  |  | 45 | \nAGR-3181 | AGR-9999 | 2026-05-05 | 2026-05-05 | S1 |  |  |  |  | \n(35 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM cover_candidates"
+   },
+   "output": "acct_id | agr_id | holder_acct_id | steps_up\nAC-1001 | AGR-3001 | AC-1001 | 0\nAC-1002 | AGR-3002 | AC-1002 | 0\nAC-1005 | AGR-3003 | AC-1005 | 0\nAC-1006 | AGR-3004 | AC-1006 | 0\nAC-1010 | AGR-3005 | AC-1010 | 0\nAC-1011 | AGR-3006 | AC-1011 | 0\nAC-1012 | AGR-3007 | AC-1012 | 0\nAC-1015 | AGR-3008 | AC-1015 | 0\nAC-1016 | AGR-3009 | AC-1016 | 0\nAC-1019 | AGR-3010 | AC-1019 | 0\nAC-1020 | AGR-3011 | AC-1020 | 0\nAC-1027 | AGR-3012 | AC-1027 | 0\nAC-1028 | AGR-3013 | AC-1028 | 0\nAC-1029 | AGR-3014 | AC-1029 | 0\nAC-1030 | AGR-3015 | AC-1030 | 0\nAC-1031 | AGR-3016 | AC-1031 | 0\nAC-1032 | AGR-3017 | AC-1032 | 0\nAC-1033 | AGR-3018 | AC-1033 | 0\nAC-1034 | AGR-3019 | AC-1034 | 0\nAC-1036 | AGR-3020 | AC-1036 | 0\nAC-1039 | AGR-3021 | AC-1039 | 0\nAC-1042 | AGR-3022 | AC-1042 | 0\nAC-1045 | AGR-3023 | AC-1045 | 0\nAC-1047 | AGR-3024 | AC-1047 | 0\nAC-1051 | AGR-3025 | AC-1051 | 0\nAC-1053 | AGR-3026 | AC-1053 | 0\nAC-1056 | AGR-3027 | AC-1056 | 0\nAC-1057 | AGR-3028 | AC-1057 | 0\nAC-1059 | AGR-3029 | AC-1059 | 0\nAC-1060 | AGR-3030 | AC-1060 | 0\nAC-1062 | AGR-3031 | AC-1062 | 0\nAC-1063 | AGR-3032 | AC-1063 | 0\nAC-1067 | AGR-3033 | AC-1067 | 0\nAC-1068 | AGR-3034 | AC-1068 | 0\nAC-1071 | AGR-3035 | AC-1071 | 0\nAC-1072 | AGR-3036 | AC-1072 | 0\nAC-1075 | AGR-3037 | AC-1075 | 0\nAC-1079 | AGR-3038 | AC-1079 | 0\nAC-1080 | AGR-3039 | AC-1080 | 0\nAC-1084 | AGR-3040 | AC-1084 | 0\nAC-1088 | AGR-3041 | AC-1088 | 0\nAC-1092 | AGR-3042 | AC-1092 | 0\nAC-1094 | AGR-3043 | AC-1094 | 0\nAC-1097 | AGR-3044 | AC-1097 | 0\nAC-1098 | AGR-3045 | AC-1098 | 0\nAC-1099 | AGR-3046 | AC-1099 | 0\nAC-1100 | AGR-3047 | AC-1100 | 0\nAC-1101 | AGR-3048 | AC-1101 | 0\nAC-1102 | AGR-3049 | AC-1102 | 0\nAC-1104 | AGR-3051 | AC-1104 | 0\nAC-1104 | AGR-3052 | AC-1104 | 0\nAC-1105 | AGR-3053 | AC-1105 | 0\nAC-1108 | AGR-3055 | AC-1108 | 0\nAC-1109 | AGR-3056 | AC-1109 | 0\nAC-1110 | AGR-3057 | AC-1110 | 0\nAC-1111 | AGR-3058 | AC-1111 | 0\nAC-1112 | AGR-3059 | AC-1112 | 0\nAC-1112 | AGR-3060 | AC-1112 | 0\nAC-1113 | AGR-3061 | AC-1113 | 0\nAC-1114 | AGR-3062 | AC-1114 | 0\nAC-1115 | AGR-3063 | AC-1115 | 0\nAC-1116 | AGR-3064 | AC-1116 | 0\nAC-1117 | AGR-3065 | AC-1117 | 0\nAC-1118 | AGR-3066 | AC-1118 | 0\nAC-1120 | AGR-3068 | AC-1120 | 0\nAC-1121 | AGR-3069 | AC-1121 | 0\nAC-1122 | AGR-3070 | AC-1122 | 0\nAC-1123 | AGR-3071 | AC-1123 | 0\nAC-1123 | AGR-3072 | AC-1123 | 0\nAC-1125 | AGR-3074 | AC-1125 | 0\nAC-1126 | AGR-3075 | AC-1126 | 0\nAC-1128 | AGR-3077 | AC-1128 | 0\nAC-1131 | AGR-3079 | AC-1131 | 0\nAC-1131 | AGR-3080 | AC-1131 | 0\nAC-1132 | AGR-3081 | AC-1132 | 0\nAC-1133 | AGR-3082 | AC-1133 | 0\nAC-1133 | AGR-3083 | AC-1133 | 0\nAC-1134 | AGR-3084 | AC-1134 | 0\nAC-1135 | AGR-3085 | AC-1135 | 0\nAC-1136 | AGR-3086 | AC-1136 | 0\nAC-1138 | AGR-3087 | AC-1138 | 0\nAC-1138 | AGR-3088 | AC-1138 | 0\nAC-1117 | AGR-3178 | AC-1117 | 0\nAC-1113 | AGR-3179 | AC-1113 | 0\nAC-1116 | AGR-3180 | AC-1116 | 0\nAC-1007 | AGR-3004 | AC-1006 | 1\nAC-1008 | AGR-3004 | AC-1006 | 2\nAC-1009 | AGR-3004 | AC-1006 | 1\nAC-1010 | AGR-3004 | AC-1006 | 2\nAC-1012 | AGR-3006 | AC-1011 | 1\nAC-1013 | AGR-3006 | AC-1011 | 2\nAC-1014 | AGR-3006 | AC-1011 | 1\nAC-1015 | AGR-3006 | AC-1011 | 1\nAC-1021 | AGR-3011 | AC-1020 | 1\nAC-1022 | AGR-3011 | AC-1020 | 2\nAC-1023 | AGR-3011 | AC-1020 | 1\nAC-1024 | AGR-3011 | AC-1020 | 2\nAC-1025 | AGR-3011 | AC-1020 | 1\nAC-1026 | AGR-3011 | AC-1020 | 1\nAC-1033 | AGR-3017 | AC-1032 | 1\nAC-1034 | AGR-3017 | AC-1032 | 1\nAC-1035 | AGR-3017 | AC-1032 | 2\nAC-1035 | AGR-3019 | AC-1034 | 1\nAC-1037 | AGR-3020 | AC-1036 | 1\nAC-1038 | AGR-3020 | AC-1036 | 1\nAC-1040 | AGR-3021 | AC-1039 | 1\nAC-1041 | AGR-3021 | AC-1039 | 2\nAC-1042 | AGR-3021 | AC-1039 | 1\nAC-1043 | AGR-3021 | AC-1039 | 2\nAC-1044 | AGR-3021 | AC-1039 | 1\nAC-1046 | AGR-3023 | AC-1045 | 1\nAC-1047 | AGR-3023 | AC-1045 | 2\nAC-1048 | AGR-3023 | AC-1045 | 1\nAC-1049 | AGR-3023 | AC-1045 | 2\nAC-1050 | AGR-3023 | AC-1045 | 1\nAC-1051 | AGR-3023 | AC-1045 | 2\nAC-1052 | AGR-3023 | AC-1045 | 1\nAC-1054 | AGR-3026 | AC-1053 | 1\nAC-1055 | AGR-3026 | AC-1053 | 2\nAC-1056 | AGR-3026 | AC-1053 | 1\nAC-1057 | AGR-3026 | AC-1053 | 2\nAC-1058 | AGR-3026 | AC-1053 | 1\nAC-1059 | AGR-3026 | AC-1053 | 2\nAC-1061 | AGR-3030 | AC-1060 | 1\nAC-1062 | AGR-3030 | AC-1060 | 1\nAC-1064 | AGR-3032 | AC-1063 | 1\nAC-1065 | AGR-3032 | AC-1063 | 2\nAC-1066 | AGR-3032 | AC-1063 | 1\nAC-1067 | AGR-3032 | AC-1063 | 1\nAC-1072 | AGR-3035 | AC-1071 | 1\nAC-1073 | AGR-3035 | AC-1071 | 1\nAC-1074 | AGR-3035 | AC-1071 | 2\nAC-1076 | AGR-3037 | AC-1075 | 1\nAC-1077 | AGR-3037 | AC-1075 | 1\nAC-1078 | AGR-3037 | AC-1075 | 1\nAC-1080 | AGR-3038 | AC-1079 | 1\nAC-1081 | AGR-3038 | AC-1079 | 1\nAC-1082 | AGR-3038 | AC-1079 | 1\nAC-1083 | AGR-3038 | AC-1079 | 2\nAC-1093 | AGR-3042 | AC-1092 | 1\n(140 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM accounts_above"
+   },
+   "output": "acct_id | above_acct_id | steps_up\nAC-1002 | AC-1001 | 1\nAC-1003 | AC-1002 | 1\nAC-1004 | AC-1001 | 1\nAC-1005 | AC-1001 | 1\nAC-1007 | AC-1006 | 1\nAC-1008 | AC-1007 | 1\nAC-1009 | AC-1006 | 1\nAC-1010 | AC-1009 | 1\nAC-1012 | AC-1011 | 1\nAC-1013 | AC-1012 | 1\nAC-1014 | AC-1011 | 1\nAC-1015 | AC-1011 | 1\nAC-1017 | AC-1016 | 1\nAC-1018 | AC-1016 | 1\nAC-1019 | AC-1018 | 1\nAC-1021 | AC-1020 | 1\nAC-1022 | AC-1021 | 1\nAC-1023 | AC-1020 | 1\nAC-1024 | AC-1023 | 1\nAC-1025 | AC-1020 | 1\nAC-1026 | AC-1020 | 1\nAC-1028 | AC-1027 | 1\nAC-1029 | AC-1027 | 1\nAC-1030 | AC-1027 | 1\nAC-1031 | AC-1030 | 1\nAC-1033 | AC-1032 | 1\nAC-1034 | AC-1032 | 1\nAC-1035 | AC-1034 | 1\nAC-1037 | AC-1036 | 1\nAC-1038 | AC-1036 | 1\nAC-1040 | AC-1039 | 1\nAC-1041 | AC-1040 | 1\nAC-1042 | AC-1039 | 1\nAC-1043 | AC-1042 | 1\nAC-1044 | AC-1039 | 1\nAC-1046 | AC-1045 | 1\nAC-1047 | AC-1046 | 1\nAC-1048 | AC-1045 | 1\nAC-1049 | AC-1048 | 1\nAC-1050 | AC-1045 | 1\nAC-1051 | AC-1050 | 1\nAC-1052 | AC-1045 | 1\nAC-1054 | AC-1053 | 1\nAC-1055 | AC-1054 | 1\nAC-1056 | AC-1053 | 1\nAC-1057 | AC-1056 | 1\nAC-1058 | AC-1053 | 1\nAC-1059 | AC-1058 | 1\nAC-1061 | AC-1060 | 1\nAC-1062 | AC-1060 | 1\nAC-1064 | AC-1063 | 1\nAC-1065 | AC-1064 | 1\nAC-1066 | AC-1063 | 1\nAC-1067 | AC-1063 | 1\nAC-1069 | AC-1068 | 1\nAC-1070 | AC-1068 | 1\nAC-1072 | AC-1071 | 1\nAC-1073 | AC-1071 | 1\nAC-1074 | AC-1073 | 1\nAC-1076 | AC-1075 | 1\nAC-1077 | AC-1075 | 1\nAC-1078 | AC-1075 | 1\nAC-1080 | AC-1079 | 1\nAC-1081 | AC-1079 | 1\nAC-1082 | AC-1079 | 1\nAC-1083 | AC-1082 | 1\nAC-1085 | AC-1084 | 1\nAC-1086 | AC-1084 | 1\nAC-1087 | AC-1084 | 1\nAC-1089 | AC-1088 | 1\nAC-1090 | AC-1088 | 1\nAC-1091 | AC-1088 | 1\nAC-1092 | AC-1088 | 1\nAC-1093 | AC-1092 | 1\nAC-1095 | AC-1094 | 1\nAC-1096 | AC-1094 | 1\nAC-1097 | AC-1096 | 1\nAC-1003 | AC-1001 | 2\nAC-1008 | AC-1006 | 2\nAC-1010 | AC-1006 | 2\nAC-1013 | AC-1011 | 2\nAC-1019 | AC-1016 | 2\nAC-1022 | AC-1020 | 2\nAC-1024 | AC-1020 | 2\nAC-1031 | AC-1027 | 2\nAC-1035 | AC-1032 | 2\nAC-1041 | AC-1039 | 2\nAC-1043 | AC-1039 | 2\nAC-1047 | AC-1045 | 2\nAC-1049 | AC-1045 | 2\nAC-1051 | AC-1045 | 2\nAC-1055 | AC-1053 | 2\nAC-1057 | AC-1053 | 2\nAC-1059 | AC-1053 | 2\nAC-1065 | AC-1063 | 2\nAC-1074 | AC-1071 | 2\nAC-1083 | AC-1079 | 2\nAC-1093 | AC-1088 | 2\nAC-1097 | AC-1094 | 2\n(99 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 28.1,
+   "kind": "thinking",
+   "text": "I'm working out which accounts to cover, probably every crm_accounts row, and then finding the governing agreement on each of the two dates. The cover_candidates view doesn't filter by in-force date, so I'll need to apply that check myself. I'm also setting aside the AGR-9999 amendment, since it targets a master agreement that doesn't exist.\n\nI'm noting that the group_cover flag only comes from the master agreement, since none of the amendments set it. Own agreements with steps_up 0 are always candidates no matter what group_cover says. For service class, I'll use the governing agreement's class and apply any amendments that had started by the given date, taking the latest signed one when several change it.\n\nI'm checking the null service classes next: AGR-3056 for AC-1109 and AGR-3085 for AC-1135 have none stated, and their amendments don't add one either, so their class looks undetermined on both dates.\n\nI'm checking the remaining accounts against their in-force dates: AC-1109 has its own agreement from 2023-05-01 with no service class, so it stays undetermined on both dates and goes to left_out. For AC-1104, agreement 3051 runs through 2026-06-30 and 3052 only starts 2026-07-01, so on June 1 just 3051 governs. AC-1112 is handed from 3059 to 3060 on 2026-06-01, so 3060 is the one that applies that day.\n\nI'm checking AC-1131 on both dates: the 3079 agreement gives S2 on January 1, and on June 1 the amendment AGR-3169 (from May 5, S2) still leaves it at S2, so there's no change. Next I need to work out which customer accounts to go through one by one.\n\nI'm going to look at the crm_accounts table next, since that's the full set of accounts to check. Then I'll write a query that works out the governing agreement for each account on both dates, applying the in-force checks myself rather than relying on the view.\n\nI'm settling on the end date for each agreement: the latest-signed amendment that has already started by that day sets a new end, otherwise the original end stands. Only the amendments that start after the dates I care about, like the 2026-12-01 one on AGR-3020, can't affect this.\n\nI'm going through the masters that end before the two dates, since their end dates decide whether they still govern on January 1 or June 1. Several (3010, 3011, 3013, 3015) drop out before June, so I'll need to check those cases separately.\n\nI'm checking the masters that lapse before June 1 (3015, 3049, 3059, 3079, 3084 and a few others), since whether they still govern on that date changes which agreement applies.\n\nI'm checking which amendments actually change the dates: the ones starting in January or June don't alter the picture, and 3099 only starts on January 11, so it doesn't count for January 1. Then I'll look at the service-class changes on the amendments (3100 moves 3011 to S2 from February 14), keeping in mind that the class comes from the governing agreement at each date.\n\nI'm now writing a query to work out each account's governing agreement on both dates, with the effective class and end date taken from the latest signed amendment that has already started.\n\nI'm defining each agreement's effective class as the latest-signed started amendment that sets one, falling back to the master's class. The in-force test uses start, effective end and termination dates, and for each account I'll take the nearest steps-up level and check whether exactly one candidate sits there.\n\nI'm treating an account with no governing agreement as \"none,\" and I'm checking that the nearest level is handled by taking the smallest steps_up. Own agreements at steps_up 0 win regardless, and the group_cover flag only matters for the master's own rows. Next I'm checking whether any amendments set group_cover, and I'm noting that the view's steps_up is measured from each account's own position.\n\nWriting the SQL query now, first for the set of customer accounts, then a per-date governing-agreement check on each day...\n\nI'm writing the SQL to bring in each account's governing agreement on both dates, joining the candidates to their masters and carrying the day through a CTE. For each candidate I'm pulling the latest signed started amendment's service class as a subquery.\n\nStill writing the governing-agreement query...\n\nStill writing the per-account query, now working out the nearest in-force candidate and whether it's unique on each date...\n\nNow I'm settling how each account's nearest in-force candidate gets classified: none if there's no governing agreement, undetermined if two candidates sit at the nearest level or the class is missing, otherwise the class itself. I'll cover every account in crm_accounts with a left join, and check whether crm_accounts holds other kinds of accounts beyond customers.\n\n"
+  },
+  {
+   "at": 28.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH days(d) AS (SELECT '2026-01-01' UNION ALL SELECT '2026-06-01'),\nm AS (SELECT cc.acct_id, cc.agr_id, cc.steps_up, dy.d, mm.starts_on, mm.ends_on, mm.terminated_on, mm.service_class AS mclass FROM cover_candidates cc JOIN master_agreements mm ON mm.agr_id=cc.agr_id CROSS JOIN days dy),\nf AS (SELECT m.*,\n  (SELECT x.service_class FROM agreement_amendments x WHERE x.amends_agr_id=m.agr_id AND x.starts_on<=m.d AND x.service_class IS NOT NULL ORDER BY x.signed_on DESC LIMIT 1) AS acls,\n  (SELECT x.new_ends_on FROM agreement_amendments x WHERE x.amends_agr_id=m.agr_id AND x.starts_on<=m.d AND x.new_ends_on IS NOT NULL ORDER BY x.signed_on DESC LIMIT 1) AS aend\n FROM m),\ng AS (SELECT f.*, coalesce(acls, mclass) AS cls, coalesce(aend, ends_on) AS e FROM f),\ninf AS (SELECT * FROM g WHERE starts_on <= d AND (e IS NULL OR d <= e) AND (terminated_on IS NULL OR terminated_on > d)),\nnr AS (SELECT acct_id, d, MIN(steps_up) AS s FROM inf GROUP BY acct_id, d),\ntop AS (SELECT i.acct_id, i.d, COUNT(*) AS n, MIN(i.cls) AS cls, MAX(i.cls) AS cls2, MIN(i.agr_id) AS agr FROM inf i JOIN nr ON nr.acct_id=i.acct_id AND nr.d=i.d AND nr.s=i.steps_up GROUP BY i.acct_id, i.d),\nres AS (SELECT a.acct_id, dy.d,\n  CASE WHEN t.acct_id IS NULL THEN 'NONE' WHEN t.n>1 THEN 'UNDET' WHEN t.cls IS NULL THEN 'UNDET' ELSE t.cls END AS c, t.agr\n FROM crm_accounts a CROSS JOIN days dy LEFT JOIN top t ON t.acct_id=a.acct_id AND t.d=dy.d)\nSELECT j.acct_id, j.c AS jan, k.c AS jun, j.agr AS agr_jan, k.agr AS agr_jun FROM res j JOIN res k ON k.acct_id=j.acct_id AND j.d='2026-01-01' AND k.d='2026-06-01' WHERE j.c<>k.c ORDER BY j.acct_id"
+   },
+   "output": "acct_id | jan | jun | agr_jan | agr_jun\nAC-1019 | S2 | NONE | AGR-3010 | \nAC-1020 | S1 | NONE | AGR-3011 | \nAC-1021 | S1 | NONE | AGR-3011 | \nAC-1022 | S1 | NONE | AGR-3011 | \nAC-1023 | S1 | NONE | AGR-3011 | \nAC-1024 | S1 | NONE | AGR-3011 | \nAC-1025 | S1 | NONE | AGR-3011 | \nAC-1026 | S1 | NONE | AGR-3011 | \nAC-1028 | S1 | NONE | AGR-3013 | \nAC-1030 | S3 | NONE | AGR-3015 | \nAC-1102 | S3 | NONE | AGR-3049 | \nAC-1111 | S1 | S2 | AGR-3058 | AGR-3058\nAC-1112 | S3 | S1 | AGR-3059 | AGR-3060\n(13 rows)",
+   "failed": false,
+   "ms": 31
+  },
+  {
+   "at": 28.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, count(*) FROM crm_accounts GROUP BY kind; SELECT * FROM crm_accounts WHERE acct_id IN ('AC-1109','AC-1135','AC-1104','AC-1112','AC-1131');"
+   },
+   "output": "ProgrammingError: You can only execute one statement at a time.",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 42.8,
+   "kind": "thinking",
+   "text": "I'm checking a few contract facts: the AC-1111 June class comes from amendment 3154 starting in April, and the January class from 3058 also checks out. For AC-1019 and the related contracts, agreement 3010 ends April 30, so nothing falls in June. For the AC-1020 family, AGR-3011 was terminated April 15, so June is empty there too, though AC-1021 through AC-1026 have a steps_up of 1 that I still need to look at.\n\nI'm confirming the remaining contracts: AGR-3010 ends April 30, AGR-3011 and AGR-3013 were terminated April 15, and AGR-3015 and AGR-3049 end in March and January, so none of them carry a June class. Next I need to check the accounts that stay undetermined on both dates, since they can't be counted as changed and probably belong in the left-out list.\n\nI'm checking the overlapping contracts for AC-1117, AC-1113 and AC-1116, where a 2025-12-01 agreement sits alongside an older open-ended one. Both are in force on each date, so the class can't be pinned down and those accounts belong in the left-out list.\n\nI'm checking AC-1104 next: contract 3051 runs through June 30, so it's still in force on June 1 at the same class as January, and the 3052 amendments don't apply yet since that contract starts July 1. For AC-1131, January is class S2 under 3079, and I'm now looking at whether the June class under 3080 with amendment 3169 is different.\n\nI'm checking the remaining accounts on the same two dates: AC-1123 keeps S2 on June 1 under contract 3071, which runs through July 31, and AC-1133 and AC-1138 also hold their classes. AC-1100 and AC-1134 stay at S1 because their contracts run past June 1, and AC-1125 remains S3 until its termination in October.\n\nI'm checking the group-covered accounts next: the AC-1006 family under AGR-3004 and AC-1011 under AGR-3006 both stay at S2, and the amendment starting in November for AC-1032 doesn't reach June. The rest of the families look unchanged too.\n\nI'm going through the remaining contracts: AGR-3030 runs through year-end with a class of S1, AGR-3032 is S1 under group cover, and AGR-3035 starts December 1 at S1, so none of those change in June. AGR-3037 and AGR-3038 hold S2 with group cover, and AGR-3042 at S1 still covers June 1 since it ends June 30.\n\nNext I'm checking the accounts that have no agreement at all, to see whether any of them should be listed as undetermined.\n\nI'm checking the accounts that stay undetermined on both dates, such as AC-1109 and AC-1135, which have no class on their contracts. AC-1113, AC-1116 and AC-1117 have overlapping agreements from December 2025, so they're undetermined both days too. I also want to confirm nothing else lands in that state before I settle the left-out list.\n\nI'm listing the accounts that come out undetermined on both dates, such as AC-1109, AC-1113, AC-1116, AC-1117 and AC-1135, since a change can't be shown when neither class is known. I'll run a query to confirm those results before settling the left-out list.\n\nChecking the boundary cases: a few more accounts came out of the Jan 1 and June 1 comparisons as undetermined, and I want to confirm the list before I finalize it.\n\n"
+  },
+  {
+   "at": 42.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH days(d) AS (SELECT '2026-01-01' UNION ALL SELECT '2026-06-01'),\nm AS (SELECT cc.acct_id, cc.agr_id, cc.steps_up, dy.d, mm.starts_on, mm.ends_on, mm.terminated_on, mm.service_class AS mclass FROM cover_candidates cc JOIN master_agreements mm ON mm.agr_id=cc.agr_id CROSS JOIN days dy),\nf AS (SELECT m.*,\n  (SELECT x.service_class FROM agreement_amendments x WHERE x.amends_agr_id=m.agr_id AND x.starts_on<=m.d AND x.service_class IS NOT NULL ORDER BY x.signed_on DESC LIMIT 1) AS acls,\n  (SELECT x.new_ends_on FROM agreement_amendments x WHERE x.amends_agr_id=m.agr_id AND x.starts_on<=m.d AND x.new_ends_on IS NOT NULL ORDER BY x.signed_on DESC LIMIT 1) AS aend\n FROM m),\ng AS (SELECT f.*, coalesce(acls, mclass) AS cls, coalesce(aend, ends_on) AS e FROM f),\ninf AS (SELECT * FROM g WHERE starts_on <= d AND (e IS NULL OR d <= e) AND (terminated_on IS NULL OR terminated_on > d)),\nnr AS (SELECT acct_id, d, MIN(steps_up) AS s FROM inf GROUP BY acct_id, d)\nSELECT i.acct_id, i.d, group_concat(i.agr_id||':'||coalesce(i.cls,'null')||':'||i.steps_up, ' | ') FROM inf i JOIN nr ON nr.acct_id=i.acct_id AND nr.d=i.d AND nr.s=i.steps_up GROUP BY i.acct_id, i.d HAVING count(*)>1 OR max(i.cls) IS NULL;"
+   },
+   "output": "acct_id | d | group_concat(i.agr_id||':'||coalesce(i.cls,'null')||':'||i.steps_up, ' | ')\nAC-1109 | 2026-01-01 | AGR-3056:null:0\nAC-1109 | 2026-06-01 | AGR-3056:null:0\nAC-1113 | 2026-01-01 | AGR-3061:S2:0 | AGR-3179:S1:0\nAC-1113 | 2026-06-01 | AGR-3061:S2:0 | AGR-3179:S1:0\nAC-1116 | 2026-01-01 | AGR-3064:S1:0 | AGR-3180:S3:0\nAC-1116 | 2026-06-01 | AGR-3064:S1:0 | AGR-3180:S3:0\nAC-1117 | 2026-01-01 | AGR-3065:S3:0 | AGR-3178:S1:0\nAC-1117 | 2026-06-01 | AGR-3065:S3:0 | AGR-3178:S1:0\nAC-1135 | 2026-01-01 | AGR-3085:null:0\nAC-1135 | 2026-06-01 | AGR-3085:null:0\n(10 rows)",
+   "failed": false,
+   "ms": 56
+  },
+  {
+   "at": 45.8,
+   "kind": "thinking",
+   "text": "I'm checking the five accounts that are undetermined on both dates, so they go in the left-out list. That leaves 13 changed accounts, and I'm confirming AC-1109 and AC-1135 belong in left_out since their class is undetermined both days.\n\n"
+  },
+  {
+   "at": 45.8,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1019",
+    "AC-1020",
+    "AC-1021",
+    "AC-1022",
+    "AC-1023",
+    "AC-1024",
+    "AC-1025",
+    "AC-1026",
+    "AC-1028",
+    "AC-1030",
+    "AC-1102",
+    "AC-1111",
+    "AC-1112"
+   ],
+   "number": 13,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1109",
+    "AC-1113",
+    "AC-1116",
+    "AC-1117",
+    "AC-1135"
+   ],
+   "explanation": "For each account I took the master agreements in force on 1 January and 1 June 2026 (using the cover_candidates view, applying end dates, terminations and amendments that had started by each day), kept the nearest one, and compared the service class; no governing agreement counts as its own class. Five accounts (AC-1109, AC-1135 with no class stated on the agreement, and AC-1113, AC-1116, AC-1117 with two agreements in force at the same level) cannot be classed on either date, so they are left out. The 13 listed accounts changed class between the two dates: 10 lost their governing agreement after expiry or termination, AC-1111 moved from S1 to S2 via an amendment, and AC-1112 moved from S3 to S1 on a new agreement."
+  }
+ ],
+ "calls": 6,
+ "usd": 0.010422,
+ "usage": {
+  "input": 14,
+  "cache_write": 34630,
+  "cache_read": 74899,
+  "output": 10686
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 45.8
+}

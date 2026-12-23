@@ -1,0 +1,450 @@
+{
+ "qid": "credit0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 2606.5, correct is 2606.5"
+ },
+ "run_id": "ef9761e6faaf",
+ "tag": "p3-ambiguity/credit0/E/1",
+ "setup": "E",
+ "world": "ambiguity",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "This is for the Finance team, so use Finance's definitions. What do we owe in service credits in total for January 2026 to the customers we bill in EUR?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1020",
+   "AC-1026",
+   "AC-1088",
+   "AC-1104"
+  ],
+  "number": 2606.5,
+  "date": null,
+  "text": "EUR 2,606.50 total service credits owed for January 2026 (Finance definition), with four accounts owed: AC-1020 EUR 1,169.00, AC-1026 EUR 62.50, AC-1088 EUR 1,000.00 and AC-1104 EUR 375.00. Four EUR-billed accounts (AC-1109, AC-1113, AC-1117, AC-1135) are left out because their governing agreement or service class cannot be determined.",
+  "left_out": [
+   "AC-1109",
+   "AC-1113",
+   "AC-1117",
+   "AC-1135"
+  ],
+  "explanation": "The only January 2026 incident that counts for uptime is INC-0130-05 (sv-files outage, 150 minutes, not excused, impairing six committed features), and it affected 33 of the 34 EUR-billed accounts with a live workspace and entitlement; AC-1148 has only a sandbox. Breach was tested against each account's governing agreement on 31 Jan (99.9% for S1 vs 99.66% actual gives a 5% credit; S2, S3 and no-agreement accounts have no breach), using finance_active_subscriptions held by the account itself on 31 Jan, with credits under EUR 50 treated as nothing owed (Finance rule TM-03). The AGR-3099 amendment raised the cap to 30%, but it did not change the 5% band."
+ },
+ "steps": [
+  {
+   "at": 1.4,
+   "kind": "thinking",
+   "text": "I'm searching the code for where \"service credits\" is referenced.\n\n"
+  },
+  {
+   "at": 1.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "service credits"
+   },
+   "output": "## Guide: Service credit (Finance)\nAlso called: service credit, Finance service credit\nTo Finance, this means the shared calculation, using Finance's active subscriptions for the monthly fees, except that a customer's credit for a month is not paid if it comes to less than 50 in the billing currency. Treat such a credit as nothing owed. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-03\n\n## View credit_bands\nAlso called: service credit percentage\nShare of monthly fees credited, by how many percentage points uptime fell below the commitment: more than shortfall_over, up to and including shortfall_up_to.\nPolicy: CP-22\nColumns: shortfall_over, shortfall_up_to, credit_pct\nUsed by guides: Calculate a service credit\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## View finance_active_subscriptions\nAlso called: active subscription, Finance active subscription\nTo Finance, this means one in state A only, that has started and whose end date, if any, has not passed. Grace and cancelled subscriptions don't count. Finance uses this for fees, credits and who counts as a customer. What a customer is entitled to use still follows the shared rule. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-02\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: finance_customers (TM-01)\nWorked out from: usable_subscriptions (CP-13)\n\nOther matches: service_impairs, service_takes_down, service_classes, non_binding_agreements, response_targets, protected_windows, retirement_notice_rules, Check a response target, Breach (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 1.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "bill_customers"
+   },
+   "output": "## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: account_management_customers (TM-10), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\n\n## View account_management_customers\nAlso called: customer, Account Management customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nWorked out from: customers (CP-01)\n\n## View finance_customers\nAlso called: customer, Finance customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nColumns: acct_id\nWorked out from: finance_active_subscriptions (TM-02)\n\n## Guide: Affected customer (Support Operations)\nAlso called: affected customer, Support Operations affected customer\nTo Support Operations, this means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-04\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\nOther matches: unlinked_billing, Find who an incident affected, customer_cases, Breach (Product), Short notice (Account Management), finance_active_subscriptions, Check retirement notice, Uptime (Product), Calculate monthly uptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.4,
+   "kind": "thinking",
+   "text": "This is a complicated case, so I'll look at the pieces involved: the subscription and agreement tables, any amendments, how uptime gets measured month to month, and the problem records and service classes. I also need to work out how to find the governing agreement and calculate monthly uptime, and I'm starting to pull up the related terms.\n\nI'm also checking the product definitions for Uptime and Breach, since those terms decide how the agreement is applied.\n\n"
+  },
+  {
+   "at": 4.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Calculate monthly uptime"
+   },
+   "output": "## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## View credit_bands\nAlso called: service credit percentage\nShare of monthly fees credited, by how many percentage points uptime fell below the commitment: more than shortfall_over, up to and including shortfall_up_to.\nPolicy: CP-22\nColumns: shortfall_over, shortfall_up_to, credit_pct\nUsed by guides: Calculate a service credit\n\n## Guide: Uptime (Product)\nAlso called: uptime, Product uptime\nTo Product, this means the shared calculation, with Product's affected customers, except that every cause counts, maintenance is never taken off, and a slowdown counts in full. A cosmetic fault still counts for nothing. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-08\n\nOther matches: incident_facts, master_agreements, incident_impairs, usable_subscriptions, committed_features, Service credit (Finance), Breach (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Find the governing agreement"
+   },
+   "output": "## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id, holder_acct_id, steps_up\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## View response_targets\nAlso called: first reply target\nLongest time allowed for our first reply, by service class on the day the case was opened and confirmed severity. The clock runs day and night, weekends included. No target for Basic or for customers with no governing agreement.\nPolicy: CP-23\nColumns: service_class, severity, within_minutes\nUsed by guides: Check a response target\n\nOther matches: Find who an incident affected, retirement_notice_rules, Find major incidents, master_agreements, agreement_amendments, non_binding_agreements, Calculate a service credit, Breach (Product), Calculate monthly uptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "agreement_amendments"
+   },
+   "output": "## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\nOther matches: non_binding_agreements, cover_candidates, service_classes, response_targets, retirement_notice_rules, Breach (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "usable_subscriptions"
+   },
+   "output": "## View usable_subscriptions\nAlso called: active subscription, grace, cancelled, suspended\nSubscriptions that are active (A), in grace (G) or cancelled (C), so not suspended (S). One is active on a day when it is listed here, start_date <= day, and day <= end_date if there is one. Only the latest state is kept, so apply it to any date. acct_id is the account that pays: use it for monthly fees.\nPolicy: CP-13\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: benefits_from (CP-12), finance_active_subscriptions (TM-02)\nUsed by guides: Calculate a service credit\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View finance_active_subscriptions\nAlso called: active subscription, Finance active subscription\nTo Finance, this means one in state A only, that has started and whose end date, if any, has not passed. Grace and cancelled subscriptions don't count. Finance uses this for fees, credits and who counts as a customer. What a customer is entitled to use still follows the shared rule. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-02\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: finance_customers (TM-01)\nWorked out from: usable_subscriptions (CP-13)\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\n## View finance_customers\nAlso called: customer, Finance customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nColumns: acct_id\nWorked out from: finance_active_subscriptions (TM-02)\n\nOther matches: Service credit (Finance)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "service_classes"
+   },
+   "output": "## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## Guide: Service credit (Finance)\nAlso called: service credit, Finance service credit\nTo Finance, this means the shared calculation, using Finance's active subscriptions for the monthly fees, except that a customer's credit for a month is not paid if it comes to less than 50 in the billing currency. Treat such a credit as nothing owed. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-03\n\n## View service_impairs\nAlso called: impaired feature, requires, enhancing\nIf service_key is lost, every feature that loses a service it requires, directly or through the chain. Losing a service that only enhances a feature does not impair it. committed is 1 for generally available features, 0 for beta.\nPolicy: CP-15\nColumns: service_key, feature_key, committed\nLeads to: incident_impairs (CP-15, CP-17)\nWorked out from: service_takes_down (CP-14)\n\n## View service_takes_down\nAlso called: hard dependency, soft dependency, dependency chain, props up\nIf service_key is lost, takes_down goes down too, directly or along the chain of hard dependencies. Includes the service itself. Soft dependencies don't take a service down. Already followed to any depth.\nPolicy: CP-14\nColumns: service_key, takes_down\nLeads to: incident_facts (CP-18, CP-20, CP-28, CP-29), service_impairs (CP-15), support_major_candidates (TM-05)\n\n## View credit_bands\nAlso called: service credit percentage\nShare of monthly fees credited, by how many percentage points uptime fell below the commitment: more than shortfall_over, up to and including shortfall_up_to.\nPolicy: CP-22\nColumns: shortfall_over, shortfall_up_to, credit_pct\nUsed by guides: Calculate a service credit\n\nOther matches: Calculate a service credit, non_binding_agreements, response_targets, protected_windows, retirement_notice_rules, Check a response target, Breach (Product), Calculate monthly uptime, support_major_candidates",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.5,
+   "kind": "thinking",
+   "text": "I'm going to check the sizes of the main tables and views first, including the incidents, protected windows, and the record_problems view. Then I'll look at the EUR bill_customers data and the January 2026 incidents.\n\n"
+  },
+  {
+   "at": 6.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_customers WHERE currency='EUR'"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | EUR\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR\n50252 | ASHBY SILVER STORES LTD | AC-1007 | EUR\n50301 | BARROW SADDLER CARE HOMES | AC-1014 | EUR\n50308 | BARROW HERON CARE HOMES INC | AC-1015 | EUR\n50343 | CEDAR GROUP BV | AC-1020 | EUR\n50350 | CEDAR ASHBY FREIGHT BV | AC-1021 | EUR\n50378 | CEDAR BARROW COURIERS | AC-1025 | EUR\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | EUR\n50427 | DUNMORE GROUP | AC-1032 | EUR\n50441 | DUNMORE ASHBY LEISURE INC | AC-1034 | EUR\n50448 | DUNMORE HALLAM TAVERNS LTD | AC-1035 | EUR\n50490 | FENWICK EMBER FREIGHT | AC-1041 | EUR\n50560 | GARNET HALLAM GROCERS LTD | AC-1051 | EUR\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | EUR\n50651 | IVYBRIDGE IVYBRIDGE MARKETS BV | AC-1064 | EUR\n50686 | KESTREL SELBY LEISURE BV | AC-1069 | EUR\n50735 | LOMOND LARCH HOTELS INC | AC-1076 | EUR\n50756 | MERROW GROUP INC | AC-1079 | EUR\n50805 | NORBURY NORBURY MARKETS LIMITED | AC-1086 | EUR\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR\n50833 | ORCHARD QUARRY LEISURE LTD | AC-1090 | EUR\n50840 | ORCHARD CORBEL LEISURE LTD | AC-1091 | EUR\n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR\n50952 | KESTREL STORES | AC-1107 | EUR\n50966 | YARROW WAREHOUSING INC | AC-1109 | EUR\n50987 | TARN HOTELS | AC-1112 | EUR\n50994 | STANTON LEISURE INC | AC-1113 | EUR\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | EUR\n51029 | YARROW STORES INC | AC-1118 | EUR\n51057 | MERROW GROCERS INC | AC-1122 | EUR\n51078 | DUNMORE KITCHENS | AC-1125 | EUR\n51148 | LARCH MARKETS LTD | AC-1135 | EUR\n51197 | MARLPIT TEST 4 LTD | AC-1148 | EUR\n(38 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 6.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at < '2026-02-01' AND (ended_at IS NULL OR ended_at >= '2026-01-01')"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0108-01 | Pay calculator display fault | sv-pay | uk | cosmetic | 2026-01-08T12:40 | 2026-01-08T15:10 | CAP\nINC-0113-02 | Pay calculator display fault | sv-pay | uk | cosmetic | 2026-01-13T07:05 | 2026-01-13T07:40 | BUG\nINC-0116-03 | Site locator down | sv-geo | eu,us | outage | 2026-01-16T13:05 | 2026-01-16T18:15 | CUS\nINC-0122-04 | Event queue slow | sv-queue | uk,eu,us,ap | degraded | 2026-01-22T08:50 | 2026-01-22T10:25 | EXT\nINC-0130-05 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-01-30T03:25 | 2026-01-30T05:55 | BUG\n(5 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 6.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "incident_facts"
+   },
+   "output": "## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, minutes, counts_at_rate, excused, critical_outage, unclosed\nLeads to: support_major_candidates (TM-05)\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View incident_regions\nAlso called: regions hit\nOne row per incident and region it hit.\nPolicy: CP-16\nColumns: inc_ref, region\nUsed by guides: Find who an incident affected\n\nOther matches: Find who an incident affected, support_major_candidates, account_workspaces, Affected customer (Product), committed_features, protected_windows, Calculate monthly uptime, Affected customer (Support Operations)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "protected_windows"
+   },
+   "output": "## View protected_windows\nAlso called: maintenance window, planned maintenance\nMaintenance windows we gave notice of at least 5 days before the day they started. Incident minutes inside one, for the same service and region, don't count. Windows with shorter notice give no protection, so they aren't listed.\nPolicy: CP-19\nColumns: mw_ref, service_key, region, starts_at, ends_at\nUsed by guides: Calculate monthly uptime\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "record_problems"
+   },
+   "output": "## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View unlinked_billing\nAlso called: billing record, billing customer, lost CRM reference\nBilling records that have lost their CRM reference. If a customer has no linked billing record, its fees and entitlements cannot be determined.\nPolicy: CP-30\nColumns: cust_no, legal_name, currency\n\n## View non_binding_agreements\nAlso called: pilot agreement, order form\nPilot agreements never carry commitments, and order forms only record purchases. Neither changes commitments, even if a service class is written on it. Ignore that class.\nPolicy: CP-05, CP-06\nColumns: agr_id, acct_id, kind, under_agr_id, signed_on, starts_on",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 9.5,
+   "kind": "thinking",
+   "text": "I'm going to query the incident_facts view and the related views like incident_regions and incident_impairs, along with the accounts and subscriptions data. Looking at January 2026, I'm working through the incidents one by one, starting with the cosmetic ones that show zero counts.\n\nI'm checking the remaining January incidents: the CUS-caused and EXT-caused ones are excused and drop out. That leaves INC-0130-05, a sv-files outage from 03:25 to 05:55 on January 30 that affects several regions and isn't excused. I still need to see whether it hit a tier 1 service, so I'll query the incident and impact views along with the maintenance windows.\n\n"
+  },
+  {
+   "at": 9.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT f.*, r.region FROM incident_facts f LEFT JOIN incident_regions r ON r.inc_ref=f.inc_ref WHERE f.started_at LIKE '2026-01%'"
+   },
+   "output": "inc_ref | service_key | impact | cause_cd | started_at | ended_at | minutes | counts_at_rate | excused | critical_outage | unclosed | region\nINC-0108-01 | sv-pay | cosmetic | CAP | 2026-01-08T12:40 | 2026-01-08T15:10 | 149.99999977648258 | 0.0 | 0 | 0 | 0 | uk\nINC-0113-02 | sv-pay | cosmetic | BUG | 2026-01-13T07:05 | 2026-01-13T07:40 | 34.999999925494194 | 0.0 | 0 | 0 | 0 | uk\nINC-0116-03 | sv-geo | outage | CUS | 2026-01-16T13:05 | 2026-01-16T18:15 | 309.99999962747097 | 1.0 | 1 | 0 | 0 | eu\nINC-0116-03 | sv-geo | outage | CUS | 2026-01-16T13:05 | 2026-01-16T18:15 | 309.99999962747097 | 1.0 | 1 | 0 | 0 | us\nINC-0122-04 | sv-queue | degraded | EXT | 2026-01-22T08:50 | 2026-01-22T10:25 | 95.00000037252903 | 0.5 | 1 | 0 | 0 | ap\nINC-0122-04 | sv-queue | degraded | EXT | 2026-01-22T08:50 | 2026-01-22T10:25 | 95.00000037252903 | 0.5 | 1 | 0 | 0 | eu\nINC-0122-04 | sv-queue | degraded | EXT | 2026-01-22T08:50 | 2026-01-22T10:25 | 95.00000037252903 | 0.5 | 1 | 0 | 0 | uk\nINC-0122-04 | sv-queue | degraded | EXT | 2026-01-22T08:50 | 2026-01-22T10:25 | 95.00000037252903 | 0.5 | 1 | 0 | 0 | us\nINC-0130-05 | sv-files | outage | BUG | 2026-01-30T03:25 | 2026-01-30T05:55 | 150.00000044703484 | 1.0 | 0 | 0 | 0 | ap\nINC-0130-05 | sv-files | outage | BUG | 2026-01-30T03:25 | 2026-01-30T05:55 | 150.00000044703484 | 1.0 | 0 | 0 | 0 | eu\nINC-0130-05 | sv-files | outage | BUG | 2026-01-30T03:25 | 2026-01-30T05:55 | 150.00000044703484 | 1.0 | 0 | 0 | 0 | uk\nINC-0130-05 | sv-files | outage | BUG | 2026-01-30T03:25 | 2026-01-30T05:55 | 150.00000044703484 | 1.0 | 0 | 0 | 0 | us\n(12 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 9.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at < '2026-02-01' AND ends_at >= '2026-01-01'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-101 | sv-geo | eu | 2026-01-09 | 2026-01-16T12:35 | 2026-01-16T14:05\nMW-102 | sv-geo | us | 2026-01-09 | 2026-01-16T12:35 | 2026-01-16T18:45\nMW-125 | sv-rota | ap | 2026-01-19 | 2026-01-23T22:00 | 2026-01-23T23:30\nMW-131 | sv-audit | eu | 2025-12-29 | 2026-01-08T22:00 | 2026-01-08T23:30\n(4 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 9.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM record_problems"
+   },
+   "output": "record | rule | message\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3061.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3064.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3065.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3178.\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3179.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3180.\nAGR-3056 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nAGR-3085 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nINC-0302-11 | IncidentHasEnd | No end time recorded.\nINC-0408-18 | IncidentHasEnd | No end time recorded.\nINC-1101-56 | IncidentHasEnd | No end time recorded.\nt-wainwrigh-910 | WorkspaceHasRegion | No home region recorded.\nt-kestrelnu-085eu | WorkspaceHasRegion | No home region recorded.\nt-emberware-099eu | WorkspaceHasRegion | No home region recorded.\nAC-1105 | CustomerHasBilling | No billing record is linked to this customer.\nAC-1131 | CustomerHasBilling | No billing record is linked to this customer.\nAGR-3181 | AmendmentHasMaster | This amendment points to a master agreement that does not exist.\n700020 | SubscriptionDatesInOrder | This subscription ends before it starts, so it was never active.\n(18 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 9.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM incident_impairs WHERE inc_ref='INC-0130-05'"
+   },
+   "output": "inc_ref | feature_key | committed\nINC-0130-05 | doc-vault | 1\nINC-0130-05 | bulk-import | 1\nINC-0130-05 | pay-export | 1\nINC-0130-05 | legacy-csv | 1\nINC-0130-05 | inspection-pack | 1\nINC-0130-05 | legacy-feed | 1\n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.0,
+   "kind": "thinking",
+   "text": "Only one outage counts toward uptime here, a 150-minute bug-caused one that isn't excused. Whether it's critical doesn't matter for the credit, since the data shows no critical outages. Next I'm working out which customers count as affected, because the definition of \"affected customer\" isn't stated outright.\n\nI still need to find the definition of an affected customer, so I'm looking for the guide that explains how an incident's impact is worked out. I also need the credit rule: the monthly fee on subscriptions active on January 31, with nothing owed below 50 EUR.\n\n"
+  },
+  {
+   "at": 13.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Find who an incident affected"
+   },
+   "output": "## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, minutes, counts_at_rate, excused, critical_outage, unclosed\nLeads to: support_major_candidates (TM-05)\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\nOther matches: Affected customer (Support Operations), Find the governing agreement, Calculate monthly uptime, support_major_candidates, account_workspaces, incident_impairs, finance_active_subscriptions, incident_regions, benefits_from",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 13.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "account_workspaces"
+   },
+   "output": "## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25)\nUsed by guides: Find who an incident affected\n\n## View customer_cases\nAlso called: ticket, support case, confirmed severity, reported severity, sandbox case, unanswered case\nSupport cases with the account that raised them. Targets always use sev_confirmed, set by our support team, never sev_reported, which the customer chose. sandbox is 1 when raised from a sandbox workspace: no target, so it can't miss one. first_reply_at is null when there has been no reply, and then the target is missed once its time has passed.\nPolicy: CP-24, CP-25\nColumns: case_no, acct_id, feature_key, sev_confirmed, sev_reported, opened_at, first_reply_at, sandbox\nWorked out from: account_workspaces (CP-16)\nUsed by guides: Check a response target\n\n## View account_management_customers\nAlso called: customer, Account Management customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nWorked out from: customers (CP-01)\n\n## Guide: Short notice (Account Management)\nAlso called: short notice, Account Management short notice\nTo Account Management, this means fewer than 120 days between announcing a feature's retirement and the retirement date, whatever the customer's service class. The exception for a customer already entitled to the replacement still applies. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-12\n\n## Guide: Last day to give notice (Account Management)\nAlso called: last day to give notice, Account Management last day to give notice\nTo Account Management, this means 14 days earlier than the shared rule gives, to leave time for paperwork. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-11\n\nOther matches: accounts_above, Find who an incident affected, customers, Calculate monthly uptime, benefits_from, Affected customer (Support Operations), Affected customer (Product), Find the governing agreement, cover_candidates",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 13.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "accounts_above"
+   },
+   "output": "## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. steps_up 1 is the direct owner. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id, steps_up\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own (steps_up 0), plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id, holder_acct_id, steps_up\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (steps_up 0) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View account_management_customers\nAlso called: customer, Account Management customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nWorked out from: customers (CP-01)\n\nOther matches: Short notice (Account Management), Last day to give notice (Account Management), account_workspaces, customers, Calculate a service credit, usable_subscriptions, finance_customers, customer_cases, master_agreements",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 13.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "committed_features"
+   },
+   "output": "## View committed_features\nAlso called: generally available, beta feature\nGenerally available features. Only these count for incident impact and uptime. Beta features carry no commitments, so leave them out.\nPolicy: CP-17\nColumns: feature_key, name, module\n\n## View service_impairs\nAlso called: impaired feature, requires, enhancing\nIf service_key is lost, every feature that loses a service it requires, directly or through the chain. Losing a service that only enhances a feature does not impair it. committed is 1 for generally available features, 0 for beta.\nPolicy: CP-15\nColumns: service_key, feature_key, committed\nLeads to: incident_impairs (CP-15, CP-17)\nWorked out from: service_takes_down (CP-14)\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\nOther matches: benefits_from, Affected customer (Product), product_includes, Check retirement notice, Affected customer (Support Operations), Short notice (Account Management)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 19.1,
+   "kind": "thinking",
+   "text": "I'm treating this as a heavy computation, so I'll lean on SQL where I can. The first step is identifying the customers hit by INC-0130-05: accounts with a live workspace in any of the four regions that were entitled on 2026-01-30 to one of the committed impaired features, looked up through the benefits_from view, which means I need to check the product_includes view.\n\nI'm checking whether the benefits_from view exists in the database, since I was going to query it to pull the entitled customers. For each affected customer I'd look up the governing agreement as of the last day of the month, 2026-01-31, because that's the commitment that applies for the monthly uptime calculation. Incident minutes come out to 150 with no overlap against protected windows, so each region shows the same figure.\n\nI'm working out the credit for the EUR-billed customers: the commitment uptime is compared against the roughly 99.66% achieved, the shortfall is matched to a credit band, and that percentage is applied to each account's own active subscription fees, skipping anything under 50 EUR. I'm also checking how group-wide subscriptions should be handled so they aren't counted against the individual account.\n\nNow I'm checking whether the benefits_from view exists and pulling a sample of its rows.\n\n"
+  },
+  {
+   "at": 19.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name FROM sqlite_master WHERE type IN ('view','table') ORDER BY name"
+   },
+   "output": "name\naccount_management_customers\naccount_workspaces\naccounts_above\nagreement_amendments\nbenefits_from\nbill_customers\nbill_skus\nbill_subscriptions\ncommitted_features\ncover_candidates\ncredit_bands\ncrm_accounts\ncrm_agreement_terms\ncrm_agreements\ncustomer_cases\ncustomers\nfinance_active_subscriptions\nfinance_customers\nincident_facts\nincident_impairs\nincident_regions\nmaster_agreements\nnon_binding_agreements\nprod_feature_services\nprod_features\nprod_retirements\nprod_service_deps\nprod_services\nprod_sku_features\nprod_tenants\nproduct_includes\nprotected_windows\nrecord_problems\nresponse_targets\nretirement_notice_rules\nservice_classes\nservice_impairs\nservice_takes_down\nsup_cases\nsup_incidents\nsup_maintenance\nsupport_major_candidates\nunlinked_billing\nusable_subscriptions\n(44 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 19.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM credit_bands ORDER BY shortfall_over"
+   },
+   "output": "shortfall_over | shortfall_up_to | credit_pct\n0.0 | 0.25 | 5\n0.25 | 1.0 | 10\n1.0 |  | 25\n(3 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 19.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM service_classes"
+   },
+   "output": "service_class | name | uptime_pct\nS1 | Assured | 99.9\nS2 | Standard | 99.5\nS3 | Basic | \n(3 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 22.2,
+   "kind": "thinking",
+   "text": "I'm working out the uptime: 150 minutes of downtime over a 44,640-minute month gives about 0.336%, so uptime is roughly 99.664%. That's a 0.236-point shortfall against the 99.9% target for S1, which falls in the 0\u20130.25 band and earns 5%. Against S2's 99.5% commitment there's no breach.\n\nI'm now pulling together the affected set: accounts with committed features impaired on 2026-01-30, plus live workspaces homed in ap, eu, uk, or us. I'll start with the 38 EUR accounts and check which governing agreements apply to each.\n\n"
+  },
+  {
+   "at": 22.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT DISTINCT b.acct_id FROM benefits_from b JOIN product_includes p ON p.sku=b.sku JOIN incident_impairs i ON i.feature_key=p.feature_key AND i.inc_ref='INC-0130-05' AND i.committed=1 WHERE b.start_date<='2026-01-30' AND (b.end_date IS NULL OR b.end_date>='2026-01-30') AND b.acct_id IN (SELECT crm_ref FROM bill_customers WHERE currency='EUR')"
+   },
+   "output": "acct_id\nAC-1086\nAC-1096\nAC-1109\nAC-1112\nAC-1118\nAC-1122\nAC-1135\nAC-1002\nAC-1003\nAC-1104\nAC-1125\nAC-1007\nAC-1014\nAC-1015\nAC-1020\nAC-1021\nAC-1025\nAC-1026\nAC-1032\nAC-1034\nAC-1035\nAC-1041\nAC-1051\nAC-1064\nAC-1076\nAC-1079\nAC-1088\nAC-1090\nAC-1091\nAC-1113\nAC-1117\nAC-1148\nAC-1056\nAC-1095\n(34 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 22.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM product_includes LIMIT 5"
+   },
+   "output": "sku | feature_key\nMP-100 | rota-builder\nMP-200 | rota-builder\nMP-300 | rota-builder\nMP-350 | rota-builder\nMP-100 | rota-templates\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 22.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM account_workspaces WHERE acct_id IN (SELECT crm_ref FROM bill_customers WHERE currency='EUR') ORDER BY acct_id"
+   },
+   "output": "acct_id | tenant_key | home_region | env\nAC-1002 | t-alderashb-217 | eu | live\nAC-1003 | t-alderfair-224 | eu | live\nAC-1004 | t-aldersorr-231 | eu | live\nAC-1004 | t-aldersorr-231x | eu | sandbox\nAC-1007 | t-ashbysilv-252 | eu | live\nAC-1014 | t-barrowsad-301 | eu | live\nAC-1015 | t-barrowher-308 | eu | live\nAC-1015 | t-barrowher-308x | ap | sandbox\nAC-1020 | t-cedargrou-343 | eu | live\nAC-1021 | t-cedarashb-350 | eu | live\nAC-1025 | t-cedarbarr-378 | eu | live\nAC-1025 | t-cedarbarr-378x | ap | sandbox\nAC-1026 | t-cedarquar-385 | eu | live\nAC-1026 | t-cedarquar-385x | eu | sandbox\nAC-1032 | t-dunmoregr-427 | eu | live\nAC-1034 | t-dunmoreas-441 | eu | live\nAC-1035 | t-dunmoreha-448 | eu | live\nAC-1041 | t-fenwickem-490 | eu | live\nAC-1051 | t-garnethal-560 | eu | live\nAC-1051 | t-garnethal-560uk | uk | live\nAC-1056 | t-hallamhal-595 | eu | live\nAC-1058 | t-hallamott-609 | eu | live\nAC-1058 | t-hallamott-609x | uk | sandbox\nAC-1064 | t-ivybridge-651 | eu | live\nAC-1069 | t-kestrelse-686 | eu | live\nAC-1069 | t-kestrelse-686ap | ap | live\nAC-1076 | t-lomondlar-735 | eu | live\nAC-1079 | t-merrowgro-756 | eu | live\nAC-1086 | t-norburyno-805 | eu | live\nAC-1088 | t-orchardgr-819 | eu | live\nAC-1088 | t-orchardgr-819x | uk | sandbox\nAC-1090 | t-orchardqu-833 | eu | live\nAC-1091 | t-orchardco-840 | eu | live\nAC-1095 | t-pemberton-868 | eu | live\nAC-1096 | t-pemberton-875 | eu | live\nAC-1104 | t-saddlerta-931 | eu | live\nAC-1104 | t-saddlerta-931x | eu | sandbox\nAC-1107 | t-kestrelst-952 | eu | live\nAC-1107 | t-kestrelst-952x | us | sandbox\nAC-1109 | t-yarrowwar-966 | eu | live\nAC-1112 | t-tarnhotel-987 | eu | live\nAC-1112 | t-tarnhotel-987x | ap | sandbox\nAC-1113 | t-stantonle-994 | eu | live\nAC-1117 | t-fairleaou-022 | eu | live\nAC-1118 | t-yarrowsto-029 | eu | live\nAC-1122 | t-merrowgro-057 | eu | live\nAC-1122 | t-merrowgro-057x | ap | sandbox\nAC-1125 | t-dunmoreki-078 | eu | live\nAC-1135 | t-larchmark-148 | eu | live\nAC-1135 | t-larchmark-148x | us | sandbox\nAC-1148 | t-marlpitte-197 | eu | sandbox\n(51 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 27.0,
+   "kind": "thinking",
+   "text": "I'm working out who counts as affected: accounts entitled to the impaired feature that also have a live workspace in the incident regions, which here cover all four. I'm checking whether AC-1148, which only has a sandbox, should be excluded, and confirming that AC-1113 is both entitled and live.\n\nI'm confirming that AC-1148 is out because its only workspace is a sandbox, and that AC-1113 stays in since it's entitled and live. The thinking then checks the null-region tenants and the unlinked accounts, and finds neither set falls in the EUR list. That leaves 33 affected accounts, and the next step is pulling each one's governing agreement as of 2026-01-31 along with its service class, uptime, and credit cap.\n\nI still need each affected account's governing agreement and its subscriptions on 2026-01-31, so I'm pulling the cover candidates and master agreement details for the affected accounts first and checking the data before going further.\n\n"
+  },
+  {
+   "at": 27.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.acct_id, c.agr_id, c.holder_acct_id, c.steps_up, m.starts_on, m.ends_on, m.terminated_on, m.service_class, m.group_cover, m.uptime_pct, m.credit_cap_pct, m.signed_on FROM cover_candidates c JOIN master_agreements m ON m.agr_id=c.agr_id WHERE c.acct_id IN (SELECT crm_ref FROM bill_customers WHERE currency='EUR') ORDER BY c.acct_id, c.steps_up"
+   },
+   "output": "acct_id | agr_id | holder_acct_id | steps_up | starts_on | ends_on | terminated_on | service_class | group_cover | uptime_pct | credit_cap_pct | signed_on\nAC-1002 | AGR-3002 | AC-1002 | 0 | 2023-09-01 |  |  | S3 | N |  |  | 2023-08-26\nAC-1007 | AGR-3004 | AC-1006 | 1 | 2024-05-01 | 2027-04-30 |  | S2 | Y |  |  | 2024-04-09\nAC-1014 | AGR-3006 | AC-1011 | 1 | 2023-07-01 | 2027-06-30 |  | S2 | Y |  |  | 2023-06-27\nAC-1015 | AGR-3008 | AC-1015 | 0 | 2024-06-01 | 2028-05-31 |  | S2 | N |  |  | 2024-05-10\nAC-1015 | AGR-3006 | AC-1011 | 1 | 2023-07-01 | 2027-06-30 |  | S2 | Y |  |  | 2023-06-27\nAC-1020 | AGR-3011 | AC-1020 | 0 | 2023-01-01 | 2026-12-31 | 2026-04-15 | S1 | Y |  |  | 2022-12-26\nAC-1021 | AGR-3011 | AC-1020 | 1 | 2023-01-01 | 2026-12-31 | 2026-04-15 | S1 | Y |  |  | 2022-12-26\nAC-1025 | AGR-3011 | AC-1020 | 1 | 2023-01-01 | 2026-12-31 | 2026-04-15 | S1 | Y |  |  | 2022-12-26\nAC-1026 | AGR-3011 | AC-1020 | 1 | 2023-01-01 | 2026-12-31 | 2026-04-15 | S1 | Y |  |  | 2022-12-26\nAC-1032 | AGR-3017 | AC-1032 | 0 | 2024-05-01 | 2028-04-30 |  | S2 | Y |  |  | 2024-04-18\nAC-1034 | AGR-3019 | AC-1034 | 0 | 2025-03-01 | 2028-02-29 |  | S1 | Y |  |  | 2025-02-11\nAC-1034 | AGR-3017 | AC-1032 | 1 | 2024-05-01 | 2028-04-30 |  | S2 | Y |  |  | 2024-04-18\nAC-1035 | AGR-3019 | AC-1034 | 1 | 2025-03-01 | 2028-02-29 |  | S1 | Y |  |  | 2025-02-11\nAC-1035 | AGR-3017 | AC-1032 | 2 | 2024-05-01 | 2028-04-30 |  | S2 | Y |  |  | 2024-04-18\nAC-1041 | AGR-3021 | AC-1039 | 2 | 2025-03-01 |  |  | S2 | Y |  |  | 2025-02-18\nAC-1051 | AGR-3025 | AC-1051 | 0 | 2025-12-01 |  |  | S1 | N |  |  | 2025-11-13\nAC-1051 | AGR-3023 | AC-1045 | 2 | 2025-02-01 | 2028-01-31 |  | S1 | Y |  |  | 2025-01-15\nAC-1056 | AGR-3027 | AC-1056 | 0 | 2024-09-01 | 2028-08-31 |  | S2 | N |  |  | 2024-08-11\nAC-1056 | AGR-3026 | AC-1053 | 1 | 2023-12-01 | 2026-11-30 |  | S2 | Y |  |  | 2023-11-26\nAC-1058 | AGR-3026 | AC-1053 | 1 | 2023-12-01 | 2026-11-30 |  | S2 | Y |  |  | 2023-11-26\nAC-1064 | AGR-3032 | AC-1063 | 1 | 2024-01-01 | 2027-12-31 |  | S1 | Y |  |  | 2023-12-16\nAC-1076 | AGR-3037 | AC-1075 | 1 | 2023-06-01 | 2027-05-31 |  | S2 | Y |  |  | 2023-05-18\nAC-1079 | AGR-3038 | AC-1079 | 0 | 2024-10-01 |  |  | S2 | Y |  |  | 2024-09-16\nAC-1088 | AGR-3041 | AC-1088 | 0 | 2023-08-01 |  |  | S1 | N |  |  | 2023-07-17\nAC-1104 | AGR-3051 | AC-1104 | 0 | 2024-03-01 | 2026-06-30 |  | S1 | N |  |  | 2024-02-20\nAC-1104 | AGR-3052 | AC-1104 | 0 | 2026-07-01 | 2028-06-30 |  | S3 | N |  |  | 2026-06-06\nAC-1109 | AGR-3056 | AC-1109 | 0 | 2023-05-01 |  |  |  | N |  |  | 2023-04-15\nAC-1112 | AGR-3059 | AC-1112 | 0 | 2024-02-01 | 2026-05-31 |  | S3 | N |  |  | 2024-01-13\nAC-1112 | AGR-3060 | AC-1112 | 0 | 2026-06-01 | 2028-05-31 |  | S1 | N |  |  | 2026-05-18\nAC-1113 | AGR-3061 | AC-1113 | 0 | 2025-02-01 |  |  | S2 | N |  |  | 2025-01-20\nAC-1113 | AGR-3179 | AC-1113 | 0 | 2025-12-01 |  |  | S1 | N |  |  | 2025-11-04\nAC-1117 | AGR-3065 | AC-1117 | 0 | 2025-02-01 |  |  | S3 | N |  |  | 2025-01-20\nAC-1117 | AGR-3178 | AC-1117 | 0 | 2025-12-01 |  |  | S1 | N |  |  | 2025-11-04\nAC-1118 | AGR-3066 | AC-1118 | 0 | 2024-11-01 |  |  | S3 | N |  |  | 2024-10-13\nAC-1122 | AGR-3070 | AC-1122 | 0 | 2024-10-01 |  |  | S2 | N |  |  | 2024-09-25\nAC-1125 | AGR-3074 | AC-1125 | 0 | 2024-03-01 |  | 2026-10-15 | S3 | N |  |  | 2024-02-14\nAC-1135 | AGR-3085 | AC-1135 | 0 | 2024-03-01 | 2027-02-28 |  |  | N |  |  | 2024-02-17\n(37 rows)",
+   "failed": false,
+   "ms": 8
+  },
+  {
+   "at": 27.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.* FROM agreement_amendments a JOIN cover_candidates c ON c.agr_id=a.amends_agr_id WHERE c.acct_id IN (SELECT crm_ref FROM bill_customers WHERE currency='EUR')"
+   },
+   "output": "agr_id | amends_agr_id | signed_on | starts_on | service_class | group_cover | uptime_pct | credit_cap_pct | notice_days | new_ends_on\nAGR-3090 | AGR-3002 | 2026-08-01 | 2026-08-01 | S1 |  |  |  |  | \nAGR-3099 | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  |  | 30.0 |  | \nAGR-3099 | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  |  | 30.0 |  | \nAGR-3099 | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  |  | 30.0 |  | \nAGR-3099 | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  |  | 30.0 |  | \nAGR-3100 | AGR-3011 | 2026-02-14 | 2026-02-14 | S2 |  |  |  |  | \nAGR-3100 | AGR-3011 | 2026-02-14 | 2026-02-14 | S2 |  |  |  |  | \nAGR-3100 | AGR-3011 | 2026-02-14 | 2026-02-14 | S2 |  |  |  |  | \nAGR-3100 | AGR-3011 | 2026-02-14 | 2026-02-14 | S2 |  |  |  |  | \nAGR-3106 | AGR-3017 | 2026-11-03 | 2026-11-17 | S2 |  |  |  |  | \nAGR-3106 | AGR-3017 | 2026-11-03 | 2026-11-17 | S2 |  |  |  |  | \nAGR-3106 | AGR-3017 | 2026-11-03 | 2026-11-17 | S2 |  |  |  |  | \nAGR-3112 | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  |  |  | 45 | \nAGR-3116 | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  |  |  |  | 2027-05-28\nAGR-3117 | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  |  |  | 45 | \nAGR-3117 | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  |  |  | 45 | \nAGR-3118 | AGR-3027 | 2026-09-01 | 2026-09-01 |  |  | 99.95 |  |  | \nAGR-3131 | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | 99.95 |  |  | \nAGR-3144 | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | 99.95 |  |  | \nAGR-3145 | AGR-3052 | 2026-06-04 | 2026-06-04 | S2 |  |  |  |  | \nAGR-3150 | AGR-3056 | 2026-11-21 | 2026-11-26 |  |  | 99.95 |  |  | \nAGR-3156 | AGR-3061 | 2026-03-16 | 2026-03-30 |  |  |  | 10.0 |  | \nAGR-3174 | AGR-3085 | 2026-05-12 | 2026-05-26 |  |  |  |  |  | \n(23 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 46.6,
+   "kind": "thinking",
+   "text": "I'm checking which amendments were in effect by January 31. AGR-3099, starting January 11, applies to AGR-3011 with the same credit cap of 30 across 4 rows, while the others start after that date and I can set them aside. AGR-3011 is held by AC-1020 and was still in force on January 31, so its cap becomes 30 from January 11.\n\nChecking the remaining accounts: AC-1113 and AC-1117 each have two own agreements in force on January 31, so their class can't be determined and they go to left_out, and AC-1116 isn't in EUR. AC-1051 keeps its own agreement AGR-3025, since it has zero steps up and the group cover from AC-1045 doesn't apply, and its amendment starts after January 31. For AC-1056, its own agreement AGR-3027 wins over the cover candidate AGR-3026 from AC-1053, which had one step up.\n\nI'm checking AC-1058 next: its only cover candidate is AGR-3026, one step up from AC-1053, and I need to confirm the nearest account above before deciding whether that cover applies.\n\nI'm confirming AC-1034 as the nearest account above AC-1035, which holds AGR-3019 at one step, so AC-1035 takes that agreement at S1. Next I'm looking at AC-1041, where the candidate is AGR-3021 from AC-1039, two steps up, at S2 with group cover.\n\nI'm checking AC-1041's direct owner and whether an account nearer than AC-1039 holds a candidate. If none does, AGR-3021 from AC-1039, two steps up with group cover, governs at S2 with cap 20, and its later amendment starts after January 31. Next I'm working through AC-1064, where AGR-3032 at S1 comes from AC-1063, and AC-1076, where AGR-3037 at S2 comes from AC-1075.\n\nChecking the remaining accounts that have no cover candidates: AC-1090, AC-1091, AC-1095, and AC-1096 don't appear in the results at all, so there's no governing agreement for them. Without one there's no service class, no uptime commitment, and no breach, so nothing is owed.\n\nI'm checking AC-1109, which has AGR-3056 with no service class and only a later amendment (AGR-3150, starting 2026-11-26) that could supply one, so its class can't be determined by January 31 and it goes to left_out. Next I'm moving on to AC-1135.\n\nI'm checking AC-1135's agreement AGR-3085, which has no service class, and its amendment AGR-3174 only starts on 2026-05-26, so the class can't be set by January 31 and it goes to left_out. Next, AC-1112's own AGR-3059 (S3, Basic, no uptime commitment) is in force that day, so nothing is owed there. I'm now moving on to AC-1104 and its agreement AGR-3051.\n\nI'm moving on to AC-1104's uptime tier, which is S1 at 99.9 since AGR-3051 is in force and its successor doesn't start until July. For AC-1117 the two agreements in force mean its class is still undetermined, and AC-1118, AC-1125 and AC-1002 each come out at zero because they're on Basic tiers with no uptime commitment. AC-1122 is on S2, and AC-1003 has no candidates, so nothing is owed there.\n\nI'm noting that AC-1003 isn't in the results, so it's owed nothing, and AC-1004 likewise has no listed candidate. AC-1007 gets AGR-3004 at S2 from its parent AC-1006 one step up, and AC-1014 gets AGR-3006 at S2 from AC-1011. AC-1015 keeps its own AGR-3008 at S2, and AC-1020's AGR-3011 at S1 with group cover and a cap of 30 from January 11 carries down to AC-1021, AC-1025 and AC-1026 one step below.\n\nI'm tallying the affected accounts now: the full list of 33 after dropping AC-1148, which I'm counting off one by one to confirm the total.\n\nI'm tallying the affected list, which comes to 33 accounts once AC-1148 is excluded from the 34 rows. AC-1058 doesn't appear in the entitled list, so I'm checking whether it belongs in the count at all.\n\nI'm checking the uptime calculation next: all regions show the same 150 minutes, so the figure comes to 99.664, a shortfall of about 0.236 against the 99.9 commitment, and I'm working out what that means for the credit.\n\nReviewing the S1 accounts that breach: the 5% credit falls well under the cap whether it is 20 or 30, so the group-covered accounts AC-1020, AC-1021, AC-1025 and AC-1026 still get 5%. The own-agreement S1 accounts AC-1034, AC-1035, AC-1051, AC-1064, AC-1088 and AC-1104 get 5% too, while the S2 and S3 accounts do not breach.\n\nI'm sorting out the remaining accounts that are still undetermined: AC-1109, AC-1113, AC-1117 and AC-1135 can't be given a service class by January 31, so none of them can be assessed yet. Next I'm turning to how the finance side totals the monthly fees.\n\nI'm working out the credit for each S1 breach account, which means summing the monthly fees of the subscriptions each one holds itself and applying the breach percentage, with a zero result if the credit comes to less than 50. AC-1035 gets its S1 tier from AGR-3019 on its parent AC-1034, so it's on the list as well.\n\nNow I'm moving to the S1 breach accounts and summing each one's own monthly subscription fees. The remaining undetermined accounts stay out, and the S2 and S3 accounts still don't breach. Next I'm checking the customer name for AC-1113.\n\nI'm noting the customer names for the remaining undetermined accounts: AC-1117 is FAIRLEA OUTFITTERS INC, AC-1109 is YARROW WAREHOUSING INC, and AC-1135 is LARCH MARKETS LTD. Next I'm running the fee query.\n\n"
+  },
+  {
+   "at": 46.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT f.acct_id, f.sub_no, f.sku, f.monthly_fee, f.currency, f.start_date, f.end_date, f.state FROM finance_active_subscriptions f WHERE f.acct_id IN ('AC-1020','AC-1021','AC-1025','AC-1026','AC-1034','AC-1035','AC-1051','AC-1064','AC-1088','AC-1104') AND f.start_date<='2026-01-31' AND (f.end_date IS NULL OR f.end_date>='2026-01-31') ORDER BY f.acct_id"
+   },
+   "output": "acct_id | sub_no | sku | monthly_fee | currency | start_date | end_date | state\nAC-1020 | 700029 | MP-350 | 22370.0 | EUR | 2024-01-01 |  | A\nAC-1020 | 700030 | MX-10 | 580.0 | EUR | 2024-08-01 |  | A\nAC-1020 | 700031 | MX-30 | 430.0 | EUR | 2023-02-01 |  | A\nAC-1025 | 700036 | MX-30 | 870.0 | EUR | 2024-09-01 |  | A\nAC-1026 | 700037 | MX-30 | 520.0 | EUR | 2024-10-01 |  | A\nAC-1026 | 700038 | MX-10 | 730.0 | EUR | 2025-12-01 |  | A\nAC-1034 | 700053 | MX-10 | 750.0 | EUR | 2023-02-01 |  | A\nAC-1035 | 700054 | MX-40 | 790.0 | EUR | 2023-05-01 |  | A\nAC-1064 | 700100 | MX-20 | 330.0 | EUR | 2024-01-01 |  | A\nAC-1088 | 700138 | MP-350 | 16000.0 | EUR | 2024-12-01 |  | A\nAC-1088 | 700140 | MX-20 | 530.0 | EUR | 2025-10-01 |  | A\nAC-1088 | 700141 | MX-55 | 3470.0 | EUR | 2024-12-01 |  | A\nAC-1104 | 700167 | MP-300 | 5890.0 | EUR | 2025-03-01 |  | A\nAC-1104 | 700168 | MX-10 | 450.0 | EUR | 2025-04-01 |  | A\nAC-1104 | 700169 | MX-50 | 1160.0 | EUR | 2025-08-01 |  | A\n(15 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 46.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id, sub_no, sku, monthly_fee, currency, start_date, end_date, state, scope_cd FROM (SELECT s.*, k.scope_cd FROM usable_subscriptions s LEFT JOIN bill_skus k ON k.sku=s.sku) WHERE acct_id IN ('AC-1020','AC-1021','AC-1025','AC-1026','AC-1034','AC-1035','AC-1051','AC-1064','AC-1088','AC-1104') ORDER BY acct_id"
+   },
+   "output": "acct_id | sub_no | sku | monthly_fee | currency | start_date | end_date | state | scope_cd\nAC-1020 | 700029 | MP-350 | 22370.0 | EUR | 2024-01-01 |  | A | G\nAC-1020 | 700030 | MX-10 | 580.0 | EUR | 2024-08-01 |  | A | O\nAC-1020 | 700031 | MX-30 | 430.0 | EUR | 2023-02-01 |  | A | O\nAC-1025 | 700036 | MX-30 | 870.0 | EUR | 2024-09-01 |  | A | O\nAC-1026 | 700037 | MX-30 | 520.0 | EUR | 2024-10-01 |  | A | O\nAC-1026 | 700038 | MX-10 | 730.0 | EUR | 2025-12-01 |  | A | O\nAC-1034 | 700053 | MX-10 | 750.0 | EUR | 2023-02-01 |  | A | O\nAC-1035 | 700054 | MX-40 | 790.0 | EUR | 2023-05-01 |  | A | O\nAC-1064 | 700100 | MX-20 | 330.0 | EUR | 2024-01-01 |  | A | O\nAC-1088 | 700138 | MP-350 | 16000.0 | EUR | 2024-12-01 |  | A | G\nAC-1088 | 700139 | MX-10 | 690.0 | EUR | 2025-06-01 | 2026-02-28 | C | O\nAC-1088 | 700140 | MX-20 | 530.0 | EUR | 2025-10-01 |  | A | O\nAC-1088 | 700141 | MX-55 | 3470.0 | EUR | 2024-12-01 |  | A | G\nAC-1104 | 700167 | MP-300 | 5890.0 | EUR | 2025-03-01 |  | A | O\nAC-1104 | 700168 | MX-10 | 450.0 | EUR | 2025-04-01 |  | A | O\nAC-1104 | 700169 | MX-50 | 1160.0 | EUR | 2025-08-01 |  | A | O\n(16 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 55.9,
+   "kind": "thinking",
+   "text": "I'm treating group-wide scope G subscriptions held by AC-1020 as included, since AC-1020 is the paying account for monthly fees.\n\nI'm checking the remaining credits account by account: AC-1020 comes to about 1169, AC-1026 to 62.5, AC-1088 to 1000, and AC-1104 to 375, while the accounts under the 50 threshold owe nothing. That totals 2606.5, and I'm double-checking the uptime and cap figures for AC-1020 before going further.\n\nI'm now checking which accounts are left out of the credit total: AC-1113 and AC-1117 can't be settled, and AC-1109 and AC-1135 have no class, so they're left out as well. I still need to confirm whether AC-1112 at the S3 Basic level owes anything in January.\n\nI'm checking the remaining accounts for anything I've missed, like AC-1148 and the other customers who aren't affected. AC-1051 is in the affected list, and the MSA candidates for AC-1090, 1091, 1095, 1096, and 1086 come to nothing, since AC-1088's group agreement doesn't cover them.\n\nTallying the credits gives 2606.50 so far. I'm also noting that AC-1109, AC-1113, AC-1117, and AC-1135 are left out of the total, since they can't be settled.\n\nI'm settling on the answer format now: the status is \"answered,\" with the unresolved accounts listed in the left-out field.\n\n"
+  },
+  {
+   "at": 55.9,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1020",
+    "AC-1026",
+    "AC-1088",
+    "AC-1104"
+   ],
+   "number": 2606.5,
+   "date": null,
+   "text": "EUR 2,606.50 total service credits owed for January 2026 (Finance definition), with four accounts owed: AC-1020 EUR 1,169.00, AC-1026 EUR 62.50, AC-1088 EUR 1,000.00 and AC-1104 EUR 375.00. Four EUR-billed accounts (AC-1109, AC-1113, AC-1117, AC-1135) are left out because their governing agreement or service class cannot be determined.",
+   "left_out": [
+    "AC-1109",
+    "AC-1113",
+    "AC-1117",
+    "AC-1135"
+   ],
+   "explanation": "The only January 2026 incident that counts for uptime is INC-0130-05 (sv-files outage, 150 minutes, not excused, impairing six committed features), and it affected 33 of the 34 EUR-billed accounts with a live workspace and entitlement; AC-1148 has only a sandbox. Breach was tested against each account's governing agreement on 31 Jan (99.9% for S1 vs 99.66% actual gives a 5% credit; S2, S3 and no-agreement accounts have no breach), using finance_active_subscriptions held by the account itself on 31 Jan, with credits under EUR 50 treated as nothing owed (Finance rule TM-03). The AGR-3099 amendment raised the cap to 30%, but it did not change the 5% band."
+  }
+ ],
+ "calls": 10,
+ "usd": 0.011975,
+ "usage": {
+  "input": 22,
+  "cache_write": 34470,
+  "cache_read": 151773,
+  "output": 12293
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 55.9
+}

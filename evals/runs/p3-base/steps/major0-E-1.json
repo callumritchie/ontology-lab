@@ -1,0 +1,429 @@
+{
+ "qid": "major0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "a8d8f095e482",
+ "tag": "p3-base/major0/E/1",
+ "setup": "E",
+ "world": "base",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Which customers were affected by 2 or more of the major incidents that started in May 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1001",
+   "AC-1006",
+   "AC-1010",
+   "AC-1016",
+   "AC-1028",
+   "AC-1031",
+   "AC-1033",
+   "AC-1046",
+   "AC-1048",
+   "AC-1053",
+   "AC-1057",
+   "AC-1060",
+   "AC-1061",
+   "AC-1062",
+   "AC-1069",
+   "AC-1072",
+   "AC-1073",
+   "AC-1078",
+   "AC-1080",
+   "AC-1093",
+   "AC-1094",
+   "AC-1099",
+   "AC-1101",
+   "AC-1108",
+   "AC-1114",
+   "AC-1128",
+   "AC-1136"
+  ],
+  "number": 27,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1126",
+   "AC-1105",
+   "AC-1131"
+  ],
+  "explanation": "Major incidents in May 2026 are critical outages of 60+ minutes that are outages, not slowdowns: INC-0502-22 (sv-api, us), INC-0512-24 (sv-queue, uk/eu/us/ap) and INC-0515-25 (sv-ident, ap). A customer counts as affected if, on the start day, it was entitled to an impaired committed feature and has a live workspace in an incident region (CP-16/17). I counted affected incidents per customer in customers (live or winding down) and kept those with 2 or more. AC-1126 is left out because its only workspace has no home region, so whether it was hit by INC-0515-25 can't be determined. AC-1105 and AC-1131 are left out because they have no linked billing record and their workspace has no account link, so their entitlements can't be determined."
+ },
+ "steps": [
+  {
+   "at": 2.0,
+   "kind": "thinking",
+   "text": "I'm going to look up the terms \"major incident\" and \"affected customer\" first, to see how incidents get tied to customers through services, features, and tenants.\n\n"
+  },
+  {
+   "at": 2.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "major incident"
+   },
+   "output": "## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## View incident_regions\nAlso called: regions hit\nOne row per incident and region it hit.\nPolicy: CP-16\nColumns: inc_ref, region\nUsed by guides: Find who an incident affected\n\n## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, minutes, counts_at_rate, excused, critical_outage, unclosed\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\nOther matches: account_workspaces, committed_features, protected_windows, Calculate monthly uptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 2.0,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "incident affected customers"
+   },
+   "output": "## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, minutes, counts_at_rate, excused, critical_outage, unclosed\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\nOther matches: incident_regions, customers, unlinked_billing, customer_cases, account_workspaces, Check retirement notice, committed_features, protected_windows, response_targets",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.9,
+   "kind": "thinking",
+   "text": "I need to check four views: benefits_from, product_includes, account_workspaces, and committed_features, so I'm looking those up now.\n\n"
+  },
+  {
+   "at": 3.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "account_workspaces"
+   },
+   "output": "## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25)\nUsed by guides: Find who an incident affected\n\n## View customer_cases\nAlso called: ticket, support case, confirmed severity, reported severity, sandbox case, unanswered case\nSupport cases with the account that raised them. Targets always use sev_confirmed, set by our support team, never sev_reported, which the customer chose. sandbox is 1 when raised from a sandbox workspace: no target, so it can't miss one. first_reply_at is null when there has been no reply, and then the target is missed once its time has passed.\nPolicy: CP-24, CP-25\nColumns: case_no, acct_id, feature_key, sev_confirmed, sev_reported, opened_at, first_reply_at, sandbox\nWorked out from: account_workspaces (CP-16)\nUsed by guides: Check a response target\n\n## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. steps_up 1 is the direct owner. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id, steps_up\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\n\nOther matches: benefits_from, Calculate monthly uptime, Find the governing agreement, cover_candidates, Calculate a service credit, usable_subscriptions, master_agreements",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "benefits_from"
+   },
+   "output": "## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\nOther matches: Calculate a service credit, customer_cases, Find the governing agreement, master_agreements",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "product_includes"
+   },
+   "output": "## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View service_takes_down\nAlso called: hard dependency, soft dependency, dependency chain, props up\nIf service_key is lost, takes_down goes down too, directly or along the chain of hard dependencies. Includes the service itself. Soft dependencies don't take a service down. Already followed to any depth.\nPolicy: CP-14\nColumns: service_key, takes_down\nLeads to: incident_facts (CP-18, CP-20, CP-28, CP-29), service_impairs (CP-15)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 3.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "committed_features"
+   },
+   "output": "## View committed_features\nAlso called: generally available, beta feature\nGenerally available features. Only these count for incident impact and uptime. Beta features carry no commitments, so leave them out.\nPolicy: CP-17\nColumns: feature_key, name, module\n\n## View service_impairs\nAlso called: impaired feature, requires, enhancing\nIf service_key is lost, every feature that loses a service it requires, directly or through the chain. Losing a service that only enhances a feature does not impair it. committed is 1 for generally available features, 0 for beta.\nPolicy: CP-15\nColumns: service_key, feature_key, committed\nLeads to: incident_impairs (CP-15, CP-17)\nWorked out from: service_takes_down (CP-14)\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\nOther matches: benefits_from, product_includes, Check retirement notice",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "record_problems"
+   },
+   "output": "## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View unlinked_billing\nAlso called: billing record, billing customer, lost CRM reference\nBilling records that have lost their CRM reference. If a customer has no linked billing record, its fees and entitlements cannot be determined.\nPolicy: CP-30\nColumns: cust_no, legal_name, currency\n\n## View non_binding_agreements\nAlso called: pilot agreement, order form\nPilot agreements never carry commitments, and order forms only record purchases. Neither changes commitments, even if a service class is written on it. Ignore that class.\nPolicy: CP-05, CP-06\nColumns: agr_id, acct_id, kind, under_agr_id, signed_on, starts_on",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.1,
+   "kind": "thinking",
+   "text": "I'm going to pull the views' data through SQL, starting with the major incidents from May 2026 in incident_facts. I'm filtering for critical outages lasting at least 60 minutes, and I need to check whether \"impact\" is the right field to separate outages from slowdowns.\n\n"
+  },
+  {
+   "at": 6.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM incident_facts WHERE started_at LIKE '2026-05%' ORDER BY started_at"
+   },
+   "output": "inc_ref | service_key | impact | cause_cd | started_at | ended_at | minutes | counts_at_rate | excused | critical_outage | unclosed\nINC-0502-22 | sv-api | outage | CHG | 2026-05-02T13:40 | 2026-05-02T16:10 | 149.99999977648258 | 1.0 | 0 | 1 | 0\nINC-0505-23 | sv-weather | outage | CAP | 2026-05-05T08:40 | 2026-05-05T08:58 | 18.0000002682209 | 1.0 | 0 | 0 | 0\nINC-0512-24 | sv-queue | outage | BUG | 2026-05-12T09:00 | 2026-05-12T10:35 | 94.99999970197678 | 1.0 | 0 | 1 | 0\nINC-0515-25 | sv-ident | outage | BUG | 2026-05-15T11:10 | 2026-05-15T13:10 | 119.99999955296516 | 1.0 | 0 | 1 | 0\nINC-0521-26 | sv-export | outage | CAP | 2026-05-21T13:05 | 2026-05-21T13:55 | 49.999999701976776 | 1.0 | 0 | 0 | 0\nINC-0527-27 | sv-sync | cosmetic | BUG | 2026-05-27T09:00 | 2026-05-27T11:30 | 149.99999977648258 | 0.0 | 0 | 0 | 0\n(6 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 6.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM incident_regions WHERE inc_ref IN (SELECT inc_ref FROM incident_facts WHERE started_at LIKE '2026-05%')"
+   },
+   "output": "inc_ref | region\nINC-0502-22 | us\nINC-0505-23 | us\nINC-0505-23 | ap\nINC-0512-24 | uk\nINC-0512-24 | eu\nINC-0512-24 | us\nINC-0512-24 | ap\nINC-0515-25 | ap\nINC-0521-26 | uk\nINC-0521-26 | eu\nINC-0521-26 | us\nINC-0521-26 | ap\nINC-0527-27 | uk\nINC-0527-27 | us\n(14 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 6.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM incident_impairs WHERE inc_ref IN (SELECT inc_ref FROM incident_facts WHERE started_at LIKE '2026-05%')"
+   },
+   "output": "inc_ref | feature_key | committed\nINC-0502-22 | rest-api | 1\nINC-0505-23 | weather-adjust | 0\nINC-0512-24 | audit-log | 1\nINC-0512-24 | break-tracking | 1\nINC-0512-24 | email-alerts | 1\nINC-0512-24 | geo-clock | 1\nINC-0512-24 | hours-cap | 1\nINC-0512-24 | inspection-pack | 1\nINC-0512-24 | open-shifts | 1\nINC-0512-24 | overtime-rules | 1\nINC-0512-24 | pay-export | 1\nINC-0512-24 | push-alerts | 1\nINC-0512-24 | shift-publish | 1\nINC-0512-24 | shift-swaps | 1\nINC-0512-24 | sms-alerts | 1\nINC-0512-24 | staff-lending | 1\nINC-0512-24 | timesheet-approve | 1\nINC-0512-24 | web-clock | 1\nINC-0512-24 | webhooks | 1\nINC-0515-25 | mobile-rota | 1\nINC-0515-25 | rest-api | 1\nINC-0515-25 | sso | 1\nINC-0521-26 | inspection-pack | 1\nINC-0521-26 | legacy-csv | 1\nINC-0521-26 | legacy-feed | 1\nINC-0521-26 | pay-export | 1\nINC-0527-27 | break-tracking | 1\nINC-0527-27 | geo-clock | 1\nINC-0527-27 | hours-cap | 1\nINC-0527-27 | open-shifts | 1\nINC-0527-27 | overtime-rules | 1\nINC-0527-27 | pay-export | 1\nINC-0527-27 | shift-publish | 1\nINC-0527-27 | shift-swaps | 1\nINC-0527-27 | staff-lending | 1\nINC-0527-27 | timesheet-approve | 1\nINC-0527-27 | web-clock | 1\n(37 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 13.1,
+   "kind": "thinking",
+   "text": "I'm filtering for major incidents: a critical outage lasting at least 60 minutes, which excludes slowdowns. INC-0502-22, INC-0512-24 and INC-0515-25 all meet that bar, while INC-0521-26 at 50 minutes falls short. Now I'm checking the next incident ID.\n\nI'm checking the remaining incidents, and INC-0505-23 is out since it lasted 18 minutes and wasn't critical. INC-0527-27 is cosmetic, so it's out too. That leaves three major incidents, and I've confirmed none were excused or unclosed. Next I'm working out which committed features each one impaired, so I can match affected customers.\n\nNext I'm checking the columns and sample values for end dates, the environment and lifecycle fields on the workspaces, and whether the customers view should limit which accounts count as affected.\n\n"
+  },
+  {
+   "at": 13.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT DISTINCT env FROM account_workspaces; SELECT DISTINCT home_region FROM account_workspaces;"
+   },
+   "output": "ProgrammingError: You can only execute one statement at a time.",
+   "failed": true,
+   "ms": 3
+  },
+  {
+   "at": 13.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM benefits_from LIMIT 5; SELECT * FROM product_includes LIMIT 5;"
+   },
+   "output": "ProgrammingError: You can only execute one statement at a time.",
+   "failed": true,
+   "ms": 2
+  },
+  {
+   "at": 13.1,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "usable_subscriptions"
+   },
+   "output": "## View usable_subscriptions\nAlso called: active subscription, grace, cancelled, suspended\nSubscriptions that are active (A), in grace (G) or cancelled (C), so not suspended (S). One is active on a day when it is listed here, start_date <= day, and day <= end_date if there is one. Only the latest state is kept, so apply it to any date. acct_id is the account that pays: use it for monthly fees.\nPolicy: CP-13\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: benefits_from (CP-12)\nUsed by guides: Calculate a service credit\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.0,
+   "kind": "thinking",
+   "text": "I still need the SKU-level data for benefits_from, and that comes from product_includes, so I'll run those queries separately.\n\n"
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT DISTINCT env, COUNT(*) FROM account_workspaces GROUP BY env"
+   },
+   "output": "env | COUNT(*)\nlive | 155\nsandbox | 39\n(2 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM benefits_from"
+   },
+   "output": "acct_id | sub_no | sku | start_date | end_date | own\nAC-1001 | 700001 | MP-300 | 2023-08-01 |  | 1\nAC-1001 | 700002 | MX-10 | 2024-11-01 |  | 1\nAC-1001 | 700003 | MX-20 | 2024-07-01 |  | 1\nAC-1002 | 700004 | MP-300 | 2025-11-01 |  | 1\nAC-1002 | 700005 | MX-10 | 2023-05-01 |  | 1\nAC-1003 | 700006 | MP-300 | 2024-05-01 |  | 1\nAC-1003 | 700007 | MX-30 | 2023-07-01 |  | 1\nAC-1003 | 700008 | MX-40 | 2025-05-01 |  | 1\nAC-1004 | 700009 | MP-100 | 2023-06-01 | 2026-06-30 | 1\nAC-1004 | 700010 | MP-200 | 2026-07-01 |  | 1\nAC-1004 | 700011 | MX-10 | 2024-05-01 |  | 1\nAC-1005 | 700012 | MP-200 | 2023-01-01 | 2026-06-30 | 1\nAC-1005 | 700013 | MP-300 | 2026-07-01 |  | 1\nAC-1005 | 700014 | MX-10 | 2024-04-01 |  | 1\nAC-1006 | 700015 | MP-350 | 2023-09-01 |  | 1\nAC-1006 | 700016 | MX-20 | 2025-01-01 |  | 1\nAC-1006 | 700017 | MX-10 | 2024-09-01 |  | 1\nAC-1011 | 700018 | MP-350 | 2023-08-01 |  | 1\nAC-1011 | 700019 | MX-30 | 2025-05-01 |  | 1\nAC-1011 | 700020 | MX-40 | 2026-12-01 | 2026-04-28 | 1\nAC-1015 | 700022 | MX-40 | 2025-09-01 |  | 1\nAC-1016 | 700023 | MP-350 | 2025-10-01 |  | 1\nAC-1016 | 700024 | MX-10 | 2023-11-01 |  | 1\nAC-1016 | 700025 | MX-40 | 2025-09-01 |  | 1\nAC-1016 | 700026 | MX-55 | 2024-08-01 |  | 1\nAC-1018 | 700027 | MX-10 | 2023-01-01 |  | 1\nAC-1018 | 700028 | MX-20 | 2024-02-01 |  | 1\nAC-1020 | 700029 | MP-350 | 2024-01-01 |  | 1\nAC-1020 | 700030 | MX-10 | 2024-08-01 |  | 1\nAC-1020 | 700031 | MX-30 | 2023-02-01 |  | 1\nAC-1022 | 700032 | MX-50 | 2024-11-01 |  | 1\nAC-1022 | 700033 | MX-10 | 2025-07-01 |  | 1\nAC-1023 | 700034 | MX-20 | 2025-07-01 |  | 1\nAC-1023 | 700035 | MX-30 | 2023-10-01 |  | 1\nAC-1025 | 700036 | MX-30 | 2024-09-01 |  | 1\nAC-1026 | 700037 | MX-30 | 2024-10-01 |  | 1\nAC-1026 | 700038 | MX-10 | 2025-12-01 |  | 1\nAC-1027 | 700039 | MP-300 | 2023-12-01 |  | 1\nAC-1027 | 700040 | MX-30 | 2023-06-01 |  | 1\nAC-1028 | 700041 | MP-300 | 2025-01-01 |  | 1\nAC-1029 | 700042 | MP-300 | 2023-06-01 |  | 1\nAC-1029 | 700043 | MX-30 | 2024-04-01 |  | 1\nAC-1030 | 700044 | MP-100 | 2025-11-01 |  | 1\nAC-1030 | 700045 | MX-10 | 2024-06-01 |  | 1\nAC-1030 | 700046 | MX-30 | 2024-09-01 |  | 1\nAC-1031 | 700047 | MP-300 | 2024-04-01 |  | 1\nAC-1031 | 700048 | MX-40 | 2024-03-01 |  | 1\nAC-1032 | 700049 | MP-350 | 2024-08-01 |  | 1\nAC-1032 | 700050 | MX-40 | 2024-11-01 |  | 1\nAC-1032 | 700051 | MX-50 | 2024-09-01 |  | 1\nAC-1032 | 700052 | MX-55 | 2024-06-01 |  | 1\nAC-1034 | 700053 | MX-10 | 2023-02-01 |  | 1\nAC-1035 | 700054 | MX-40 | 2023-05-01 |  | 1\nAC-1036 | 700055 | MP-350 | 2025-03-01 |  | 1\nAC-1036 | 700056 | MX-50 | 2025-03-01 |  | 1\nAC-1036 | 700057 | MX-10 | 2024-01-01 |  | 1\nAC-1036 | 700058 | MX-55 | 2025-05-01 |  | 1\nAC-1039 | 700059 | MP-350 | 2024-10-01 |  | 1\nAC-1039 | 700060 | MX-10 | 2025-08-01 |  | 1\nAC-1039 | 700061 | MX-40 | 2025-08-01 |  | 1\nAC-1039 | 700062 | MX-55 | 2024-11-01 |  | 1\nAC-1042 | 700063 | MX-50 | 2024-08-01 | 2026-09-28 | 1\nAC-1045 | 700064 | MP-350 | 2023-03-01 |  | 1\nAC-1045 | 700065 | MX-20 | 2025-03-01 |  | 1\nAC-1045 | 700066 | MX-30 | 2025-06-01 |  | 1\nAC-1045 | 700067 | MX-55 | 2023-11-01 |  | 1\nAC-1048 | 700068 | MX-50 | 2024-01-01 | 2026-10-28 | 1\nAC-1048 | 700069 | MX-30 | 2024-01-01 |  | 1\nAC-1053 | 700070 | MP-300 | 2025-02-01 |  | 1\nAC-1053 | 700071 | MX-30 | 2023-06-01 |  | 1\nAC-1054 | 700072 | MP-300 | 2024-03-01 |  | 1\nAC-1054 | 700074 | MX-10 | 2023-01-01 |  | 1\nAC-1055 | 700075 | MP-200 | 2024-01-01 | 2026-03-31 | 1\nAC-1055 | 700076 | MP-300 | 2026-04-01 |  | 1\nAC-1055 | 700077 | MX-50 | 2023-03-01 | 2026-03-28 | 1\nAC-1055 | 700078 | MX-30 | 2024-08-01 |  | 1\nAC-1056 | 700079 | MP-100 | 2023-06-01 | 2026-09-30 | 1\nAC-1056 | 700080 | MP-200 | 2026-10-01 |  | 1\nAC-1056 | 700081 | MX-40 | 2025-02-01 |  | 1\nAC-1057 | 700082 | MP-100 | 2023-03-01 | 2026-05-31 | 1\nAC-1057 | 700083 | MP-200 | 2026-06-01 |  | 1\nAC-1058 | 700084 | MP-100 | 2025-01-01 |  | 1\nAC-1058 | 700085 | MX-50 | 2023-06-01 |  | 1\nAC-1059 | 700086 | MP-200 | 2025-05-01 |  | 1\nAC-1059 | 700087 | MX-30 | 2024-05-01 | 2026-12-28 | 1\nAC-1060 | 700088 | MP-100 | 2024-11-01 |  | 1\nAC-1060 | 700089 | MX-40 | 2024-04-01 |  | 1\nAC-1061 | 700090 | MP-100 | 2025-10-01 |  | 1\nAC-1061 | 700091 | MX-30 | 2024-11-01 |  | 1\nAC-1061 | 700092 | MX-40 | 2023-04-01 | 2026-07-28 | 1\nAC-1062 | 700093 | MP-200 | 2025-07-01 |  | 1\nAC-1062 | 700094 | MX-40 | 2025-06-01 |  | 1\nAC-1062 | 700095 | MX-30 | 2025-09-01 |  | 1\nAC-1063 | 700096 | MP-350 | 2025-04-01 |  | 1\nAC-1063 | 700097 | MX-10 | 2024-12-01 |  | 1\nAC-1063 | 700098 | MX-50 | 2025-09-01 |  | 1\nAC-1063 | 700099 | MX-55 | 2023-03-01 |  | 1\nAC-1064 | 700100 | MX-20 | 2024-01-01 |  | 1\nAC-1065 | 700101 | MX-40 | 2023-07-01 | 2026-09-28 | 1\nAC-1065 | 700102 | MX-50 | 2024-07-01 |  | 1\nAC-1066 | 700103 | MX-20 | 2025-06-01 |  | 1\nAC-1067 | 700104 | MX-30 | 2023-12-01 |  | 1\nAC-1068 | 700105 | MP-200 | 2025-01-01 |  | 1\nAC-1068 | 700106 | MX-30 | 2025-02-01 |  | 1\nAC-1069 | 700107 | MP-100 | 2024-08-01 |  | 1\nAC-1070 | 700108 | MP-200 | 2025-12-01 | 2026-07-31 | 1\nAC-1070 | 700109 | MP-300 | 2026-08-01 |  | 1\nAC-1070 | 700110 | MX-20 | 2023-11-01 |  | 1\nAC-1071 | 700111 | MP-300 | 2025-11-01 |  | 1\nAC-1071 | 700112 | MX-50 | 2024-09-01 |  | 1\nAC-1072 | 700113 | MP-100 | 2025-02-01 |  | 1\nAC-1072 | 700114 | MX-50 | 2024-11-01 |  | 1\nAC-1073 | 700115 | MP-100 | 2025-02-01 |  | 1\nAC-1073 | 700116 | MX-10 | 2024-11-01 |  | 1\nAC-1074 | 700117 | MP-200 | 2024-06-01 |  | 1\nAC-1074 | 700118 | MX-20 | 2023-04-01 |  | 1\nAC-1075 | 700119 | MP-350 | 2024-04-01 |  | 1\nAC-1075 | 700120 | MX-40 | 2023-07-01 |  | 1\nAC-1075 | 700121 | MX-20 | 2024-01-01 |  | 1\nAC-1075 | 700122 | MX-55 | 2024-12-01 |  | 1\nAC-1078 | 700123 | MX-40 | 2024-09-01 |  | 1\nAC-1079 | 700124 | MP-350 | 2023-01-01 |  | 1\nAC-1079 | 700125 | MX-40 | 2023-12-01 |  | 1\nAC-1079 | 700126 | MX-20 | 2024-03-01 |  | 1\nAC-1080 | 700127 | MX-20 | 2023-02-01 |  | 1\nAC-1083 | 700128 | MX-10 | 2023-10-01 |  | 1\nAC-1083 | 700129 | MX-30 | 2025-06-01 |  | 1\nAC-1084 | 700130 | MP-300 | 2024-07-01 |  | 1\nAC-1084 | 700131 | MX-10 | 2025-11-01 |  | 1\nAC-1084 | 700132 | MX-20 | 2023-02-01 |  | 1\nAC-1085 | 700133 | MP-300 | 2025-08-01 |  | 1\nAC-1086 | 700135 | MP-200 | 2024-05-01 |  | 1\nAC-1087 | 700136 | MP-200 | 2025-03-01 |  | 1\nAC-1087 | 700137 | MX-40 | 2025-11-01 |  | 1\nAC-1088 | 700138 | MP-350 | 2024-12-01 |  | 1\nAC-1088 | 700139 | MX-10 | 2025-06-01 | 2026-02-28 | 1\nAC-1088 | 700140 | MX-20 | 2025-10-01 |  | 1\nAC-1088 | 700141 | MX-55 | 2024-12-01 |  | 1\nAC-1093 | 700142 | MX-20 | 2023-06-01 | 2026-06-28 | 1\nAC-1093 | 700143 | MX-50 | 2024-04-01 |  | 1\nAC-1094 | 700144 | MP-100 | 2025-06-01 |  | 1\nAC-1094 | 700145 | MX-40 | 2025-04-01 |  | 1\nAC-1095 | 700146 | MP-100 | 2025-06-01 |  | 1\nAC-1095 | 700147 | MX-40 | 2023-03-01 |  | 1\nAC-1096 | 700148 | MP-200 | 2023-12-01 |  | 1\nAC-1096 | 700149 | MX-30 | 2025-09-01 |  | 1\nAC-1097 | 700150 | MP-200 | 2023-04-01 |  | 1\nAC-1097 | 700151 | MX-10 | 2024-03-01 |  | 1\nAC-1098 | 700152 | MP-200 | 2023-02-01 |  | 1\nAC-1099 | 700153 | MP-100 | 2023-08-01 |  | 1\nAC-1099 | 700154 | MX-20 | 2024-05-01 | 2026-02-28 | 1\nAC-1100 | 700155 | MP-100 | 2025-01-01 |  | 1\nAC-1100 | 700156 | MX-40 | 2023-12-01 |  | 1\nAC-1101 | 700157 | MP-100 | 2025-07-01 |  | 1\nAC-1101 | 700158 | MX-10 | 2025-05-01 |  | 1\nAC-1102 | 700159 | MP-300 | 2025-05-01 |  | 1\nAC-1102 | 700160 | MX-20 | 2024-10-01 | 2026-02-28 | 1\nAC-1102 | 700161 | MX-50 | 2023-08-01 |  | 1\nAC-1103 | 700163 | MP-100 | 2023-04-01 |  | 1\nAC-1103 | 700164 | MX-10 | 2024-09-01 |  | 1\nAC-1103 | 700165 | MX-50 | 2023-01-01 |  | 1\nAC-1103 | 700166 | MX-20 | 2025-02-01 |  | 1\nAC-1104 | 700167 | MP-300 | 2025-03-01 |  | 1\nAC-1104 | 700168 | MX-10 | 2025-04-01 |  | 1\nAC-1104 | 700169 | MX-50 | 2025-08-01 |  | 1\nAC-1106 | 700172 | MP-300 | 2023-02-01 | 2026-05-28 | 1\nAC-1106 | 700173 | MX-30 | 2023-04-01 | 2026-05-28 | 1\nAC-1106 | 700174 | MX-40 | 2024-07-01 | 2026-05-28 | 1\nAC-1106 | 700175 | MX-50 | 2023-11-01 | 2026-05-28 | 1\nAC-1107 | 700176 | MP-100 | 2023-03-01 |  | 1\nAC-1107 | 700177 | MX-10 | 2025-07-01 |  | 1\nAC-1108 | 700178 | MP-300 | 2025-02-01 |  | 1\nAC-1108 | 700179 | MX-40 | 2024-03-01 |  | 1\nAC-1109 | 700180 | MP-200 | 2024-07-01 |  | 1\nAC-1110 | 700181 | MP-100 | 2024-03-01 |  | 1\nAC-1110 | 700182 | MX-40 | 2023-03-01 |  | 1\nAC-1110 | 700183 | MX-20 | 2025-08-01 |  | 1\nAC-1111 | 700184 | MP-200 | 2025-01-01 |  | 1\nAC-1111 | 700185 | MX-50 | 2025-04-01 | 2026-08-28 | 1\nAC-1111 | 700186 | MX-20 | 2023-10-01 | 2026-03-28 | 1\nAC-1112 | 700187 | MP-200 | 2024-09-01 |  | 1\nAC-1113 | 700188 | MP-100 | 2024-05-01 |  | 1\nAC-1113 | 700189 | MX-10 | 2024-04-01 |  | 1\nAC-1113 | 700190 | MX-20 | 2023-11-01 |  | 1\nAC-1114 | 700191 | MP-100 | 2024-10-01 |  | 1\nAC-1114 | 700192 | MX-20 | 2025-03-01 |  | 1\nAC-1115 | 700193 | MP-100 | 2025-01-01 |  | 1\nAC-1115 | 700194 | MX-40 | 2024-11-01 |  | 1\nAC-1115 | 700195 | MX-10 | 2024-04-01 |  | 1\nAC-1115 | 700196 | MX-50 | 2025-01-01 | 2026-04-28 | 1\nAC-1116 | 700197 | MP-300 | 2025-06-01 |  | 1\nAC-1116 | 700198 | MX-20 | 2024-03-01 |  | 1\nAC-1117 | 700199 | MP-100 | 2024-04-01 |  | 1\nAC-1117 | 700200 | MX-20 | 2024-11-01 |  | 1\nAC-1118 | 700201 | MP-200 | 2024-07-01 |  | 1\nAC-1118 | 700202 | MX-40 | 2025-07-01 |  | 1\nAC-1118 | 700203 | MX-10 | 2023-10-01 |  | 1\nAC-1118 | 700204 | MX-20 | 2023-07-01 |  | 1\nAC-1119 | 700205 | MP-100 | 2024-09-01 | 2026-07-31 | 1\nAC-1119 | 700206 | MP-200 | 2026-08-01 |  | 1\n(only the first 200 rows are shown)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM account_workspaces"
+   },
+   "output": "acct_id | tenant_key | home_region | env\nAC-1001 | t-aldergrou-210 | ap | live\nAC-1002 | t-alderashb-217 | eu | live\nAC-1003 | t-alderfair-224 | eu | live\nAC-1004 | t-aldersorr-231 | eu | live\nAC-1004 | t-aldersorr-231x | eu | sandbox\nAC-1005 | t-aldersilv-238 | uk | live\nAC-1006 | t-ashbygrou-245 | ap | live\nAC-1007 | t-ashbysilv-252 | eu | live\nAC-1008 | t-ashbythis-259 | us | live\nAC-1009 | t-ashbywill-266 | us | live\nAC-1010 | t-ashbywain-273 | ap | live\nAC-1010 | t-ashbywain-273eu | eu | live\nAC-1010 | t-ashbywain-273x | uk | sandbox\nAC-1011 | t-barrowgro-280 | us | live\nAC-1012 | t-barroweas-287 | us | live\nAC-1013 | t-barrowwil-294 | uk | live\nAC-1014 | t-barrowsad-301 | eu | live\nAC-1015 | t-barrowher-308 | eu | live\nAC-1015 | t-barrowher-308x | ap | sandbox\nAC-1016 | t-bramblegr-315 | ap | live\nAC-1016 | t-bramblegr-315us | us | live\nAC-1017 | t-brambleea-322 | uk | live\nAC-1018 | t-bramblefo-329 | us | live\nAC-1019 | t-bramblesi-336 | uk | live\nAC-1019 | t-bramblesi-336x | eu | sandbox\nAC-1020 | t-cedargrou-343 | eu | live\nAC-1021 | t-cedarashb-350 | eu | live\nAC-1022 | t-cedarembe-357 | uk | live\nAC-1023 | t-cedarlomo-364 | us | live\nAC-1024 | t-cedarcorb-371 | uk | live\nAC-1025 | t-cedarbarr-378 | eu | live\nAC-1025 | t-cedarbarr-378x | ap | sandbox\nAC-1026 | t-cedarquar-385 | eu | live\nAC-1026 | t-cedarquar-385x | eu | sandbox\nAC-1027 | t-corbelgro-392 | us | live\nAC-1027 | t-corbelgro-392x | us | sandbox\nAC-1028 | t-corbelash-399 | ap | live\nAC-1029 | t-corbelsta-406 | uk | live\nAC-1029 | t-corbelsta-406eu | eu | live\nAC-1030 | t-corbelsil-413 | uk | live\nAC-1031 | t-corbelpem-420 | ap | live\nAC-1031 | t-corbelpem-420x | us | sandbox\nAC-1032 | t-dunmoregr-427 | eu | live\nAC-1033 | t-dunmoreso-434 | ap | live\nAC-1034 | t-dunmoreas-441 | eu | live\nAC-1035 | t-dunmoreha-448 | eu | live\nAC-1036 | t-embergrou-455 | uk | live\nAC-1037 | t-embercald-462 | us | live\nAC-1038 | t-emberthis-469 | uk | live\nAC-1039 | t-fenwickgr-476 | uk | live\nAC-1040 | t-fenwickla-483 | us | live\nAC-1041 | t-fenwickem-490 | eu | live\nAC-1042 | t-fenwicksa-497 | uk | live\nAC-1043 | t-fenwicksi-504 | us | live\nAC-1043 | t-fenwicksi-504x | eu | sandbox\nAC-1044 | t-fenwickli-511 | us | live\nAC-1044 | t-fenwickli-511x | us | sandbox\nAC-1045 | t-garnetgro-518 | uk | live\nAC-1046 | t-garnetyar-525 | ap | live\nAC-1046 | t-garnetyar-525x | eu | sandbox\nAC-1047 | t-garnetthi-532 | us | live\nAC-1048 | t-garnetyar-539 | uk | live\nAC-1048 | t-garnetyar-539ap | ap | live\nAC-1049 | t-garnetlin-546 | us | live\nAC-1049 | t-garnetlin-546eu | eu | live\nAC-1050 | t-garnetgle-553 | uk | live\nAC-1051 | t-garnethal-560 | eu | live\nAC-1051 | t-garnethal-560uk | uk | live\nAC-1052 | t-garnetkin-567 | us | live\nAC-1052 | t-garnetkin-567x | us | sandbox\nAC-1053 | t-hallamgro-574 | ap | live\nAC-1053 | t-hallamgro-574us | us | live\nAC-1054 | t-hallamupt-581 | us | live\nAC-1055 | t-hallamfen-588 | uk | live\nAC-1056 | t-hallamhal-595 | eu | live\nAC-1057 | t-hallamwai-602 | ap | live\nAC-1058 | t-hallamott-609 | eu | live\nAC-1058 | t-hallamott-609x | uk | sandbox\nAC-1059 | t-hallamtar-616 | us | live\nAC-1060 | t-hazelgrou-623 | ap | live\nAC-1061 | t-hazelalde-630 | us | live\nAC-1062 | t-hazelalde-637 | ap | live\nAC-1062 | t-hazelalde-637x | ap | sandbox\nAC-1063 | t-ivybridge-644 | uk | live\nAC-1064 | t-ivybridge-651 | eu | live\nAC-1065 | t-ivybridge-658 | uk | live\nAC-1066 | t-ivybridge-665 | us | live\nAC-1067 | t-ivybridge-672 | us | live\nAC-1068 | t-kestrelgr-679 | uk | live\nAC-1069 | t-kestrelse-686 | eu | live\nAC-1069 | t-kestrelse-686ap | ap | live\nAC-1070 | t-kestrello-693 | uk | live\nAC-1070 | t-kestrello-693x | us | sandbox\nAC-1071 | t-larchgrou-700 | uk | live\nAC-1072 | t-larchsadd-707 | ap | live\nAC-1073 | t-larchrowa-714 | ap | live\nAC-1073 | t-larchrowa-714eu | eu | live\nAC-1074 | t-larchredf-721 | us | live\nAC-1075 | t-lomondgro-728 | uk | live\nAC-1076 | t-lomondlar-735 | eu | live\nAC-1077 | t-lomondoak-742 | us | live\nAC-1078 | t-lomondsta-749 | us | live\nAC-1079 | t-merrowgro-756 | eu | live\nAC-1080 | t-merroworc-763 | uk | live\nAC-1080 | t-merroworc-763ap | ap | live\nAC-1081 | t-merrowtar-770 | us | live\nAC-1081 | t-merrowtar-770x | us | sandbox\nAC-1082 | t-merrowkes-777 | us | live\nAC-1082 | t-merrowkes-777x | us | sandbox\nAC-1083 | t-merroweas-784 | us | live\nAC-1084 | t-norburygr-791 | uk | live\nAC-1085 | t-norburyso-798 | uk | live\nAC-1086 | t-norburyno-805 | eu | live\nAC-1087 | t-norburyba-812 | uk | live\nAC-1088 | t-orchardgr-819 | eu | live\nAC-1088 | t-orchardgr-819x | uk | sandbox\nAC-1089 | t-orchardso-826 | uk | live\nAC-1089 | t-orchardso-826us | us | live\nAC-1089 | t-orchardso-826x | uk | sandbox\nAC-1090 | t-orchardqu-833 | eu | live\nAC-1091 | t-orchardco-840 | eu | live\nAC-1092 | t-orchardba-847 | uk | live\nAC-1093 | t-orchardup-854 | ap | live\nAC-1094 | t-pemberton-861 | us | live\nAC-1095 | t-pemberton-868 | eu | live\nAC-1096 | t-pemberton-875 | eu | live\nAC-1097 | t-pemberton-882 | uk | live\nAC-1097 | t-pemberton-882x | us | sandbox\nAC-1098 | t-ivybridge-889 | uk | live\nAC-1099 | t-tarncareh-896 | ap | live\nAC-1099 | t-tarncareh-896x | uk | sandbox\nAC-1100 | t-yarrowcou-903 | uk | live\nAC-1101 | t-wainwrigh-910 |  | live\nAC-1101 | t-wainwrigh-910ap | ap | live\nAC-1102 | t-wainwrigh-917 | uk | live\nAC-1102 | t-wainwrigh-917x | ap | sandbox\nAC-1103 | t-mapletave-924 | uk | live\nAC-1104 | t-saddlerta-931 | eu | live\nAC-1104 | t-saddlerta-931x | eu | sandbox\n | t-cedartave-938 | ap | live\n | t-cedartave-938x | us | sandbox\nAC-1106 | t-hazelcare-945 | uk | live\nAC-1107 | t-kestrelst-952 | eu | live\nAC-1107 | t-kestrelst-952x | us | sandbox\nAC-1108 | t-sorreltav-959 | ap | live\nAC-1108 | t-sorreltav-959eu | eu | live\nAC-1109 | t-yarrowwar-966 | eu | live\nAC-1110 | t-glenmoorh-973 | uk | live\nAC-1111 | t-juniperwa-980 | us | live\nAC-1111 | t-juniperwa-980uk | uk | live\nAC-1112 | t-tarnhotel-987 | eu | live\nAC-1112 | t-tarnhotel-987x | ap | sandbox\nAC-1113 | t-stantonle-994 | eu | live\nAC-1114 | t-bramblegr-001 | ap | live\nAC-1115 | t-alderhaul-008 | uk | live\nAC-1116 | t-millbrook-015 | uk | live\nAC-1116 | t-millbrook-015x | ap | sandbox\nAC-1117 | t-fairleaou-022 | eu | live\nAC-1118 | t-yarrowsto-029 | eu | live\nAC-1119 | t-calderhom-036 | us | live\nAC-1120 | t-oakhurstc-043 | uk | live\nAC-1121 | t-corbellei-050 | us | live\nAC-1122 | t-merrowgro-057 | eu | live\nAC-1122 | t-merrowgro-057x | ap | sandbox\nAC-1123 | t-cedarkitc-064 | uk | live\nAC-1123 | t-cedarkitc-064x | eu | sandbox\nAC-1124 | t-garnetsto-071 | uk | live\nAC-1125 | t-dunmoreki-078 | eu | live\nAC-1126 | t-kestrelnu-085 | uk | live\nAC-1126 | t-kestrelnu-085eu |  | live\nAC-1127 | t-kestrelle-092 | uk | live\nAC-1128 | t-emberware-099 | us | live\nAC-1128 | t-emberware-099eu |  | live\nAC-1129 | t-silverwar-106 | uk | live\nAC-1130 | t-birchhome-113 | uk | live\n | t-ottercour-120 | us | live\n | t-ottercour-120x | uk | sandbox\nAC-1132 | t-rowanleis-127 | us | live\nAC-1132 | t-rowanleis-127x | ap | sandbox\nAC-1133 | t-millbrook-134 | us | live\nAC-1134 | t-fenwickki-141 | uk | live\nAC-1135 | t-larchmark-148 | eu | live\nAC-1135 | t-larchmark-148x | us | sandbox\nAC-1136 | t-aldernurs-155 | uk | live\nAC-1136 | t-aldernurs-155ap | ap | live\nAC-1137 | t-uptonnurs-162 | us | live\nAC-1138 | t-fenwickma-169 | us | live\nAC-1138 | t-fenwickma-169x | us | sandbox\nAC-1145 | t-marlpitte-176 | us | sandbox\nAC-1146 | t-marlpitte-183 | us | sandbox\nAC-1147 | t-marlpitte-190 | uk | sandbox\nAC-1148 | t-marlpitte-197 | eu | sandbox\nAC-1149 | t-marlpitte-204 | uk | sandbox\nAC-1150 | t-marlpitte-211 | us | sandbox\n(194 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM customers"
+   },
+   "output": "acct_id | name | sector | country | parent_acct_id | lifecycle_cd\nAC-1001 | Alder Group | Retail | AU |  | L\nAC-1002 | Alder Ashby Markets | Retail | DE | AC-1001 | W\nAC-1003 | Alder Fairlea Markets | Retail | DE | AC-1002 | L\nAC-1004 | Alder Sorrel Outfitters | Retail | DE | AC-1001 | L\nAC-1005 | Alder Silver Markets | Retail | GB | AC-1001 | L\nAC-1006 | Ashby Group | Retail | AU |  | L\nAC-1007 | Ashby Silver Stores | Retail | IE | AC-1006 | L\nAC-1008 | Ashby Thistle Outfitters | Retail | US | AC-1007 | L\nAC-1009 | Ashby Willow Markets | Retail | US | AC-1006 | L\nAC-1010 | Ashby Wainwright Stores | Retail | SG | AC-1009 | L\nAC-1011 | Barrow Group | Care | US |  | L\nAC-1012 | Barrow Eastgate Clinics | Care | US | AC-1011 | L\nAC-1013 | Barrow Willow Homecare | Care | GB | AC-1012 | L\nAC-1014 | Barrow Saddler Care Homes | Care | NL | AC-1011 | L\nAC-1015 | Barrow Heron Care Homes | Care | DE | AC-1011 | L\nAC-1016 | Bramble Group | Retail | AU |  | L\nAC-1017 | Bramble Eastgate Markets | Retail | GB | AC-1016 | L\nAC-1018 | Bramble Foxley Stores | Retail | US | AC-1016 | L\nAC-1019 | Bramble Silver Stores | Retail | GB | AC-1018 | L\nAC-1020 | Cedar Group | Logistics | NL |  | L\nAC-1021 | Cedar Ashby Freight | Logistics | IE | AC-1020 | L\nAC-1022 | Cedar Ember Warehousing | Logistics | GB | AC-1021 | L\nAC-1023 | Cedar Lomond Warehousing | Logistics | US | AC-1020 | L\nAC-1024 | Cedar Corbel Couriers | Logistics | GB | AC-1023 | L\nAC-1025 | Cedar Barrow Couriers | Logistics | DE | AC-1020 | L\nAC-1026 | Cedar Quarry Warehousing | Logistics | DE | AC-1020 | L\nAC-1027 | Corbel Group | Retail | US |  | L\nAC-1028 | Corbel Ashby Stores | Retail | AU | AC-1027 | L\nAC-1029 | Corbel Stanton Stores | Retail | GB | AC-1027 | L\nAC-1030 | Corbel Silver Markets | Retail | GB | AC-1027 | L\nAC-1031 | Corbel Pemberton Grocers | Retail | SG | AC-1030 | L\nAC-1032 | Dunmore Group | Hospitality | DE |  | L\nAC-1033 | Dunmore Sorrel Taverns | Hospitality | AU | AC-1032 | L\nAC-1034 | Dunmore Ashby Leisure | Hospitality | IE | AC-1032 | L\nAC-1035 | Dunmore Hallam Taverns | Hospitality | DE | AC-1034 | L\nAC-1036 | Ember Group | Care | GB |  | L\nAC-1037 | Ember Calder Care Homes | Care | CA | AC-1036 | W\nAC-1038 | Ember Thistle Care Homes | Care | GB | AC-1036 | L\nAC-1039 | Fenwick Group | Logistics | GB |  | L\nAC-1040 | Fenwick Larch Haulage | Logistics | US | AC-1039 | L\nAC-1041 | Fenwick Ember Freight | Logistics | DE | AC-1040 | L\nAC-1042 | Fenwick Saddler Haulage | Logistics | GB | AC-1039 | L\nAC-1043 | Fenwick Silver Warehousing | Logistics | US | AC-1042 | L\nAC-1044 | Fenwick Linden Freight | Logistics | US | AC-1039 | L\nAC-1045 | Garnet Group | Retail | GB |  | L\nAC-1046 | Garnet Yarrow Stores | Retail | SG | AC-1045 | L\nAC-1047 | Garnet Thistle Outfitters | Retail | US | AC-1046 | L\nAC-1048 | Garnet Yarrow Grocers | Retail | GB | AC-1045 | L\nAC-1049 | Garnet Linden Markets | Retail | US | AC-1048 | L\nAC-1050 | Garnet Glenmoor Grocers | Retail | GB | AC-1045 | W\nAC-1051 | Garnet Hallam Grocers | Retail | IE | AC-1050 | L\nAC-1052 | Garnet Kingsmead Outfitters | Retail | US | AC-1045 | L\nAC-1053 | Hallam Group | Retail | AU |  | L\nAC-1054 | Hallam Upton Outfitters | Retail | US | AC-1053 | L\nAC-1055 | Hallam Fenwick Outfitters | Retail | GB | AC-1054 | L\nAC-1056 | Hallam Hallam Outfitters | Retail | DE | AC-1053 | L\nAC-1057 | Hallam Wainwright Outfitters | Retail | SG | AC-1056 | L\nAC-1058 | Hallam Otter Outfitters | Retail | DE | AC-1053 | W\nAC-1059 | Hallam Tarn Outfitters | Retail | US | AC-1058 | L\nAC-1060 | Hazel Group | Hospitality | AU |  | L\nAC-1061 | Hazel Alder Kitchens | Hospitality | US | AC-1060 | L\nAC-1062 | Hazel Alder Hotels | Hospitality | AU | AC-1060 | L\nAC-1063 | Ivybridge Group | Retail | GB |  | L\nAC-1064 | Ivybridge Ivybridge Markets | Retail | DE | AC-1063 | L\nAC-1065 | Ivybridge Harbour Grocers | Retail | GB | AC-1064 | L\nAC-1066 | Ivybridge Larch Stores | Retail | US | AC-1063 | W\nAC-1067 | Ivybridge Linden Markets | Retail | CA | AC-1063 | L\nAC-1068 | Kestrel Group | Hospitality | GB |  | L\nAC-1069 | Kestrel Selby Leisure | Hospitality | DE | AC-1068 | L\nAC-1070 | Kestrel Lomond Taverns | Hospitality | GB | AC-1068 | L\nAC-1071 | Larch Group | Hospitality | GB |  | L\nAC-1072 | Larch Saddler Taverns | Hospitality | AU | AC-1071 | L\nAC-1073 | Larch Rowan Kitchens | Hospitality | AU | AC-1071 | W\nAC-1074 | Larch Redfern Kitchens | Hospitality | US | AC-1073 | L\nAC-1075 | Lomond Group | Hospitality | GB |  | L\nAC-1076 | Lomond Larch Hotels | Hospitality | DE | AC-1075 | L\nAC-1077 | Lomond Oakhurst Kitchens | Hospitality | US | AC-1075 | W\nAC-1078 | Lomond Stanton Leisure | Hospitality | US | AC-1075 | L\nAC-1079 | Merrow Group | Logistics | DE |  | L\nAC-1080 | Merrow Orchard Warehousing | Logistics | GB | AC-1079 | L\nAC-1081 | Merrow Tarn Haulage | Logistics | US | AC-1079 | L\nAC-1082 | Merrow Kestrel Haulage | Logistics | US | AC-1079 | L\nAC-1083 | Merrow Eastgate Couriers | Logistics | US | AC-1082 | L\nAC-1084 | Norbury Group | Retail | GB |  | L\nAC-1085 | Norbury Sorrel Outfitters | Retail | GB | AC-1084 | L\nAC-1086 | Norbury Norbury Markets | Retail | IE | AC-1084 | L\nAC-1087 | Norbury Barrow Outfitters | Retail | GB | AC-1084 | L\nAC-1088 | Orchard Group | Hospitality | IE |  | L\nAC-1089 | Orchard Sorrel Kitchens | Hospitality | GB | AC-1088 | L\nAC-1090 | Orchard Quarry Leisure | Hospitality | DE | AC-1088 | L\nAC-1091 | Orchard Corbel Leisure | Hospitality | IE | AC-1088 | L\nAC-1092 | Orchard Barrow Kitchens | Hospitality | GB | AC-1088 | W\nAC-1093 | Orchard Upton Kitchens | Hospitality | AU | AC-1092 | L\nAC-1094 | Pemberton Group | Logistics | US |  | L\nAC-1095 | Pemberton Dovetail Warehousing | Logistics | NL | AC-1094 | L\nAC-1096 | Pemberton Willow Freight | Logistics | DE | AC-1094 | L\nAC-1097 | Pemberton Copper Couriers | Logistics | GB | AC-1096 | L\nAC-1098 | Ivybridge Hotels | Hospitality | GB |  | L\nAC-1099 | Tarn Care Homes | Care | AU |  | L\nAC-1100 | Yarrow Couriers | Logistics | GB |  | L\nAC-1101 | Wainwright Couriers | Logistics | GB |  | L\nAC-1102 | Wainwright Hotels | Hospitality | GB |  | L\nAC-1103 | Maple Taverns | Hospitality | GB |  | L\nAC-1104 | Saddler Taverns | Hospitality | DE |  | W\nAC-1105 | Cedar Taverns | Hospitality | SG |  | L\nAC-1107 | Kestrel Stores | Retail | IE |  | L\nAC-1108 | Sorrel Taverns | Hospitality | AU |  | L\nAC-1109 | Yarrow Warehousing | Logistics | DE |  | L\nAC-1110 | Glenmoor Homecare | Care | GB |  | L\nAC-1111 | Juniper Warehousing | Logistics | US |  | L\nAC-1112 | Tarn Hotels | Hospitality | NL |  | L\nAC-1113 | Stanton Leisure | Hospitality | DE |  | L\nAC-1114 | Bramble Grocers | Retail | SG |  | W\nAC-1115 | Alder Haulage | Logistics | GB |  | L\nAC-1116 | Millbrook Grocers | Retail | GB |  | L\nAC-1117 | Fairlea Outfitters | Retail | IE |  | L\nAC-1118 | Yarrow Stores | Retail | NL |  | L\nAC-1119 | Calder Homecare | Care | CA |  | L\nAC-1120 | Oakhurst Clinics | Care | GB |  | L\nAC-1121 | Corbel Leisure | Hospitality | CA |  | L\nAC-1122 | Merrow Grocers | Retail | NL |  | L\nAC-1123 | Cedar Kitchens | Hospitality | GB |  | L\nAC-1124 | Garnet Stores | Retail | GB |  | L\nAC-1125 | Dunmore Kitchens | Hospitality | DE |  | L\nAC-1126 | Kestrel Nursing | Care | GB |  | L\nAC-1127 | Kestrel Leisure | Hospitality | GB |  | L\nAC-1128 | Ember Warehousing | Logistics | US |  | L\nAC-1129 | Silver Warehousing | Logistics | GB |  | L\nAC-1130 | Birch Homecare | Care | GB |  | L\nAC-1131 | Otter Couriers | Logistics | CA |  | L\nAC-1132 | Rowan Leisure | Hospitality | CA |  | L\nAC-1133 | Millbrook Warehousing | Logistics | US |  | W\nAC-1134 | Fenwick Kitchens | Hospitality | GB |  | L\nAC-1135 | Larch Markets | Retail | DE |  | L\nAC-1136 | Alder Nursing | Care | GB |  | L\nAC-1138 | Fenwick Markets | Retail | CA |  | L\n(136 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 19.4,
+   "kind": "thinking",
+   "text": "I'm noting that some records have null home_region and null acct_id values, which could change the determinations, so I'll check the record_problems view. Next I want to pull the affected set with SQL and review the unresolved items. I'm also lining up the three incidents and their impaired features to build the query around entitlements on the May dates.\n\nI'm building the query as a CTE, using the incident start day from started_at and then limiting to entitlements active on each day. I'm also restricting to customers in the customers view and requiring live workspaces with home_region in the incident regions.\n\n"
+  },
+  {
+   "at": 19.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "\nWITH maj AS (\n  SELECT inc_ref, substr(started_at,1,10) AS d FROM incident_facts\n  WHERE started_at LIKE '2026-05%' AND critical_outage=1 AND impact='outage' AND minutes>=60\n),\nimp AS (\n  SELECT m.inc_ref, m.d, ii.feature_key FROM maj m JOIN incident_impairs ii ON ii.inc_ref=m.inc_ref AND ii.committed=1\n),\nent AS (\n  SELECT DISTINCT i.inc_ref, b.acct_id\n  FROM imp i\n  JOIN benefits_from b ON b.start_date <= i.d AND (b.end_date IS NULL OR b.end_date >= i.d)\n  JOIN product_includes p ON p.sku=b.sku AND p.feature_key=i.feature_key\n),\nhit AS (\n  SELECT e.inc_ref, e.acct_id FROM ent e\n  JOIN account_workspaces w ON w.acct_id=e.acct_id AND w.env='live'\n  JOIN incident_regions r ON r.inc_ref=e.inc_ref AND r.region=w.home_region\n)\nSELECT h.acct_id, c.lifecycle_cd, COUNT(DISTINCT h.inc_ref) AS n, group_concat(DISTINCT h.inc_ref) AS incs\nFROM hit h LEFT JOIN customers c ON c.acct_id=h.acct_id\nGROUP BY h.acct_id ORDER BY n DESC, h.acct_id\n"
+   },
+   "output": "acct_id | lifecycle_cd | n | incs\nAC-1016 | L | 3 | INC-0512-24,INC-0515-25,INC-0502-22\nAC-1001 | L | 2 | INC-0512-24,INC-0515-25\nAC-1006 | L | 2 | INC-0512-24,INC-0515-25\nAC-1010 | L | 2 | INC-0512-24,INC-0515-25\nAC-1028 | L | 2 | INC-0512-24,INC-0515-25\nAC-1031 | L | 2 | INC-0512-24,INC-0515-25\nAC-1033 | L | 2 | INC-0512-24,INC-0515-25\nAC-1046 | L | 2 | INC-0512-24,INC-0515-25\nAC-1048 | L | 2 | INC-0512-24,INC-0515-25\nAC-1053 | L | 2 | INC-0512-24,INC-0515-25\nAC-1057 | L | 2 | INC-0512-24,INC-0515-25\nAC-1060 | L | 2 | INC-0512-24,INC-0515-25\nAC-1061 | L | 2 | INC-0502-22,INC-0512-24\nAC-1062 | L | 2 | INC-0512-24,INC-0515-25\nAC-1069 | L | 2 | INC-0512-24,INC-0515-25\nAC-1072 | L | 2 | INC-0512-24,INC-0515-25\nAC-1073 | W | 2 | INC-0512-24,INC-0515-25\nAC-1078 | L | 2 | INC-0502-22,INC-0512-24\nAC-1080 | L | 2 | INC-0512-24,INC-0515-25\nAC-1093 | L | 2 | INC-0512-24,INC-0515-25\nAC-1094 | L | 2 | INC-0502-22,INC-0512-24\nAC-1099 | L | 2 | INC-0512-24,INC-0515-25\nAC-1101 | L | 2 | INC-0512-24,INC-0515-25\nAC-1108 | L | 2 | INC-0512-24,INC-0515-25\nAC-1114 | W | 2 | INC-0512-24,INC-0515-25\nAC-1128 | L | 2 | INC-0502-22,INC-0512-24\nAC-1136 | L | 2 | INC-0512-24,INC-0515-25\nAC-1002 | W | 1 | INC-0512-24\nAC-1003 | L | 1 | INC-0512-24\nAC-1004 | L | 1 | INC-0512-24\nAC-1005 | L | 1 | INC-0512-24\nAC-1007 | L | 1 | INC-0512-24\nAC-1008 | L | 1 | INC-0512-24\nAC-1009 | L | 1 | INC-0512-24\nAC-1011 | L | 1 | INC-0512-24\nAC-1012 | L | 1 | INC-0512-24\nAC-1013 | L | 1 | INC-0512-24\nAC-1014 | L | 1 | INC-0512-24\nAC-1015 | L | 1 | INC-0512-24\nAC-1017 | L | 1 | INC-0512-24\nAC-1018 | L | 1 | INC-0512-24\nAC-1019 | L | 1 | INC-0512-24\nAC-1020 | L | 1 | INC-0512-24\nAC-1021 | L | 1 | INC-0512-24\nAC-1022 | L | 1 | INC-0512-24\nAC-1023 | L | 1 | INC-0512-24\nAC-1024 | L | 1 | INC-0512-24\nAC-1025 | L | 1 | INC-0512-24\nAC-1026 | L | 1 | INC-0512-24\nAC-1027 | L | 1 | INC-0512-24\nAC-1029 | L | 1 | INC-0512-24\nAC-1030 | L | 1 | INC-0512-24\nAC-1032 | L | 1 | INC-0512-24\nAC-1034 | L | 1 | INC-0512-24\nAC-1035 | L | 1 | INC-0512-24\nAC-1036 | L | 1 | INC-0512-24\nAC-1037 | W | 1 | INC-0512-24\nAC-1038 | L | 1 | INC-0512-24\nAC-1039 | L | 1 | INC-0512-24\nAC-1040 | L | 1 | INC-0512-24\nAC-1041 | L | 1 | INC-0512-24\nAC-1042 | L | 1 | INC-0512-24\nAC-1043 | L | 1 | INC-0512-24\nAC-1044 | L | 1 | INC-0512-24\nAC-1045 | L | 1 | INC-0512-24\nAC-1047 | L | 1 | INC-0512-24\nAC-1049 | L | 1 | INC-0512-24\nAC-1050 | W | 1 | INC-0512-24\nAC-1051 | L | 1 | INC-0512-24\nAC-1052 | L | 1 | INC-0512-24\nAC-1054 | L | 1 | INC-0512-24\nAC-1055 | L | 1 | INC-0512-24\nAC-1056 | L | 1 | INC-0512-24\nAC-1058 | W | 1 | INC-0512-24\nAC-1059 | L | 1 | INC-0512-24\nAC-1063 | L | 1 | INC-0512-24\nAC-1064 | L | 1 | INC-0512-24\nAC-1065 | L | 1 | INC-0512-24\nAC-1066 | W | 1 | INC-0512-24\nAC-1067 | L | 1 | INC-0512-24\nAC-1068 | L | 1 | INC-0512-24\nAC-1070 | L | 1 | INC-0512-24\nAC-1071 | L | 1 | INC-0512-24\nAC-1074 | L | 1 | INC-0512-24\nAC-1075 | L | 1 | INC-0512-24\nAC-1076 | L | 1 | INC-0512-24\nAC-1077 | W | 1 | INC-0512-24\nAC-1079 | L | 1 | INC-0512-24\nAC-1081 | L | 1 | INC-0512-24\nAC-1082 | L | 1 | INC-0512-24\nAC-1083 | L | 1 | INC-0512-24\nAC-1084 | L | 1 | INC-0512-24\nAC-1085 | L | 1 | INC-0512-24\nAC-1086 | L | 1 | INC-0512-24\nAC-1087 | L | 1 | INC-0512-24\nAC-1088 | L | 1 | INC-0512-24\nAC-1089 | L | 1 | INC-0512-24\nAC-1090 | L | 1 | INC-0512-24\nAC-1091 | L | 1 | INC-0512-24\nAC-1092 | W | 1 | INC-0512-24\nAC-1095 | L | 1 | INC-0512-24\nAC-1096 | L | 1 | INC-0512-24\nAC-1097 | L | 1 | INC-0512-24\nAC-1098 | L | 1 | INC-0512-24\nAC-1100 | L | 1 | INC-0512-24\nAC-1102 | L | 1 | INC-0512-24\nAC-1103 | L | 1 | INC-0512-24\nAC-1104 | W | 1 | INC-0512-24\nAC-1106 |  | 1 | INC-0512-24\nAC-1107 | L | 1 | INC-0512-24\nAC-1109 | L | 1 | INC-0512-24\nAC-1110 | L | 1 | INC-0512-24\nAC-1111 | L | 1 | INC-0512-24\nAC-1112 | L | 1 | INC-0512-24\nAC-1113 | L | 1 | INC-0512-24\nAC-1115 | L | 1 | INC-0512-24\nAC-1116 | L | 1 | INC-0512-24\nAC-1117 | L | 1 | INC-0512-24\nAC-1118 | L | 1 | INC-0512-24\nAC-1119 | L | 1 | INC-0512-24\nAC-1121 | L | 1 | INC-0512-24\nAC-1122 | L | 1 | INC-0512-24\nAC-1123 | L | 1 | INC-0512-24\nAC-1124 | L | 1 | INC-0512-24\nAC-1125 | L | 1 | INC-0512-24\nAC-1126 | L | 1 | INC-0512-24\nAC-1127 | L | 1 | INC-0512-24\nAC-1129 | L | 1 | INC-0512-24\nAC-1130 | L | 1 | INC-0512-24\nAC-1132 | L | 1 | INC-0512-24\nAC-1133 | W | 1 | INC-0512-24\nAC-1135 | L | 1 | INC-0512-24\nAC-1138 | L | 1 | INC-0512-24\n(133 rows)",
+   "failed": false,
+   "ms": 9
+  },
+  {
+   "at": 27.5,
+   "kind": "thinking",
+   "text": "I'm checking the entitlement path through benefits_from, which the usable_subscriptions view already filters. Then I'm trying to work out whether AC-1106 is missing from the customers view, since that would mean its lifecycle is null.\n\nI'm now confirming AC-1106 isn't in the customers view at all, so its null lifecycle just means it's a prospect or closed account, which doesn't matter here since it only has one incident. Next I'm looking at workspaces with null home regions, like the ones on AC-1101, AC-1126 and AC-1128, because an incident in an unknown region could push a single-incident customer higher.\n\nI'm checking whether AC-1126 could reach two incidents if its null-region workspace sits in the us or ap region, since I can't tell where that workspace lives. I'll also need to confirm its entitlement to the rest-api or the regional features before deciding.\n\nI'm checking whether AC-1126's entitlements cover the features hit by 0502 and 0515, since its null-region workspace could land it at two incidents. I also want to see whether the other customers with null-region workspaces are flagged in record_problems, and whether prospects belong in the customer answer set. Only customers with lifecycle W, like AC-1073 and AC-1114, are in scope so far.\n\nI'm confirming that customers with a winding-down status still count, so AC-1073 and AC-1114 stay in scope. AC-1016 has its two workspaces, one in ap and one in us, which is fine. Next I'm checking the record_problems table and the workspaces with null home regions.\n\n"
+  },
+  {
+   "at": 27.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM record_problems"
+   },
+   "output": "record | rule | message\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3061.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3064.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3065.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3178.\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3179.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3180.\nAGR-3056 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nAGR-3085 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nINC-0302-11 | IncidentHasEnd | No end time recorded.\nINC-0408-18 | IncidentHasEnd | No end time recorded.\nINC-1101-56 | IncidentHasEnd | No end time recorded.\nt-wainwrigh-910 | WorkspaceHasRegion | No home region recorded.\nt-kestrelnu-085eu | WorkspaceHasRegion | No home region recorded.\nt-emberware-099eu | WorkspaceHasRegion | No home region recorded.\nAC-1105 | CustomerHasBilling | No billing record is linked to this customer.\nAC-1131 | CustomerHasBilling | No billing record is linked to this customer.\nAGR-3181 | AmendmentHasMaster | This amendment points to a master agreement that does not exist.\n700020 | SubscriptionDatesInOrder | This subscription ends before it starts, so it was never active.\n(18 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 27.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT w.*, c.lifecycle_cd FROM account_workspaces w LEFT JOIN customers c ON c.acct_id=w.acct_id WHERE w.env='live' AND (w.home_region IS NULL OR w.acct_id IS NULL)"
+   },
+   "output": "acct_id | tenant_key | home_region | env | lifecycle_cd\nAC-1101 | t-wainwrigh-910 |  | live | L\n | t-cedartave-938 | ap | live | \nAC-1126 | t-kestrelnu-085eu |  | live | L\nAC-1128 | t-emberware-099eu |  | live | L\n | t-ottercour-120 | us | live | \n(5 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 30.9,
+   "kind": "thinking",
+   "text": "I'm sorting out the workspaces that aren't linked to an account yet: a few already have two linked, one has no region, and two have no account ID at all. Since I can't tell whose those two are, I'm checking whether they'd change the result.\n\nI'm checking whether the two workspaces with no account ID could be matched to a customer through the prod_tenants table and the CRM link, since their unknown owners could push a count-1 customer up to 2. I'll also look at the null-region tenant AC-1126 and any labels that prod_tenants might carry.\n\n"
+  },
+  {
+   "at": 30.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_tenants WHERE tenant_key IN ('t-cedartave-938','t-ottercour-120','t-kestrelnu-085eu','t-wainwrigh-910','t-emberware-099eu') OR label LIKE '%cedartave%' OR label LIKE '%ottercour%' OR label LIKE '%Cedar Taverns%' OR label LIKE '%Otter%'"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-hallamott-609 | Hallam Otter Outfitters | 50609 | eu | live\nt-hallamott-609x | Hallam Otter Outfitters trial area | 50609 | uk | sandbox\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live\nt-cedartave-938 | Cedar Taverns | 50938 | ap | live\nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox\nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live\nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live\nt-ottercour-120 | Otter Couriers | 51120 | us | live\nt-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox\n(9 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 30.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE acct_id IN ('AC-1105','AC-1106','AC-1131','AC-1137','AC-1139') OR name LIKE '%Cedar Taverns%' OR name LIKE '%Otter%' OR name LIKE '%Cedar%'"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1020 | Cedar Group | customer | Logistics | NL |  | L\nAC-1021 | Cedar Ashby Freight | customer | Logistics | IE | AC-1020 | L\nAC-1022 | Cedar Ember Warehousing | customer | Logistics | GB | AC-1021 | L\nAC-1023 | Cedar Lomond Warehousing | customer | Logistics | US | AC-1020 | L\nAC-1024 | Cedar Corbel Couriers | customer | Logistics | GB | AC-1023 | L\nAC-1025 | Cedar Barrow Couriers | customer | Logistics | DE | AC-1020 | L\nAC-1026 | Cedar Quarry Warehousing | customer | Logistics | DE | AC-1020 | L\nAC-1058 | Hallam Otter Outfitters | customer | Retail | DE | AC-1053 | W\nAC-1105 | Cedar Taverns | customer | Hospitality | SG |  | L\nAC-1106 | Hazel Care Homes | customer | Care | GB |  | X\nAC-1123 | Cedar Kitchens | customer | Hospitality | GB |  | L\nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L\nAC-1137 | Upton Nursing | customer | Care | US |  | X\nAC-1139 | Millbrook Couriers | partner | Logistics | CA |  | L\n(14 rows)",
+   "failed": false,
+   "ms": 12
+  },
+  {
+   "at": 38.5,
+   "kind": "thinking",
+   "text": "I'm trying to attribute the workspaces with no account ID by matching them through the billing number to the customer's CRM reference. Cedar Taverns looks like the likely owner, since the tenant name matches AC-1105, but that account has no billing record linked, so the CRM connection is still missing.\n\nI'm checking whether the Otter Couriers workspace can be attributed the same way, and AC-1131 also has no billing record linked. That means its entitlements can't be determined, since the guide ties fees and entitlements to billing and subscriptions. I need to decide whether AC-1105 and AC-1131 belong in the left-out list, given that neither appears in my current result.\n\nNow I'm checking whether the Cedar Taverns and Otter Couriers accounts have linked CRM records in the billing customer table, which would let me tie their workspaces to a reliable owner. I'm also looking at the Kestrel workspace in the EU, which has no region recorded, so I can't tell whether it falls under the US or AP incidents yet.\n\nI'm checking whether Kestrel Nursing's EU workspace, now without a recorded region, could have been hit by the 0502 or 0515 incidents. Whether that matters depends on whether AC-1126 is entitled to any impaired features from those incidents at all, so I'm looking at its entitlements before deciding.\n\nI'm pulling the entitlements for Kestrel Nursing, Cedar Taverns, and Otter Couriers, and I'm also checking the billing customer records for these tenants to see whether any of them are linked.\n\n"
+  },
+  {
+   "at": 38.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_customers WHERE cust_no IN (50938,51120,51085,50910,51099) OR crm_ref IN ('AC-1105','AC-1131','AC-1126','AC-1101','AC-1128')"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP\n50938 | CEDAR TAVERNS LTD |  | AUD\n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP\n51099 | EMBER WAREHOUSING | AC-1128 | USD\n51120 | OTTER COURIERS INC |  | USD\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 38.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT b.acct_id, b.sub_no, b.sku, b.start_date, b.end_date, b.own, GROUP_CONCAT(p.feature_key) AS feats FROM benefits_from b JOIN product_includes p ON p.sku=b.sku WHERE b.acct_id IN ('AC-1126','AC-1105','AC-1131') GROUP BY b.acct_id, b.sub_no"
+   },
+   "output": "acct_id | sub_no | sku | start_date | end_date | own | feats\nAC-1126 | 700222 | MP-200 | 2025-01-01 |  | 1 | rota-builder,rota-templates,shift-publish,staff-profiles,leave-requests,web-clock,mobile-rota,email-alerts,shift-swaps,open-shifts,geo-clock,push-alerts,sms-alerts,doc-vault,break-tracking,timesheet-approve\nAC-1126 | 700223 | MX-10 | 2023-05-01 |  | 1 | demand-forecast,auto-staffing,weather-adjust\nAC-1126 | 700224 | MX-50 | 2025-10-01 |  | 1 | labour-dash,absence-trends,custom-reports\n(3 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 47.3,
+   "kind": "thinking",
+   "text": "I'm checking whether AC-1126 was hit by incident 0515: its mobile-rota was impaired by it, and if the workspace region is null, that could mean it was affected too, but I can't confirm that since an unplaced workspace doesn't tell me where it sat. So the confirmed count stands at one, from 0512, with a possible second.\n\nI'm treating AC-1105 and AC-1131 as left out, since they have no billing or account-workspace link and their entitlement can't be determined. AC-1126 is also not on the rest-api feature list from incident 0502, so only the 0515 question remains open for it. AC-1101 and AC-1128 already count as confirmed through their known workspaces.\n\nI'm checking the remaining incidents against the major-outage threshold: 0521 at 50 minutes falls short, 0527 is cosmetic, and INC-0502's 150 minutes qualifies. The final list is AC-1016 (3 incidents), AC-1001, AC-1006, AC-1010, and AC-1028.\n\nI'm going through the rest of the qualifying customer list and counting it up, arriving at 27 in total.\n\nI'm checking the remaining customers against the rest-api and 0512 entitlements, and confirming AC-1128 qualifies through its us workspace. AC-1101 is already counted as two incidents, so its null-region workspace doesn't matter. I'm adding AC-1073 and AC-1114 to the list since winding down still counts as a customer, and leaving out AC-1126, AC-1105, and AC-1131 because their status can't be determined.\n\n"
+  },
+  {
+   "at": 47.3,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1001",
+    "AC-1006",
+    "AC-1010",
+    "AC-1016",
+    "AC-1028",
+    "AC-1031",
+    "AC-1033",
+    "AC-1046",
+    "AC-1048",
+    "AC-1053",
+    "AC-1057",
+    "AC-1060",
+    "AC-1061",
+    "AC-1062",
+    "AC-1069",
+    "AC-1072",
+    "AC-1073",
+    "AC-1078",
+    "AC-1080",
+    "AC-1093",
+    "AC-1094",
+    "AC-1099",
+    "AC-1101",
+    "AC-1108",
+    "AC-1114",
+    "AC-1128",
+    "AC-1136"
+   ],
+   "number": 27,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1126",
+    "AC-1105",
+    "AC-1131"
+   ],
+   "explanation": "Major incidents in May 2026 are critical outages of 60+ minutes that are outages, not slowdowns: INC-0502-22 (sv-api, us), INC-0512-24 (sv-queue, uk/eu/us/ap) and INC-0515-25 (sv-ident, ap). A customer counts as affected if, on the start day, it was entitled to an impaired committed feature and has a live workspace in an incident region (CP-16/17). I counted affected incidents per customer in customers (live or winding down) and kept those with 2 or more. AC-1126 is left out because its only workspace has no home region, so whether it was hit by INC-0515-25 can't be determined. AC-1105 and AC-1131 are left out because they have no linked billing record and their workspace has no account link, so their entitlements can't be determined."
+  }
+ ],
+ "calls": 10,
+ "usd": 0.010402,
+ "usage": {
+  "input": 22,
+  "cache_write": 35344,
+  "cache_read": 167292,
+  "output": 8618
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 47.3
+}
