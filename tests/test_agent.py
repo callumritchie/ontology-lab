@@ -1,5 +1,7 @@
 """The loop, cap, tools and grader, using a scripted stand-in for the model. No network, no cost."""
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace as NS
 
@@ -73,13 +75,23 @@ def test_the_cap_stops_a_run_before_it_overspends(tmp_path):
     assert r["status"] == "budget" and Ledger(tmp_path / "l.jsonl").spent() <= 1.0
 
 
-def test_parallel_calls_share_one_cap(tmp_path):
-    l = Ledger(tmp_path / "l.jsonl", 1.0)
-    held = []
-    with pytest.raises(OverBudget):
-        for _ in range(10):
-            held.append(l.reserve(1000))
-    assert sum(held) <= 1.0
+def test_parallel_calls_wait_for_room_and_never_pass_the_cap(tmp_path):
+    l, peak = Ledger(tmp_path / "l.jsonl", 1.0), []
+
+    def call(_):
+        try:
+            held = l.reserve(1000)
+        except OverBudget:
+            return "stopped"
+        peak.append(l.spent() + l.held)
+        time.sleep(0.01)
+        l.settle(held, {"usd": 0.1})
+        return "ran"
+
+    with ThreadPoolExecutor(8) as ex:
+        got = list(ex.map(call, range(20)))
+    assert max(peak) <= 1.0 and l.spent() <= 1.0 and l.held == pytest.approx(0)
+    assert got.count("ran") >= 6 and "stopped" in got
 
 
 def test_setups_differ_only_in_knowledge():

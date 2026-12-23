@@ -25,7 +25,7 @@ class Ledger:
     """Every paid call is one line on disk. A call must reserve its worst case first, so parallel runs can't overshoot."""
 
     def __init__(self, path=Path(__file__).parent.parent / "evals" / "runs" / "ledger.jsonl", cap=CAP):
-        self.path, self.cap, self.lock, self.held = Path(path), cap, threading.Lock(), 0.0
+        self.path, self.cap, self.lock, self.held = Path(path), cap, threading.Condition(), 0.0
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def spent(self):
@@ -38,9 +38,10 @@ class Ledger:
         p = PRICES[MODEL]
         worst = (input_chars / 2.5 * p["cache_write"] + MAX_TOKENS * p["output"]) / 1e6
         with self.lock:
-            spent = self.spent()
-            if spent + self.held + worst > self.cap:
-                raise OverBudget(f"${spent:.2f} spent, ${self.held:.2f} held, next call could cost ${worst:.2f}, cap ${self.cap:.2f}")
+            while (spent := self.spent()) + self.held + worst > self.cap:
+                if spent + worst > self.cap:
+                    raise OverBudget(f"${spent:.2f} spent, next call could cost ${worst:.2f}, cap ${self.cap:.2f}")
+                self.lock.wait()  # it fits once calls already in flight settle for less than their worst case
             self.held += worst
         return worst
 
@@ -50,3 +51,4 @@ class Ledger:
             if entry:
                 with self.path.open("a") as f:
                     f.write(json.dumps(entry) + "\n")
+            self.lock.notify_all()
