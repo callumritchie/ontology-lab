@@ -3,6 +3,7 @@
     python -m evals.run --split dev --ids L1,R1 --setups ABCD --name pilot
 """
 import argparse
+import fcntl
 import json
 import random
 import threading
@@ -40,6 +41,9 @@ def main():
     if a.split == "test":
         from evals.questions import digest
         assert digest(load()) == (HERE / "test-set.sha256").read_text().strip(), "the test questions changed after they were locked"
+    RUNS.mkdir(exist_ok=True)
+    only_me = (RUNS / ".lock").open("w")
+    fcntl.flock(only_me, fcntl.LOCK_EX | fcntl.LOCK_NB)  # one runner at a time, so the cap covers everything in flight
     ledger = Ledger(**({"cap": min(a.cap, 25.0)} if a.cap else {}))
     qs = [q for q in load() if q["split"] == a.split and (not a.ids or q["id"] in a.ids.split(","))]
     done = {(r["qid"], r["setup"], r["rep"]) for r in results(a.name)}  # a rerun picks up where it stopped

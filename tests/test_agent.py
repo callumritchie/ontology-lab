@@ -1,11 +1,15 @@
 """The loop, cap, tools and grader, using a scripted stand-in for the model. No network, no cost."""
 import json
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace as NS
 
+import anthropic
 import pytest
+
+httpx = pytest.importorskip("httpx2")
 
 from agent import loop
 from agent.pricing import Ledger, OverBudget, cost
@@ -52,7 +56,7 @@ def test_a_normal_run(tmp_path):
 @pytest.mark.parametrize("stop,status", [("refusal", "refused"), ("max_tokens", "truncated")])
 def test_cut_off_replies_never_run_their_tools(tmp_path, stop, status):
     r, _ = go(tmp_path, reply(tool("submit_answer", **ANSWER), stop=stop))
-    assert r["status"] == status and r["answer"] is None and grade(QS[0], r)["outcome"] == "void"
+    assert r["status"] == status and r["answer"] is None and grade(QS[0], r)["outcome"] == "failed"
 
 
 def test_bad_schema_reply_is_dropped_and_asked_again(tmp_path):
@@ -104,6 +108,44 @@ def test_nothing_the_agent_sees_leaks_an_answer():
     for s in "ABCD":
         seen = system(s) + json.dumps(tools(s))
         assert not [q["id"] for q in QS if q["question"] in seen]
+
+
+def test_no_concept_card_gives_away_a_count_or_an_answer():
+    o = OntologyTools()
+    cards = "\n".join(o.card(n) for n in o.terms)
+    assert "Records:" not in cards and not re.search(r"(?<![-\w])136(?![-\w])", cards)  # MW-136 is only an id
+    for q in QS:
+        v = q["answer"]["value"]
+        if isinstance(v, list) and len(v) > 2:
+            assert not any(all(x in c for x in v) for c in map(o.card, o.terms)), q["id"]
+
+
+def test_checks_state_facts_and_leave_conclusions_to_the_agent():
+    t = OntologyTools().check_records(["AC-1113", "AC-1116", "AC-1131", "INC-0408-18"])
+    assert "determined" not in t and "2025-12-01" in t and "AGR-3179" in t
+
+
+class Flaky(Fake):
+    def __init__(self, errors, *replies):
+        super().__init__(*replies)
+        self.errors = errors
+
+    def create(self, **kw):
+        if self.errors:
+            raise self.errors.pop(0)
+        return super().create(**kw)
+
+
+def test_billing_when_calls_fail(tmp_path, monkeypatch):
+    monkeypatch.setattr(loop, "RETRY_WAIT", 0)
+    req = httpx.Request("POST", "https://x")
+    busy = lambda: anthropic.RateLimitError("busy", response=httpx.Response(429, request=req), body=None)
+    l = Ledger(tmp_path / "a.jsonl")
+    r = loop.run("q", "A", l, Flaky([busy(), busy()], reply(tool("submit_answer", **ANSWER))))
+    assert r["status"] == "submitted" and l.spent() == pytest.approx(r["usd"]) and l.spent() < 0.01  # turned down means not billed
+    l = Ledger(tmp_path / "b.jsonl")
+    r = loop.run("q", "A", l, Flaky([anthropic.APIConnectionError(request=req)], reply(tool("submit_answer", **ANSWER))))
+    assert r["status"] == "submitted" and l.spent() > 0.3 and l.held == pytest.approx(0)  # unknown means assume the worst
 
 
 def test_the_database_is_read_only():

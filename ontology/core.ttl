@@ -69,7 +69,7 @@ mp:Standard a mp:ServiceClass ; rdfs:label "Standard" ; skos:altLabel "S2" ; mp:
 mp:Basic a mp:ServiceClass ; rdfs:label "Basic" ; skos:altLabel "S3" ; rdfs:comment "No uptime commitment and no response targets." .
 
 mp:partyTo a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "party to" ; rdfs:domain mp:Account ; rdfs:range mp:Agreement ; skos:definition "An agreement the account signed itself." .
-mp:amends a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "amends" ; rdfs:domain mp:Amendment ; rdfs:range mp:MasterAgreement .
+mp:amends a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "amends" ; rdfs:domain mp:Amendment ; rdfs:comment "Normally a MasterAgreement. Not declared as a range, so that a reference to a missing agreement stays visible as an error." .
 mp:amendedBy a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "amended by" ; owl:inverseOf mp:amends .
 mp:orderedUnder a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "ordered under" ; rdfs:domain mp:OrderForm ; rdfs:range mp:MasterAgreement .
 mp:serviceClass a owl:ObjectProperty ; mp:area "Agreements" ; rdfs:label "service class" ; rdfs:range mp:ServiceClass .
@@ -83,7 +83,7 @@ mp:endsOn a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "ends on" ;
 mp:newEndsOn a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "new end date" ; rdfs:domain mp:Amendment ; rdfs:range xsd:date .
 mp:terminatedOn a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "terminated on" ; rdfs:range xsd:date ; rdfs:comment "First day no longer covered." .
 mp:noticeDays a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "notice period in days" .
-mp:uptimePct a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "negotiated uptime" ; mp:policy "CP-09" ; skos:definition "Replaces the figure that comes with the service class." .
+mp:uptimePct a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "negotiated uptime" ; mp:policy "CP-09" ; skos:definition "Replaces the figure that comes with the service class. This applies to Basic too, which then has an uptime commitment." .
 mp:classUptimePct a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "class uptime commitment" ; rdfs:domain mp:ServiceClass .
 mp:creditCapPct a owl:DatatypeProperty ; mp:area "Agreements" ; rdfs:label "credit cap" ; rdfs:comment "Percent of monthly fees. 20 if not stated." .
 
@@ -166,8 +166,8 @@ mp:Incident a owl:Class ; mp:area "Incidents" ; rdfs:label "Incident" .
 mp:Outage a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Outage" ; mp:policy "CP-18" ; mp:countsAtRate 1.0 ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:impact ; owl:hasValue "outage" ] ; skos:definition "Counts in full towards downtime." .
 mp:Slowdown a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Slowdown" ; skos:altLabel "degraded" ; mp:policy "CP-18" ; mp:countsAtRate 0.5 ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:impact ; owl:hasValue "degraded" ] ; skos:definition "Counts at half its length, after taking off maintenance." .
 mp:CosmeticFault a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Cosmetic fault" ; mp:policy "CP-18" ; mp:countsAtRate 0.0 ; owl:equivalentClass [ a owl:Restriction ; owl:onProperty mp:impact ; owl:hasValue "cosmetic" ] ; skos:definition "Counts for nothing." .
-mp:CriticalOutage a owl:Class ; mp:area "Incidents" ; rdfs:label "Critical outage" ; rdfs:subClassOf mp:Outage ; mp:policy "CP-28" ; skos:altLabel "major incident" ;
-    skos:definition "An outage that takes down a critical service, directly or through the chain. It is a major incident if it also lasted 60 minutes or more." ;
+mp:CriticalOutage a owl:Class ; mp:area "Incidents" ; rdfs:label "Critical outage" ; rdfs:subClassOf mp:Outage ; mp:policy "CP-28" ;
+    skos:definition "An outage that takes down a critical service, directly or through the chain. Not every one is a major incident: that also depends on how long it lasted. See procedure FindMajorIncidents." ;
     owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( mp:Outage [ a owl:Restriction ; owl:onProperty mp:takesDown ; owl:someValuesFrom mp:CriticalService ] ) ] .
 mp:ExcusedIncident a owl:Class ; mp:area "Incidents" ; rdfs:subClassOf mp:Incident ; rdfs:label "Excused incident" ; mp:policy "CP-20" ;
     skos:definition "Caused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused." ;
@@ -244,9 +244,11 @@ mp:BandLarge a mp:CreditBand ; mp:shortfallOver 1.0 ; mp:creditPct 25 .
 mp:Procedure a owl:Class ; mp:area "Procedures" ; rdfs:label "Procedure" ; skos:definition "How to work out something that isn't stored." .
 mp:uses a owl:AnnotationProperty ; rdfs:label "uses" .
 mp:FindGoverningAgreement a mp:Procedure ; rdfs:label "Find the governing agreement" ; skos:altLabel "which contract applies" ; mp:policy "CP-04" , "CP-10" ; mp:uses mp:coverCandidate , mp:ownedBy , mp:amendedBy , mp:serviceClass ;
-    rdfs:comment "1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the account holding it has two of its own master agreements in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day." .
+    rdfs:comment "1. Take the account's coverCandidate agreements in force on the day. 2. Its own (partyTo) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day." .
 mp:FindAffectedCustomers a mp:Procedure ; rdfs:label "Find who an incident affected" ; skos:altLabel "impact" ; mp:policy "CP-16" , "CP-17" ; mp:uses mp:impairs , mp:benefitsFrom , mp:includes , mp:hasWorkspace , mp:inRegion ;
     rdfs:comment "A customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions." .
+mp:FindMajorIncidents a mp:Procedure ; rdfs:label "Find major incidents" ; skos:altLabel "major incident" ; mp:policy "CP-28" ; mp:uses mp:CriticalOutage , mp:startedAt , mp:endedAt ;
+    rdfs:comment "A major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts." .
 mp:CalculateUptime a mp:Procedure ; rdfs:label "Calculate monthly uptime" ; skos:altLabel "availability" , "SLA breach" , "breach" ; mp:policy "CP-18" , "CP-19" , "CP-20" , "CP-21" ; mp:uses mp:Outage , mp:Slowdown , mp:ProtectedWindow , mp:ExcusedIncident , mp:UnclosedIncident ;
     rdfs:comment "For one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach." .
 mp:CalculateCredit a mp:Procedure ; rdfs:label "Calculate a service credit" ; skos:altLabel "compensation" , "refund" ; mp:policy "CP-22" ; mp:uses mp:CreditBand , mp:holds , mp:monthlyFee , mp:creditCapPct ;

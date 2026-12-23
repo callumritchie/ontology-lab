@@ -28,7 +28,7 @@ def test_checks_catch_every_planted_fault(k, tmp_path):
             | {("AmendmentHasMaster", f"agreement/{a}") for a in f["orphan_amendment"]} | {("SubscriptionDatesInOrder", f"subscription/{s}") for s in f["dates_reversed"]})
     assert want <= found
     extra = {r for r in found - want}
-    assert {r for r, _ in extra} == {"MasterStatesClass"} and len(extra) == len(f["no_class"]) + 1  # plus the missing master
+    assert {r for r, _ in extra} == {"MasterStatesClass"} and len(extra) == len(f["no_class"])
 
 
 def test_switching_off_a_rule_removes_only_what_rested_on_it(k):
@@ -47,3 +47,10 @@ def test_no_final_answers_are_stored(k):
 def test_stated_and_inferred_never_overlap(k):
     assert not set(k.source) & set(k.why)
     assert rec("account/AC-1001") in {s for s, _, _ in k.source}
+
+
+def test_protected_windows_never_overlap(k):
+    """Both answer routes subtract each window in turn, which is only right if none overlap."""
+    rows = k.rows("SELECT ?w ?s ?e ?v ?r { ?w a mp:ProtectedWindow ; mp:startedAt ?s ; mp:endedAt ?e ; mp:maintains ?v ; mp:inRegion ?r }")
+    spans = [(r["v"].value, r["r"].value, r["s"].value, r["e"].value) for r in rows]
+    assert not [(a, b) for i, a in enumerate(spans) for b in spans[i + 1:] if a[:2] == b[:2] and a[2] < b[3] and b[2] < a[3]]

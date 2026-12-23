@@ -6,10 +6,12 @@ def _id(x):
 
 
 def grade(q, record):
-    """outcome: right, wrong, or void (never produced an answer to mark)."""
+    """outcome: right, wrong, failed or void.
+    failed: the agent gave up, ran out of steps, refused or was cut off. It counts against the setup, but is reported apart from wrong answers.
+    void: our plumbing broke, so there is nothing to mark. It is rerun, never counted."""
     a = record.get("answer")
     if record["status"] != "submitted" or not a:
-        return dict(outcome="void", why=record["status"])
+        return dict(outcome="void" if record["status"] in ("budget", "error") else "failed", why=record["status"])
     want = q["answer"]
     said_unknown = a.get("status") == "cannot_be_determined"
     if not want["determinable"]:

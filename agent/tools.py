@@ -213,8 +213,6 @@ class OntologyTools:
             lines.append("Properties from it: " + (", ".join(g(RDFS + "domain", n)) or "none declared"))
             if r := g(RDFS + "range", n):
                 lines.append("Properties pointing to it: " + self._coded(r))
-            c = sum(1 for gr in (G_STATED, G_INFERRED) for _ in st.quads_for_pattern(None, A, n, gr))
-            lines.append(f"Records: {c}")
             if inst := [q.subject for q in st.quads_for_pattern(None, A, n, G_ONT)]:
                 for i in inst:
                     facts = "; ".join(f"{short(q.predicate)} {short(q.object)}" for q in st.quads_for_pattern(i, None, None, G_ONT) if q.predicate != A and q.predicate.value.startswith(ONT) and short(q.predicate) not in ("mp:policy", "mp:uses"))
@@ -268,7 +266,7 @@ class OntologyTools:
                     for q in self.k.store.quads_for_pattern(s, None, None, gr):
                         if isinstance(q.object, ox.NamedNode) and q.predicate.value in (ONT + "partyTo", ONT + "coverCandidate", ONT + "hasWorkspace", ONT + "holds", ONT + "ownedBy", ONT + "amends"):
                             near.setdefault(short(q.object), f"{short(q.object)} ({short(q.predicate)})")
-            bad = {(near[p["record"]], p["rule"], p["message"]) for p in self.problems if p["record"] in near}
+            bad = {(near[p["record"]], p["rule"], p["message"] + (f" Record: {p['value']}." if p["rule"] == "OneMasterAtATime" else "")) for p in self.problems if p["record"] in near}
             out += [f"{n}: {r}. {m}" for n, r, m in sorted(bad)] or [f"{i}: no problems found"]
         return "\n".join(out)
 
@@ -295,4 +293,4 @@ BOOK = [spec("search_handbook", "Search the company handbook, which explains how
         spec("read_handbook_page", "Read one whole handbook page.", page=dict(type="string", enum=[p.stem for p in sorted((ROOT / "data" / "handbook").glob("*.md"))]))]
 ONTO = [spec("look_up_concept", "Look up a business term, property or procedure in the company ontology, which defines how the business works and the policies it follows. Understands synonyms. Returns the five best matches with definitions, how the concept connects to others, and which procedures use it.", term=STR("A word or phrase, or an exact name such as mp:Customer")),
         spec("query_graph", f"Run a SPARQL SELECT or ASK over the company knowledge graph: all company records plus the facts the ontology infers from them. Prefixes mp:, rdf:, rdfs:, xsd: and skos: are already declared. Records carry mp:recordId and usually rdfs:label. Returns up to {MAX_ROWS} rows.", sparql=STR("The query")),
-        spec("check_records", "Check records against the ontology's rules. Reports anything missing or contradictory in them, or directly attached to them, that would stop a question being answered.", ids=dict(type="array", items=dict(type="string"), description="Record IDs such as AC-1001 or INC-0108-01"))]
+        spec("check_records", "Check records against the ontology's rules. Reports anything missing or contradictory in them, or directly attached to them .", ids=dict(type="array", items=dict(type="string"), description="Record IDs such as AC-1001 or INC-0108-01"))]

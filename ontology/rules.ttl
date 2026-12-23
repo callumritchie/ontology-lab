@@ -26,21 +26,22 @@ mp:DeriveUnlinked a sh:NodeShape ; sh:targetClass mp:BillingRecord ; mp:policy "
 mp:DeriveUnanswered a sh:NodeShape ; sh:targetClass mp:SupportCase ; mp:policy "CP-25" ; rdfs:label "A case with no first reply is unanswered" ;
     sh:rule [ a sh:SPARQLRule ; sh:prefixes mp:prefixes ; sh:construct "CONSTRUCT { $this a mp:UnansweredCase } WHERE { $this a mp:SupportCase . FILTER NOT EXISTS { $this mp:firstReplyAt ?r } }" ] .
 
-################  Checks: records that break a rule, so anything resting on them can't be determined
+################  Checks: records that break a rule, each stated as a plain fact. What follows from it is in the policy
 
 mp:OneMasterAtATime a sh:NodeShape ; sh:targetClass mp:Account ; mp:policy "CP-10" ; rdfs:label "Only one own master agreement at a time" ;
-    sh:sparql [ sh:prefixes mp:prefixes ; sh:message "Two of this account's own master agreements overlap, so its governing agreement and service class cannot be determined for those dates." ;
-        sh:select """SELECT DISTINCT $this ?value WHERE { $this mp:partyTo ?value , ?b . ?value a mp:MasterAgreement ; mp:startsOn ?s1 . ?b a mp:MasterAgreement ; mp:startsOn ?s2 . FILTER (?value != ?b)
+    sh:sparql [ sh:prefixes mp:prefixes ; sh:message "Two of this account's own master agreements are both in force from {?from}. Dates before that are not affected." ;
+        sh:select """SELECT $this ?value (MIN(IF(?s1 > ?s2, ?s1, ?s2)) AS ?from) WHERE { $this mp:partyTo ?value , ?b . ?value a mp:MasterAgreement ; mp:startsOn ?s1 . ?b a mp:MasterAgreement ; mp:startsOn ?s2 . FILTER (?value != ?b)
           OPTIONAL { ?value mp:endsOn ?e1 } OPTIONAL { ?b mp:endsOn ?e2 } OPTIONAL { ?value mp:terminatedOn ?t1 } OPTIONAL { ?b mp:terminatedOn ?t2 }
-          FILTER ( COALESCE(?e2, '9999-12-31'^^xsd:date) >= ?s1 && COALESCE(?e1, '9999-12-31'^^xsd:date) >= ?s2 && COALESCE(?t2, '9999-12-31'^^xsd:date) > ?s1 && COALESCE(?t1, '9999-12-31'^^xsd:date) > ?s2 ) }""" ] .
+          OPTIONAL { ?x1 mp:amends ?value ; mp:newEndsOn ?n1 } OPTIONAL { ?x2 mp:amends ?b ; mp:newEndsOn ?n2 }
+          FILTER ( COALESCE(?n2, ?e2, '9999-12-31'^^xsd:date) >= ?s1 && COALESCE(?n1, ?e1, '9999-12-31'^^xsd:date) >= ?s2 && COALESCE(?t2, '9999-12-31'^^xsd:date) > ?s1 && COALESCE(?t1, '9999-12-31'^^xsd:date) > ?s2 ) } GROUP BY $this ?value""" ] .
 mp:MasterStatesClass a sh:NodeShape ; sh:targetClass mp:MasterAgreement ; mp:policy "CP-10" ; rdfs:label "A master agreement states its service class" ;
-    sh:property [ sh:path mp:serviceClass ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "No service class on this master agreement. Unless an amendment supplies one, anything that rests on the class cannot be determined." ] .
+    sh:property [ sh:path mp:serviceClass ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "No service class on this master agreement. An amendment may supply one." ] .
 mp:IncidentHasEnd a sh:NodeShape ; sh:targetClass mp:Incident ; mp:policy "CP-29" ; rdfs:label "An incident has an end time" ;
-    sh:property [ sh:path mp:endedAt ; sh:minCount 1 ; sh:message "No end time recorded, so the length and anything that depends on it cannot be determined." ] .
+    sh:property [ sh:path mp:endedAt ; sh:minCount 1 ; sh:message "No end time recorded." ] .
 mp:WorkspaceHasRegion a sh:NodeShape ; sh:targetClass mp:Workspace ; mp:policy "CP-16" ; rdfs:label "A workspace has a home region" ;
-    sh:property [ sh:path mp:homeRegion ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "No home region recorded, so whether an incident hit this workspace cannot be determined." ] .
+    sh:property [ sh:path mp:homeRegion ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "No home region recorded." ] .
 mp:CustomerHasBilling a sh:NodeShape ; sh:targetClass mp:Customer ; mp:policy "CP-30" ; rdfs:label "A customer has a linked billing record" ;
-    sh:property [ sh:path mp:billedAs ; sh:minCount 1 ; sh:message "No billing record is linked to this customer, so its fees and entitlements cannot be determined." ] .
+    sh:property [ sh:path mp:billedAs ; sh:minCount 1 ; sh:message "No billing record is linked to this customer." ] .
 mp:AmendmentHasMaster a sh:NodeShape ; sh:targetClass mp:Amendment ; mp:policy "CP-07" ; rdfs:label "An amendment sits under a real master agreement" ;
     sh:property [ sh:path ( mp:amends mp:recordId ) ; sh:minCount 1 ; sh:message "This amendment points to a master agreement that does not exist." ] .
 mp:SubscriptionDatesInOrder a sh:NodeShape ; sh:targetClass mp:Subscription ; mp:policy "CP-13" ; rdfs:label "A subscription ends after it starts" ;

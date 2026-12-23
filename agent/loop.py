@@ -1,5 +1,6 @@
 """One agent run: ask, let the model use its tools, stop when it submits an answer. Every step is recorded."""
 import json
+import random
 import time
 import uuid
 
@@ -10,16 +11,17 @@ from agent.setups import Toolbox, system, tools
 
 EFFORT = "medium"
 MAX_CALLS = 30
+MAX_TRIES, RETRY_WAIT = 5, 4
 
 
 def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: None):
     """Returns a full record. status: submitted, no_answer, refused, truncated, step_limit, budget or error."""
-    ledger, client = ledger or Ledger(), client or anthropic.Anthropic(max_retries=4)
+    ledger, client = ledger or Ledger(), client or anthropic.Anthropic(max_retries=0)
     box, rid = Toolbox(setup), uuid.uuid4().hex[:12]
     messages = [{"role": "user", "content": question}]
     out = dict(run_id=rid, tag=tag, setup=setup, model=MODEL, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0,
                usage=dict(input=0, cache_write=0, cache_read=0, output=0), served_by=[])
-    began, nudged, resent = time.time(), False, 0
+    began, nudged, resent, tries = time.time(), False, 0, 0
 
     def step(**s):
         out["steps"].append(dict(at=round(time.time() - began, 1), **s))
@@ -32,21 +34,36 @@ def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: Non
     while True:
         if out["calls"] >= MAX_CALLS:
             return finish("step_limit")
+        retry = None
         try:
             held = ledger.reserve(len(system(setup)) + len(json.dumps(tools(setup))) + sum(len(str(m["content"])) for m in messages))
         except OverBudget as e:
             return finish("budget", error=str(e))
-        entry = None
+        entry = dict(run=rid, tag=tag, setup=setup, model=MODEL, usd=held, note="outcome unknown, recorded at worst case")
         try:
             r = client.messages.create(model=MODEL, max_tokens=MAX_TOKENS, system=[{"type": "text", "text": system(setup), "cache_control": {"type": "ephemeral"}}],
                                        tools=tools(setup), messages=messages, thinking={"type": "adaptive", "display": "summarized"},
                                        output_config={"effort": EFFORT}, cache_control={"type": "ephemeral"})
             u = usage_of(r.usage)
             entry = dict(run=rid, tag=tag, setup=setup, model=r.model, **u, usd=cost(u))
-        except anthropic.APIError as e:
-            return finish("error", error=f"{type(e).__name__}: {e}")
+        except anthropic.APIStatusError as e:  # the API turned it down, so it isn't billed
+            entry = None
+            if e.status_code in (408, 409, 429) or e.status_code >= 500:
+                retry = f"{type(e).__name__}: {e}"
+            else:
+                return finish("error", error=f"{type(e).__name__}: {e}")
+        except anthropic.APIConnectionError as e:  # it may have finished at the other end, so it stays in the ledger
+            out["usd"] += held
+            retry = f"{type(e).__name__}: {e}"
         finally:
             ledger.settle(held, entry)
+        if retry:
+            tries += 1
+            if tries > MAX_TRIES:
+                return finish("error", error=retry)
+            time.sleep(RETRY_WAIT * 2 ** (tries - 1) * random.uniform(0.5, 1))
+            continue
+        tries = 0
         out["calls"] += 1
         out["usd"] += entry["usd"]
         for k in u:
