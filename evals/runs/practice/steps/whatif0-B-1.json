@@ -1,0 +1,377 @@
+{
+ "qid": "whatif0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "9384591b2c07",
+ "tag": "practice/whatif0/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Suppose the Event queue service had also had an outage in the eu region from 09:00 to 15:00 on 18 February 2026, caused by a defect in our software and outside any maintenance window. Which customers would that have pushed into breach for the month who weren't in breach already? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1007",
+   "AC-1014",
+   "AC-1015",
+   "AC-1020",
+   "AC-1021",
+   "AC-1025",
+   "AC-1026",
+   "AC-1029",
+   "AC-1032",
+   "AC-1034",
+   "AC-1035",
+   "AC-1041",
+   "AC-1049",
+   "AC-1051",
+   "AC-1056",
+   "AC-1058",
+   "AC-1064",
+   "AC-1073",
+   "AC-1076",
+   "AC-1079",
+   "AC-1088",
+   "AC-1104",
+   "AC-1108",
+   "AC-1122"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1101",
+   "AC-1109",
+   "AC-1113",
+   "AC-1117",
+   "AC-1128",
+   "AC-1135"
+  ],
+  "explanation": "A 360-minute outage is 0.893% of February's 40,320 minutes, so uptime falls to about 99.1%, below every possible commitment; losing the Event queue takes down Shift sync through a hard dependency and so impairs shift publishing, which is in every plan. I took customers with a live eu workspace and an active plan on 18 February whose governing agreement on 28 February carried an uptime commitment; none of them was already in breach from February's real incidents. Left out: AC-1101 and AC-1128 have a live workspace with no home region, AC-1113 and AC-1117 have two master agreements in force, and AC-1109 and AC-1135 have no service class recorded."
+ },
+ "steps": [
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "03-service-classes"
+   },
+   "output": "# Service classes and uptime\n\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*\n\nSome customers negotiated their own uptime figure, recorded as `uptime_pct` on the master agreement or an amendment. Where there is one, it replaces the figure that comes with the class. This applies to Basic too: a Basic customer with its own figure does have an uptime commitment. *(CP-09)*\n\nA customer with no governing agreement has no uptime commitment and no response targets.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "04-plans-and-entitlement"
+   },
+   "output": "# Plans, add-ons and what customers can use\n\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n**Plans build on each other.** Plus contains everything in Core, Enterprise contains everything in Plus, and Enterprise Group contains everything in Enterprise. The price book lists only what each plan adds, so follow the \"builds on\" link all the way down. Add-ons can build on other add-ons in the same way. *(CP-11)*\n\n**Who a subscription reaches.** Most products (scope O) serve only the account that pays for them. Group products (scope G) serve the paying account and every account beneath it, at any depth. *(CP-12)*\n\n**Is the subscription active?** It has to have started, and any end date must not have passed. The end date itself still counts. After that, look at the state:\n\n- A, active: counts.\n- G, in grace because a payment is late: still counts. We don't cut people off in grace.\n- C, cancelled: still counts up to and including the end date.\n- S, suspended: does not count at all.\n\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "05-incidents-and-impact"
+   },
+   "output": "# Incidents: what broke and who felt it\n\n**Follow the chain.** A service goes down with anything it has a hard dependency on, and that carries on up the chain: if A needs B and B needs C, losing C takes out A. Soft dependencies don't take a service down. *(CP-14)*\n\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n**Major incident** has a precise meaning here: an outage lasting 60 minutes or more that takes down a tier 1 service, either directly or through the dependency chain. A slowdown is never a major incident, however long it lasts. *(CP-28)*\n\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "06-uptime-and-credits"
+   },
+   "output": "# Monthly uptime and service credits\n\nUptime is worked out for each customer and each calendar month.\n\n**Countable minutes.** Start with the incidents that affected the customer and began in that month. An outage counts in full. A slowdown (impact \"degraded\") counts at half its length. A cosmetic fault counts for nothing. *(CP-18)*\n\n**Planned maintenance.** Minutes that fall inside a maintenance window don't count, provided the window was for the same service and the same region and we gave notice at least 5 days before the day it started. Shorter notice gives us no protection, so those minutes count as normal. If a customer has live workspaces in several affected regions, work out the minutes for each region and use the highest. Take the maintenance minutes off before halving a slowdown. *(CP-19)*\n\n**Causes that don't count.** We leave out incidents caused by the customer's own systems (cause code CUS) and by events outside anyone's control such as national telecoms failures (EXT). A failure at one of our own suppliers (SUP) is still our problem and does count. *(CP-20)*\n\n**Uptime and breach.** Monthly uptime is 100% minus the countable minutes as a percentage of all the minutes in that calendar month. An incident belongs entirely to the month it started in. If uptime is below the commitment, that is a **breach**. Use the commitment in force on the last day of the month. No commitment means no breach. *(CP-21)*\n\n**Service credits.** A breach earns a credit, as a percentage of the customer's monthly fees:\n\n- up to and including 0.25 percentage points below the commitment: 5%\n- more than 0.25 and up to 1 point below: 10%\n- more than 1 point below: 25%\n\nThe credit is capped at 20% of monthly fees, unless the agreement or an amendment sets a different cap (`credit_cap_pct`). Monthly fees means the total of the customer's own subscriptions that were active on the last day of the month. Only the account that pays gets a credit, so a subsidiary that uses a parent's group subscription and pays us nothing itself is owed nothing. *(CP-22)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at < '2026-03-02' AND (ended_at >= '2026-01-31' OR ended_at IS NULL)"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0203-06 | Pay calculator down | sv-pay | uk,eu,us,ap | outage | 2026-02-03T01:20 | 2026-02-03T02:30 | EXT\nINC-0208-07 | Translation service down | sv-trans | uk,eu,us,ap | outage | 2026-02-08T09:50 | 2026-02-08T10:08 | SUP\nINC-0215-08 | Rota assistant down | sv-assist | us,ap | outage | 2026-02-15T13:00 | 2026-02-15T13:50 | CHG\nINC-0220-09 | Leave ledger display fault | sv-leave | uk,eu,us,ap | cosmetic | 2026-02-20T07:20 | 2026-02-20T09:50 | SUP\nINC-0225-10 | Search index down | sv-search | ap | outage | 2026-02-25T02:25 | 2026-02-25T09:25 | CAP\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at < '2026-03-02' AND ends_at >= '2026-01-31'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-103 | sv-trans | uk | 2026-02-06 | 2026-02-08T09:20 | 2026-02-08T10:38\nMW-104 | sv-trans | eu | 2026-02-06 | 2026-02-08T09:20 | 2026-02-08T10:38\nMW-105 | sv-trans | us | 2026-02-06 | 2026-02-08T09:20 | 2026-02-08T10:20\nMW-106 | sv-trans | ap | 2026-02-06 | 2026-02-08T09:20 | 2026-02-08T10:50\nMW-107 | sv-search | ap | 2026-02-11 | 2026-02-25T01:55 | 2026-02-25T02:55\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.*, f.name, f.module, f.stage FROM prod_feature_services fs JOIN prod_features f USING(feature_key)"
+   },
+   "output": "feature_key | service_key | role | name | module | stage\nrota-builder | sv-rota | required | Rota builder | Planning | ga\nrota-templates | sv-rota | required | Rota templates | Planning | ga\nshift-publish | sv-sync | required | Shift publishing | Planning | ga\nstaff-profiles | sv-dir | required | Staff profiles | People | ga\nleave-requests | sv-leave | required | Leave requests | People | ga\nweb-clock | sv-clock | required | Web clock-in | Time | ga\nmobile-rota | sv-gate | required | Mobile rota | Planning | ga\nemail-alerts | sv-email | required | Email alerts | Messaging | ga\nshift-swaps | sv-swap | required | Shift swaps | Planning | ga\nopen-shifts | sv-swap | required | Open shift board | Planning | ga\ngeo-clock | sv-clock | required | Location clock-in | Time | ga\ngeo-clock | sv-geo | required | Location clock-in | Time | ga\npush-alerts | sv-push | required | Push alerts | Messaging | ga\nsms-alerts | sv-sms | required | Text alerts | Messaging | ga\ndoc-vault | sv-files | required | Staff document vault | People | ga\nbreak-tracking | sv-clock | required | Break tracking | Time | ga\ntimesheet-approve | sv-clock | required | Timesheet approval | Time | ga\ntimesheet-approve | sv-dir | required | Timesheet approval | Time | ga\nmulti-site | sv-rota | required | Multi-site planning | Planning | ga\naudit-log | sv-audit | required | Audit log | Admin | ga\nsso | sv-ident | required | Single sign-on | Admin | ga\nrole-design | sv-dir | required | Custom roles | Admin | ga\nbulk-import | sv-files | required | Bulk import | Admin | ga\nbulk-import | sv-dir | required | Bulk import | Admin | ga\nmulti-language | sv-trans | required | Multi-language screens | Admin | ga\nrota-assistant | sv-assist | required | Rota assistant | Planning | beta\ngroup-directory | sv-dir | required | Group staff directory | People | ga\ngroup-directory | sv-search | required | Group staff directory | People | ga\nstaff-lending | sv-swap | required | Cross-company staff lending | Planning | ga\nstaff-lending | sv-dir | required | Cross-company staff lending | Planning | ga\ngroup-rollup | sv-rota | required | Group rota roll-up | Planning | ga\ngroup-rollup | sv-lake | required | Group rota roll-up | Planning | ga\ndemand-forecast | sv-demand | required | Demand forecast | Forecasting | ga\nauto-staffing | sv-demand | required | Automatic staffing levels | Forecasting | ga\nauto-staffing | sv-rota | required | Automatic staffing levels | Forecasting | ga\nweather-adjust | sv-weather | required | Weather-adjusted demand | Forecasting | beta\npay-export | sv-pay | required | Pay export | Pay | ga\npay-export | sv-export | required | Pay export | Pay | ga\novertime-rules | sv-pay | required | Overtime rules | Pay | ga\nlegacy-csv | sv-export | required | Classic pay file | Pay | ga\nrest-checks | sv-rules | required | Rest period checks | Compliance | ga\nhours-cap | sv-rules | required | Weekly hours cap | Compliance | ga\nhours-cap | sv-clock | required | Weekly hours cap | Compliance | ga\ninspection-pack | sv-audit | required | Inspection pack | Compliance | ga\ninspection-pack | sv-export | required | Inspection pack | Compliance | ga\nrest-api | sv-api | required | Data API | Integrations | ga\nwebhooks | sv-hooks | required | Webhooks | Integrations | ga\nlegacy-feed | sv-export | required | Nightly data feed | Integrations | ga\nlabour-dash | sv-dash | required | Labour cost dashboard | Insights | ga\nabsence-trends | sv-dash | required | Absence trends | Insights | ga\nabsence-trends | sv-leave | required | Absence trends | Insights | ga\ncustom-reports | sv-lake | required | Report designer | Insights | ga\ngroup-insights | sv-dash | required | Group comparison | Insights | ga\nrota-builder | sv-search | enhancing | Rota builder | Planning | ga\nshift-publish | sv-push | enhancing | Shift publishing | Planning | ga\nstaff-profiles | sv-files | enhancing | Staff profiles | People | ga\nleave-requests | sv-email | enhancing | Leave requests | People | ga\nmobile-rota | sv-push | enhancing | Mobile rota | Planning | ga\nshift-swaps | sv-push | enhancing | Shift swaps | Planning | ga\nopen-shifts | sv-geo | enhancing | Open shift board | Planning | ga\ndoc-vault | sv-search | enhancing | Staff document vault | People | ga\nmulti-site | sv-geo | enhancing | Multi-site planning | Planning | ga\ndemand-forecast | sv-weather | enhancing | Demand forecast | Forecasting | ga\ncustom-reports | sv-export | enhancing | Report designer | Insights | ga\n(64 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT sku, group_concat(feature_key) f FROM prod_sku_features GROUP BY sku"
+   },
+   "output": "sku | f\nMP-100 | rota-builder,rota-templates,shift-publish,staff-profiles,leave-requests,web-clock,mobile-rota,email-alerts\nMP-200 | shift-swaps,open-shifts,geo-clock,push-alerts,sms-alerts,doc-vault,break-tracking,timesheet-approve\nMP-300 | multi-site,audit-log,sso,role-design,bulk-import,multi-language,rota-assistant\nMP-350 | group-directory,staff-lending,group-rollup\nMX-10 | demand-forecast,auto-staffing,weather-adjust\nMX-20 | pay-export,overtime-rules,legacy-csv\nMX-30 | rest-checks,hours-cap,inspection-pack\nMX-40 | rest-api,webhooks,legacy-feed\nMX-50 | labour-dash,absence-trends,custom-reports\nMX-55 | group-insights\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT term_key, term_value, count(*) n FROM crm_agreement_terms GROUP BY 1,2"
+   },
+   "output": "term_key | term_value | n\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 27.4,
+   "kind": "thinking",
+   "text": "The sv-queue outage of 360 minutes works out to about 0.893% of the month, which leaves uptime at 99.107%, below any commitment level. I'm listing the services it knocked out: queue, sync, clock, swap, notify, push, sms, email, pay, audit, and hooks. The February translation outage was 18 minutes, but the notice given two days ahead means it doesn't count, so I'm checking whether the remaining 0.0446% downtime puts uptime at 99.9554% against a possible 99.95% commitment.\n\nI'm checking the search outage next: 420 minutes, minus a 30-minute maintenance window, leaves 390 minutes, which breaches the 0.967% threshold for customers entitled to group-directory with an ap workspace. I'm also sorting out which features the outages touched, and that leaves some customers with unknown region workspaces that I can't classify yet, so I'm turning to the data itself, checking tenant environments, billing links, and CRM reference formats for duplicates.\n\n"
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT env, home_region, count(*), sum(bill_cust_no IS NULL) FROM prod_tenants GROUP BY 1,2"
+   },
+   "output": "env | home_region | count(*) | sum(bill_cust_no IS NULL)\nlive |  | 3 | 0\nlive | ap | 24 | 0\nlive | eu | 42 | 0\nlive | uk | 48 | 0\nlive | us | 38 | 0\nsandbox | ap | 8 | 0\nsandbox | eu | 8 | 0\nsandbox | uk | 8 | 0\nsandbox | us | 15 | 0\n(9 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_customers WHERE crm_ref IS NULL OR crm_ref NOT IN (SELECT acct_id FROM crm_accounts) OR crm_ref IN (SELECT crm_ref FROM bill_customers GROUP BY 1 HAVING count(*)>1)"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency\n50938 | CEDAR TAVERNS LTD |  | AUD\n51120 | OTTER COURIERS INC |  | USD\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, lifecycle_cd, count(*) FROM crm_accounts GROUP BY 1,2"
+   },
+   "output": "kind | lifecycle_cd | count(*)\ncustomer | L | 125\ncustomer | P | 4\ncustomer | W | 11\ncustomer | X | 2\ninternal | L | 6\npartner | L | 6\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT state, count(*), min(start_date), max(start_date), min(end_date), max(end_date), sum(end_date IS NULL) FROM bill_subscriptions GROUP BY 1"
+   },
+   "output": "state | count(*) | min(start_date) | max(start_date) | min(end_date) | max(end_date) | sum(end_date IS NULL)\nA | 210 | 2023-01-01 | 2026-10-01 |  |  | 210\nC | 36 | 2023-01-01 | 2026-12-01 | 2026-01-28 | 2026-12-28 | 0\nG | 13 | 2023-03-01 | 2025-08-01 |  |  | 13\nS | 6 | 2023-01-01 | 2025-03-01 |  |  | 6\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, count(*), sum(under_agr_id IS NULL), min(starts_on), max(starts_on), sum(starts_on IS NULL), sum(signed_on IS NULL) FROM crm_agreements GROUP BY 1"
+   },
+   "output": "kind | count(*) | sum(under_agr_id IS NULL) | min(starts_on) | max(starts_on) | sum(starts_on IS NULL) | sum(signed_on IS NULL)\namendment | 35 | 0 | 2026-01-11 | 2026-12-01 | 0 | 0\nmaster | 85 | 85 | 2023-01-01 | 2026-10-01 | 0 | 0\norder | 55 | 0 | 2025-01-01 | 2026-12-01 | 0 | 0\npilot | 6 | 6 | 2026-07-01 | 2026-07-01 | 0 | 0\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.*, b.crm_ref, a.name, a.kind, a.lifecycle_cd, a.parent_acct_id FROM prod_tenants t LEFT JOIN bill_customers b ON b.cust_no=t.bill_cust_no LEFT JOIN crm_accounts a ON a.acct_id=b.crm_ref WHERE t.home_region IS NULL OR t.home_region NOT IN ('uk','eu','us','ap') OR b.crm_ref IS NULL"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env | crm_ref | name | kind | lifecycle_cd | parent_acct_id\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live | AC-1101 | Wainwright Couriers | customer | L | \nt-cedartave-938 | Cedar Taverns | 50938 | ap | live |  |  |  |  | \nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox |  |  |  |  | \nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live | AC-1126 | Kestrel Nursing | customer | L | \nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live | AC-1128 | Ember Warehousing | customer | L | \nt-ottercour-120 | Otter Couriers | 51120 | us | live |  |  |  |  | \nt-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox |  |  |  |  | \n(7 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE up(acct,anc,d) AS (SELECT acct_id,acct_id,0 FROM crm_accounts UNION ALL SELECT up.acct,a.parent_acct_id,d+1 FROM up JOIN crm_accounts a ON a.acct_id=up.anc WHERE a.parent_acct_id IS NOT NULL AND d<12),\nt AS (SELECT b.crm_ref acct, group_concat(DISTINCT ifnull(t.home_region,'?')) regs FROM prod_tenants t JOIN bill_customers b ON b.cust_no=t.bill_cust_no WHERE t.env='live' GROUP BY 1),\nent AS (SELECT up.acct, group_concat(DISTINCT CASE WHEN s.start_date<='2026-02-18' AND (s.end_date IS NULL OR s.end_date>='2026-02-18') THEN s.sku END) s18, group_concat(DISTINCT CASE WHEN s.start_date<='2026-02-25' AND (s.end_date IS NULL OR s.end_date>='2026-02-25') THEN s.sku END) s25 FROM up JOIN bill_customers b ON b.crm_ref=up.anc JOIN bill_subscriptions s ON s.cust_no=b.cust_no JOIN bill_skus k ON k.sku=s.sku WHERE s.state<>'S' AND (up.d=0 OR k.scope_cd='G') GROUP BY 1)\nSELECT a.acct_id,a.parent_acct_id par,t.regs,ent.s18,ent.s25 FROM crm_accounts a JOIN t ON t.acct=a.acct_id LEFT JOIN ent ON ent.acct=a.acct_id WHERE a.kind='customer' AND a.lifecycle_cd IN ('L','W') AND (regs LIKE '%eu%' OR regs LIKE '%?%') ORDER BY 1"
+   },
+   "output": "acct_id | par | regs | s18 | s25\nAC-1002 | AC-1001 | eu | MP-300,MX-10 | MP-300,MX-10\nAC-1003 | AC-1002 | eu | MP-300,MX-30,MX-40 | MP-300,MX-30,MX-40\nAC-1004 | AC-1001 | eu | MP-100,MX-10 | MP-100,MX-10\nAC-1007 | AC-1006 | eu | MP-350 | MP-350\nAC-1010 | AC-1009 | ap,eu | MP-350 | MP-350\nAC-1014 | AC-1011 | eu | MP-350 | MP-350\nAC-1015 | AC-1011 | eu | MP-350,MX-40 | MP-350,MX-40\nAC-1020 |  | eu | MP-350,MX-10,MX-30 | MP-350,MX-10,MX-30\nAC-1021 | AC-1020 | eu | MP-350 | MP-350\nAC-1025 | AC-1020 | eu | MP-350,MX-30 | MP-350,MX-30\nAC-1026 | AC-1020 | eu | MP-350,MX-30,MX-10 | MP-350,MX-30,MX-10\nAC-1029 | AC-1027 | uk,eu | MP-300,MX-30 | MP-300,MX-30\nAC-1032 |  | eu | MP-350,MX-40,MX-50,MX-55 | MP-350,MX-40,MX-50,MX-55\nAC-1034 | AC-1032 | eu | MP-350,MX-55,MX-10 | MP-350,MX-55,MX-10\nAC-1035 | AC-1034 | eu | MP-350,MX-55,MX-40 | MP-350,MX-55,MX-40\nAC-1041 | AC-1040 | eu | MP-350,MX-55 | MP-350,MX-55\nAC-1049 | AC-1048 | us,eu | MP-350,MX-55 | MP-350,MX-55\nAC-1051 | AC-1050 | eu,uk | MP-350,MX-55 | MP-350,MX-55\nAC-1056 | AC-1053 | eu | MP-100,MX-40 | MP-100,MX-40\nAC-1058 | AC-1053 | eu | MP-100,MX-50 | MP-100,MX-50\nAC-1064 | AC-1063 | eu | MP-350,MX-55,MX-20 | MP-350,MX-55,MX-20\nAC-1069 | AC-1068 | eu,ap | MP-100 | MP-100\nAC-1073 | AC-1071 | ap,eu | MP-100,MX-10 | MP-100,MX-10\nAC-1076 | AC-1075 | eu | MP-350,MX-55 | MP-350,MX-55\nAC-1079 |  | eu | MP-350,MX-40,MX-20 | MP-350,MX-40,MX-20\nAC-1086 | AC-1084 | eu | MP-200 | MP-200\nAC-1088 |  | eu | MP-350,MX-10,MX-20,MX-55 | MP-350,MX-10,MX-20,MX-55\nAC-1090 | AC-1088 | eu | MP-350,MX-55 | MP-350,MX-55\nAC-1091 | AC-1088 | eu | MP-350,MX-55 | MP-350,MX-55\nAC-1095 | AC-1094 | eu | MP-100,MX-40 | MP-100,MX-40\nAC-1096 | AC-1094 | eu | MP-200,MX-30 | MP-200,MX-30\nAC-1101 |  | ?,ap | MP-100,MX-10 | MP-100,MX-10\nAC-1104 |  | eu | MP-300,MX-10,MX-50 | MP-300,MX-10,MX-50\nAC-1107 |  | eu | MP-100,MX-10 | MP-100,MX-10\nAC-1108 |  | ap,eu | MP-300,MX-40 | MP-300,MX-40\nAC-1109 |  | eu | MP-200 | MP-200\nAC-1112 |  | eu | MP-200 | MP-200\nAC-1113 |  | eu | MP-100,MX-10,MX-20 | MP-100,MX-10,MX-20\nAC-1117 |  | eu | MP-100,MX-20 | MP-100,MX-20\nAC-1118 |  | eu | MP-200,MX-40,MX-10,MX-20 | MP-200,MX-40,MX-10,MX-20\nAC-1122 |  | eu | MP-200,MX-10 | MP-200,MX-10\nAC-1125 |  | eu | MP-300,MX-10 | MP-300,MX-10\nAC-1126 |  | uk,? | MP-200,MX-10,MX-50 | MP-200,MX-10,MX-50\nAC-1128 |  | us,? | MP-100,MX-40,MX-30 | MP-100,MX-40,MX-30\nAC-1135 |  | eu | MP-200,MX-30 | MP-200,MX-30\n(45 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH am AS (SELECT * FROM crm_agreements WHERE kind='amendment' AND starts_on<='2026-02-28'),\nm AS (SELECT * FROM crm_agreements WHERE kind='master')\nSELECT m.agr_id,m.acct_id,m.starts_on,m.ends_on,m.terminated_on, (SELECT group_concat(term_key||'='||term_value) FROM crm_agreement_terms t WHERE t.agr_id=m.agr_id AND term_key IN ('service_class','uptime_pct','group_cover','ends_on')) terms, (SELECT group_concat(am.agr_id||'/'||am.signed_on||'/'||am.starts_on||'/'||ifnull(am.terminated_on,'')||'/'||ifnull(am.ends_on,'')||':'||t.term_key||'='||t.term_value,' ; ') FROM am JOIN crm_agreement_terms t ON t.agr_id=am.agr_id WHERE am.under_agr_id=m.agr_id) amend FROM m WHERE m.starts_on<='2026-02-28' AND ((SELECT count(*) FROM am WHERE am.under_agr_id=m.agr_id)>0 OR ((m.ends_on IS NULL OR m.ends_on>='2026-02-28') AND (m.terminated_on IS NULL OR m.terminated_on>'2026-02-28'))) ORDER BY 2"
+   },
+   "output": "agr_id | acct_id | starts_on | ends_on | terminated_on | terms | amend\nAGR-3001 | AC-1001 | 2025-08-01 |  |  | service_class=S1,group_cover=N | \nAGR-3002 | AC-1002 | 2023-09-01 |  |  | service_class=S3,group_cover=N | \nAGR-3003 | AC-1005 | 2023-11-01 | 2026-10-31 |  | service_class=S3,group_cover=N | \nAGR-3004 | AC-1006 | 2024-05-01 | 2027-04-30 |  | service_class=S2,group_cover=Y | \nAGR-3005 | AC-1010 | 2025-12-01 |  |  | service_class=S3,group_cover=Y | \nAGR-3006 | AC-1011 | 2023-07-01 | 2027-06-30 |  | service_class=S2,group_cover=Y | \nAGR-3007 | AC-1012 | 2024-05-01 | 2027-04-30 |  | service_class=S1,group_cover=N | \nAGR-3008 | AC-1015 | 2024-06-01 | 2028-05-31 |  | service_class=S2,group_cover=N | \nAGR-3009 | AC-1016 | 2024-07-01 | 2027-06-30 |  | service_class=S1,group_cover=N | \nAGR-3010 | AC-1019 | 2023-05-01 | 2026-04-30 |  | service_class=S2,group_cover=N | \nAGR-3011 | AC-1020 | 2023-01-01 | 2026-12-31 | 2026-04-15 | service_class=S1,group_cover=Y | AGR-3099/2026-01-06/2026-01-11//:credit_cap_pct=30 ; AGR-3100/2026-02-14/2026-02-14//:service_class=S2\nAGR-3012 | AC-1027 | 2025-04-01 |  |  | service_class=S2,group_cover=N | \nAGR-3013 | AC-1028 | 2023-05-01 |  | 2026-04-15 | service_class=S1,group_cover=N | \nAGR-3014 | AC-1029 | 2025-11-01 | 2028-10-31 |  | service_class=S2,group_cover=Y | \nAGR-3015 | AC-1030 | 2023-04-01 | 2026-03-31 |  | service_class=S3,group_cover=N | \nAGR-3016 | AC-1031 | 2023-10-01 | 2026-09-30 |  | service_class=S3,group_cover=Y | \nAGR-3017 | AC-1032 | 2024-05-01 | 2028-04-30 |  | service_class=S2,group_cover=Y | \nAGR-3018 | AC-1033 | 2025-04-01 |  |  | service_class=S3,group_cover=Y | \nAGR-3019 | AC-1034 | 2025-03-01 | 2028-02-29 |  | service_class=S1,group_cover=Y | \nAGR-3020 | AC-1036 | 2023-06-01 | 2027-05-31 |  | service_class=S1,group_cover=Y | \nAGR-3021 | AC-1039 | 2025-03-01 |  |  | service_class=S2,group_cover=Y | \nAGR-3022 | AC-1042 | 2023-05-01 | 2027-04-30 |  | service_class=S3,group_cover=N | \nAGR-3023 | AC-1045 | 2025-02-01 | 2028-01-31 |  | service_class=S1,group_cover=Y | \nAGR-3024 | AC-1047 | 2023-04-01 |  |  | service_class=S3,group_cover=N | \nAGR-3025 | AC-1051 | 2025-12-01 |  |  | service_class=S1,group_cover=N | \nAGR-3026 | AC-1053 | 2023-12-01 | 2026-11-30 |  | service_class=S2,group_cover=Y | \nAGR-3027 | AC-1056 | 2024-09-01 | 2028-08-31 |  | service_class=S2,group_cover=N | \nAGR-3028 | AC-1057 | 2023-01-01 | 2026-12-31 |  | service_class=S2,group_cover=N | \nAGR-3029 | AC-1059 | 2023-03-01 |  |  | service_class=S2,group_cover=Y | \nAGR-3030 | AC-1060 | 2023-01-01 | 2026-12-31 |  | service_class=S1,group_cover=Y | \nAGR-3031 | AC-1062 | 2023-08-01 |  |  | service_class=S2,group_cover=N | \nAGR-3032 | AC-1063 | 2024-01-01 | 2027-12-31 |  | service_class=S1,group_cover=Y | \nAGR-3033 | AC-1067 | 2024-04-01 | 2027-03-31 |  | service_class=S2,group_cover=N | \nAGR-3034 | AC-1068 | 2024-06-01 |  |  | service_class=S2,group_cover=N | \nAGR-3035 | AC-1071 | 2025-12-01 |  |  | service_class=S1,group_cover=Y | \nAGR-3036 | AC-1072 | 2025-02-01 | 2028-01-31 |  | service_class=S3,group_cover=N | \nAGR-3037 | AC-1075 | 2023-06-01 | 2027-05-31 |  | service_class=S2,group_cover=Y | \nAGR-3038 | AC-1079 | 2024-10-01 |  |  | service_class=S2,group_cover=Y | \nAGR-3039 | AC-1080 | 2025-08-01 |  |  | service_class=S1,group_cover=N | \nAGR-3040 | AC-1084 | 2023-09-01 | 2027-08-31 |  | service_class=S1,group_cover=N | \nAGR-3041 | AC-1088 | 2023-08-01 |  |  | service_class=S1,group_cover=N | \nAGR-3042 | AC-1092 | 2023-07-01 | 2026-06-30 |  | service_class=S1,group_cover=Y | \nAGR-3043 | AC-1094 | 2023-12-01 |  |  | service_class=S1,group_cover=N | AGR-3135/2026-02-17/2026-02-17//:uptime_pct=99.95\nAGR-3044 | AC-1097 | 2024-05-01 |  |  | service_class=S1,group_cover=N | \nAGR-3045 | AC-1098 | 2023-12-01 | 2026-11-30 |  | service_class=S2,group_cover=N | \nAGR-3046 | AC-1099 | 2024-06-01 | 2027-05-31 |  | service_class=S2,group_cover=N | AGR-3138/2026-01-21/2026-01-21//:uptime_pct=99.95\nAGR-3047 | AC-1100 | 2024-02-01 |  | 2026-08-15 | service_class=S1,group_cover=N | \nAGR-3048 | AC-1101 | 2023-06-01 |  |  | service_class=S2,group_cover=N | \nAGR-3051 | AC-1104 | 2024-03-01 | 2026-06-30 |  | service_class=S1,group_cover=N | \nAGR-3053 | AC-1105 | 2023-11-01 | 2026-10-31 |  | service_class=S1,group_cover=N | \nAGR-3055 | AC-1108 | 2023-09-01 | 2027-08-31 |  | service_class=S2,group_cover=N | \nAGR-3056 | AC-1109 | 2023-05-01 |  |  | group_cover=N | \nAGR-3057 | AC-1110 | 2024-08-01 |  |  | service_class=S1,group_cover=N | \nAGR-3058 | AC-1111 | 2023-04-01 |  |  | service_class=S1,group_cover=N | \nAGR-3059 | AC-1112 | 2024-02-01 | 2026-05-31 |  | service_class=S3,group_cover=N | \nAGR-3061 | AC-1113 | 2025-02-01 |  |  | service_class=S2,group_cover=N | \nAGR-3179 | AC-1113 | 2025-12-01 |  |  | service_class=S1,group_cover=N | \nAGR-3062 | AC-1114 | 2023-11-01 |  |  | service_class=S2,group_cover=N | AGR-3158/2026-02-09/2026-02-14//:credit_cap_pct=10\nAGR-3063 | AC-1115 | 2025-07-01 |  |  | service_class=S2,group_cover=N | \nAGR-3064 | AC-1116 | 2025-02-01 |  |  | service_class=S1,group_cover=N | \nAGR-3180 | AC-1116 | 2025-12-01 |  |  | service_class=S3,group_cover=N | \nAGR-3065 | AC-1117 | 2025-02-01 |  |  | service_class=S3,group_cover=N | \nAGR-3178 | AC-1117 | 2025-12-01 |  |  | service_class=S1,group_cover=N | \nAGR-3066 | AC-1118 | 2024-11-01 |  |  | service_class=S3,group_cover=N | \nAGR-3068 | AC-1120 | 2024-10-01 | 2027-09-30 |  | service_class=S1,group_cover=N | \nAGR-3069 | AC-1121 | 2023-02-01 |  |  | service_class=S3,group_cover=N | \nAGR-3070 | AC-1122 | 2024-10-01 |  |  | service_class=S2,group_cover=N | \nAGR-3071 | AC-1123 | 2023-10-01 | 2026-07-31 |  | service_class=S2,group_cover=N | \nAGR-3074 | AC-1125 | 2024-03-01 |  | 2026-10-15 | service_class=S3,group_cover=N | \nAGR-3075 | AC-1126 | 2023-10-01 | 2026-09-30 |  | service_class=S3,group_cover=N | \nAGR-3077 | AC-1128 | 2025-08-01 | 2029-07-31 |  | service_class=S2,group_cover=N | \nAGR-3079 | AC-1131 | 2023-01-01 | 2026-03-31 |  | service_class=S2,group_cover=N | \nAGR-3081 | AC-1132 | 2025-09-01 | 2029-08-31 |  | service_class=S3,group_cover=N | \nAGR-3082 | AC-1133 | 2024-10-01 | 2026-09-30 |  | service_class=S3,group_cover=N | \nAGR-3084 | AC-1134 | 2024-04-01 |  | 2026-06-15 | service_class=S1,group_cover=N | \nAGR-3085 | AC-1135 | 2024-03-01 | 2027-02-28 |  | group_cover=N | \nAGR-3086 | AC-1136 | 2023-02-01 |  |  | service_class=S1,group_cover=N | \nAGR-3087 | AC-1138 | 2023-08-01 | 2026-07-31 |  | service_class=S2,group_cover=N | \n(78 rows)",
+   "failed": false,
+   "ms": 9
+  },
+  {
+   "at": 27.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id, parent_acct_id, kind, lifecycle_cd FROM crm_accounts WHERE parent_acct_id IS NOT NULL OR acct_id IN (SELECT parent_acct_id FROM crm_accounts)"
+   },
+   "output": "acct_id | parent_acct_id | kind | lifecycle_cd\nAC-1001 |  | customer | L\nAC-1002 | AC-1001 | customer | W\nAC-1003 | AC-1002 | customer | L\nAC-1004 | AC-1001 | customer | L\nAC-1005 | AC-1001 | customer | L\nAC-1006 |  | customer | L\nAC-1007 | AC-1006 | customer | L\nAC-1008 | AC-1007 | customer | L\nAC-1009 | AC-1006 | customer | L\nAC-1010 | AC-1009 | customer | L\nAC-1011 |  | customer | L\nAC-1012 | AC-1011 | customer | L\nAC-1013 | AC-1012 | customer | L\nAC-1014 | AC-1011 | customer | L\nAC-1015 | AC-1011 | customer | L\nAC-1016 |  | customer | L\nAC-1017 | AC-1016 | customer | L\nAC-1018 | AC-1016 | customer | L\nAC-1019 | AC-1018 | customer | L\nAC-1020 |  | customer | L\nAC-1021 | AC-1020 | customer | L\nAC-1022 | AC-1021 | customer | L\nAC-1023 | AC-1020 | customer | L\nAC-1024 | AC-1023 | customer | L\nAC-1025 | AC-1020 | customer | L\nAC-1026 | AC-1020 | customer | L\nAC-1027 |  | customer | L\nAC-1028 | AC-1027 | customer | L\nAC-1029 | AC-1027 | customer | L\nAC-1030 | AC-1027 | customer | L\nAC-1031 | AC-1030 | customer | L\nAC-1032 |  | customer | L\nAC-1033 | AC-1032 | customer | L\nAC-1034 | AC-1032 | customer | L\nAC-1035 | AC-1034 | customer | L\nAC-1036 |  | customer | L\nAC-1037 | AC-1036 | customer | W\nAC-1038 | AC-1036 | customer | L\nAC-1039 |  | customer | L\nAC-1040 | AC-1039 | customer | L\nAC-1041 | AC-1040 | customer | L\nAC-1042 | AC-1039 | customer | L\nAC-1043 | AC-1042 | customer | L\nAC-1044 | AC-1039 | customer | L\nAC-1045 |  | customer | L\nAC-1046 | AC-1045 | customer | L\nAC-1047 | AC-1046 | customer | L\nAC-1048 | AC-1045 | customer | L\nAC-1049 | AC-1048 | customer | L\nAC-1050 | AC-1045 | customer | W\nAC-1051 | AC-1050 | customer | L\nAC-1052 | AC-1045 | customer | L\nAC-1053 |  | customer | L\nAC-1054 | AC-1053 | customer | L\nAC-1055 | AC-1054 | customer | L\nAC-1056 | AC-1053 | customer | L\nAC-1057 | AC-1056 | customer | L\nAC-1058 | AC-1053 | customer | W\nAC-1059 | AC-1058 | customer | L\nAC-1060 |  | customer | L\nAC-1061 | AC-1060 | customer | L\nAC-1062 | AC-1060 | customer | L\nAC-1063 |  | customer | L\nAC-1064 | AC-1063 | customer | L\nAC-1065 | AC-1064 | customer | L\nAC-1066 | AC-1063 | customer | W\nAC-1067 | AC-1063 | customer | L\nAC-1068 |  | customer | L\nAC-1069 | AC-1068 | customer | L\nAC-1070 | AC-1068 | customer | L\nAC-1071 |  | customer | L\nAC-1072 | AC-1071 | customer | L\nAC-1073 | AC-1071 | customer | W\nAC-1074 | AC-1073 | customer | L\nAC-1075 |  | customer | L\nAC-1076 | AC-1075 | customer | L\nAC-1077 | AC-1075 | customer | W\nAC-1078 | AC-1075 | customer | L\nAC-1079 |  | customer | L\nAC-1080 | AC-1079 | customer | L\nAC-1081 | AC-1079 | customer | L\nAC-1082 | AC-1079 | customer | L\nAC-1083 | AC-1082 | customer | L\nAC-1084 |  | customer | L\nAC-1085 | AC-1084 | customer | L\nAC-1086 | AC-1084 | customer | L\nAC-1087 | AC-1084 | customer | L\nAC-1088 |  | customer | L\nAC-1089 | AC-1088 | customer | L\nAC-1090 | AC-1088 | customer | L\nAC-1091 | AC-1088 | customer | L\nAC-1092 | AC-1088 | customer | W\nAC-1093 | AC-1092 | customer | L\nAC-1094 |  | customer | L\nAC-1095 | AC-1094 | customer | L\nAC-1096 | AC-1094 | customer | L\nAC-1097 | AC-1096 | customer | L\n(97 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 43.3,
+   "kind": "thinking",
+   "text": "Checking the AC-1113, AC-1117, AC-1109, and AC-1135 cases, the master list only drops amended ends_on entries whose amendment begins after February, and any amendment starting by February is already handled by the OR condition. AC-1113 and AC-1117 each have two masters, so they stay undetermined, and AC-1109 and AC-1135 have no class and no amendment by February, so they're undetermined too. Next I'm going through the individual entries, starting with 1002 and 1003.\n\nGoing through the remaining entries, I'm flagging 1007, 1014, 1015, 1020 through 1026, 1029, 1032, 1034, 1035, 1041, 1049, 1051, 1056, 1058, 1064, 1073, 1076, and 1079 as adding to the breach list. Several others, like 1004, 1069, 1086, 1090, 1091, 1095, and 1096, fall away because their parents aren't breaches, and 1010 is out since it's S3.\n\nGoing through the last few entries, I'm marking 1104, 1108, and 1122 as adding to the breach list, while 1107, 1112, 1118, 1125, and 1126 don't qualify. 1101 and 1128 stay undetermined, so they're left out, and I'm wondering whether the existing incident translations need checking too.\n\nI'm checking the remaining cases: the Cedar and Otter billing accounts only touch the ap and us tenants, so they aren't affected, and the label linking them doesn't change that. The undetermined set is 1101, 1109, 1113, 1117, 1128, and 1135, and none of those were already in breach. I also confirmed that every entry on the list has an affected feature.\n\nI'm confirming that every entry on the list has an affected feature, and that none of the ended entries are left with a null end date. I'm also double-checking the 1020 master's ended_on date of 2026-04-15, which holds up. Then I'm tallying the breach list: twenty-four entries, from 1007 through 1122.\n\n"
+  },
+  {
+   "at": 43.3,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1007",
+    "AC-1014",
+    "AC-1015",
+    "AC-1020",
+    "AC-1021",
+    "AC-1025",
+    "AC-1026",
+    "AC-1029",
+    "AC-1032",
+    "AC-1034",
+    "AC-1035",
+    "AC-1041",
+    "AC-1049",
+    "AC-1051",
+    "AC-1056",
+    "AC-1058",
+    "AC-1064",
+    "AC-1073",
+    "AC-1076",
+    "AC-1079",
+    "AC-1088",
+    "AC-1104",
+    "AC-1108",
+    "AC-1122"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1101",
+    "AC-1109",
+    "AC-1113",
+    "AC-1117",
+    "AC-1128",
+    "AC-1135"
+   ],
+   "explanation": "A 360-minute outage is 0.893% of February's 40,320 minutes, so uptime falls to about 99.1%, below every possible commitment; losing the Event queue takes down Shift sync through a hard dependency and so impairs shift publishing, which is in every plan. I took customers with a live eu workspace and an active plan on 18 February whose governing agreement on 28 February carried an uptime commitment; none of them was already in breach from February's real incidents. Left out: AC-1101 and AC-1128 have a live workspace with no home region, AC-1113 and AC-1117 have two master agreements in force, and AC-1109 and AC-1135 have no service class recorded."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.228373,
+ "usage": {
+  "input": 8,
+  "cache_write": 22624,
+  "cache_read": 13504,
+  "output": 5626
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 43.3
+}

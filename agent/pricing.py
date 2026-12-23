@@ -4,7 +4,12 @@ import threading
 from pathlib import Path
 
 MODEL = "claude-opus-5-6"
-PRICES = {MODEL: dict(input=4.0, cache_write=5.0, cache_read=0.20, output=20.0)}  # US dollars per million tokens, 5-minute cache
+HAIKU = "claude-haiku-5-5"
+PRICES = {  # US dollars per million tokens, 5-minute cache
+    MODEL: dict(input=4.0, cache_write=5.0, cache_read=0.20, output=20.0),
+    HAIKU: dict(input=0.10, cache_write=0.125, cache_read=0.01, output=0.50),
+}
+LONG = {HAIKU: (100_000, 5)}  # a prompt over this many tokens, cached ones included, costs this many times more
 CAP = 25.0
 MAX_TOKENS = 16000
 
@@ -18,7 +23,9 @@ def usage_of(u):
 
 
 def cost(usage, model=MODEL):
-    return sum(usage[k] * p for k, p in PRICES[model].items()) / 1e6
+    limit, times = LONG.get(model, (float("inf"), 1))
+    prompt = usage["input"] + usage["cache_write"] + usage["cache_read"]
+    return sum(usage[k] * p for k, p in PRICES[model].items()) / 1e6 * (times if prompt > limit else 1)
 
 
 class Ledger:
@@ -33,10 +40,9 @@ class Ledger:
             return 0.0
         return sum(json.loads(l)["usd"] for l in self.path.read_text().splitlines() if l.strip())
 
-    def reserve(self, input_chars):
+    def reserve(self, input_chars, model=MODEL):
         """Hold the most this call could cost: every input token written to the cache, and the longest allowed reply."""
-        p = PRICES[MODEL]
-        worst = (input_chars / 2.5 * p["cache_write"] + MAX_TOKENS * p["output"]) / 1e6
+        worst = cost(dict(input=0, cache_write=input_chars / 2.5, cache_read=0, output=MAX_TOKENS), model)
         with self.lock:
             while (spent := self.spent()) + self.held + worst > self.cap:
                 if spent + worst > self.cap:

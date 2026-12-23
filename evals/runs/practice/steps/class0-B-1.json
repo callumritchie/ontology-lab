@@ -1,0 +1,237 @@
+{
+ "qid": "class0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "b18cb1ea3561",
+ "tag": "practice/class0/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Which customers had a different service class on 1 January 2026 than on 1 June 2026? Treat having no governing agreement as a class of its own. Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1019",
+   "AC-1020",
+   "AC-1021",
+   "AC-1022",
+   "AC-1023",
+   "AC-1024",
+   "AC-1025",
+   "AC-1026",
+   "AC-1028",
+   "AC-1030",
+   "AC-1102",
+   "AC-1111",
+   "AC-1112"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1109",
+   "AC-1113",
+   "AC-1116",
+   "AC-1117",
+   "AC-1135"
+  ],
+  "explanation": "For each live or winding-down customer I found the governing master agreement on both dates (own first, then up the chain with group cover), applied amendments started by then, and compared classes, counting no agreement as its own class. AC-1113, AC-1116 and AC-1117 have two own masters in force, and AC-1109 and AC-1135 have a governing agreement with no class recorded, so these can't be determined (CP-10). AC-1098 has an amendment (AGR-3181) pointing to AGR-9999, which is not on file; I treated it as not changing AC-1098's own master, so its class is unchanged."
+ },
+ "steps": [
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "03-service-classes"
+   },
+   "output": "# Service classes and uptime\n\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*\n\nSome customers negotiated their own uptime figure, recorded as `uptime_pct` on the master agreement or an amendment. Where there is one, it replaces the figure that comes with the class. This applies to Basic too: a Basic customer with its own figure does have an uptime commitment. *(CP-09)*\n\nA customer with no governing agreement has no uptime commitment and no response targets.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "09-renewals"
+   },
+   "output": "# Renewals and notice\n\nAn agreement with an end date can be stopped by giving notice. The **last day to give notice** is the end date minus the notice period in days (`notice_days`). Take account of any amendments that have started, since they may change the notice period or the end date. An open-ended agreement has no last day for notice. *(CP-27)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT term_key, term_value, count(*) FROM crm_agreement_terms GROUP BY 1,2"
+   },
+   "output": "term_key | term_value | count(*)\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, lifecycle_cd, count(*), count(parent_acct_id) FROM crm_accounts GROUP BY 1,2"
+   },
+   "output": "kind | lifecycle_cd | count(*) | count(parent_acct_id)\ncustomer | L | 125 | 69\ncustomer | P | 4 | 0\ncustomer | W | 11 | 8\ncustomer | X | 2 | 0\ninternal | L | 6 | 0\npartner | L | 6 | 0\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, count(*), count(under_agr_id), count(terminated_on), sum(ends_on is null), sum(signed_on is null), sum(starts_on is null) FROM crm_agreements GROUP BY 1"
+   },
+   "output": "kind | count(*) | count(under_agr_id) | count(terminated_on) | sum(ends_on is null) | sum(signed_on is null) | sum(starts_on is null)\namendment | 35 | 35 | 0 | 35 | 0 | 0\nmaster | 85 | 0 | 5 | 37 | 0 | 0\norder | 55 | 55 | 0 | 55 | 0 | 0\npilot | 6 | 0 | 0 | 0 | 0 | 0\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 17.4,
+   "kind": "thinking",
+   "text": "I'm checking that the 85 masters each have a group cover, which they do. Next I'm working out how an amendment's new end date applies from its start, including the case where an amendment itself might be amended, and whether any amendment ended nothing. I'm also planning a SQL query for the date the amendment takes effect, and noting that \"two agreements with group cover in force\" at the company can't be determined yet.\n\nI'm settling the case where a company has two of its own masters in force, one with group cover: the subsidiary goes with the one that has group cover, which works. Then I'm outputting both dates for every customer.\n\n"
+  },
+  {
+   "at": 17.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE d(d) AS (VALUES('2026-01-01'),('2026-06-01')),\nt AS (SELECT d.d, m.agr_id mid, x.term_key k, x.term_value v, row_number() OVER (PARTITION BY d.d,m.agr_id,x.term_key ORDER BY (a.kind='amendment') DESC, a.signed_on DESC, a.starts_on DESC) rn\n FROM d JOIN crm_agreements m ON m.kind='master' JOIN crm_agreements a ON a.agr_id=m.agr_id OR (a.under_agr_id=m.agr_id AND a.kind='amendment' AND a.starts_on<=d.d)\n JOIN crm_agreement_terms x ON x.agr_id=a.agr_id),\nf AS (SELECT d.d, m.agr_id, m.acct_id, \n (SELECT v FROM t WHERE t.d=d.d AND mid=m.agr_id AND k='service_class' AND rn=1) cls,\n (SELECT v FROM t WHERE t.d=d.d AND mid=m.agr_id AND k='group_cover' AND rn=1) gc\n FROM d JOIN crm_agreements m ON m.kind='master' WHERE m.starts_on<=d.d AND (m.terminated_on IS NULL OR m.terminated_on>d.d)\n AND coalesce((SELECT v FROM t WHERE t.d=d.d AND mid=m.agr_id AND k='ends_on' AND rn=1), m.ends_on,'9999')>=d.d),\nup(acct,anc,lvl) AS (SELECT acct_id,acct_id,0 FROM crm_accounts WHERE kind='customer' AND lifecycle_cd IN('L','W')\n UNION ALL SELECT up.acct,c.parent_acct_id,lvl+1 FROM up JOIN crm_accounts c ON c.acct_id=up.anc WHERE c.parent_acct_id IS NOT NULL),\ng AS (SELECT up.acct,f.d,lvl,count(*) n,group_concat(f.agr_id) agr,max(coalesce(cls,'MISSING')) cls FROM up JOIN f ON f.acct_id=up.anc AND (lvl=0 OR gc='Y') GROUP BY 1,2,3),\nr AS (SELECT acct,d,agr,CASE WHEN n>1 THEN 'CONFLICT' ELSE cls END cls FROM g WHERE lvl=(SELECT min(lvl) FROM g g2 WHERE g2.acct=g.acct AND g2.d=g.d)),\nz AS (SELECT c.acct_id, c.name, coalesce(a.cls,'NONE') c1, a.agr a1, coalesce(b.cls,'NONE') c2, b.agr a2 FROM crm_accounts c LEFT JOIN r a ON a.acct=c.acct_id AND a.d='2026-01-01' LEFT JOIN r b ON b.acct=c.acct_id AND b.d='2026-06-01' WHERE c.kind='customer' AND c.lifecycle_cd IN('L','W'))\nSELECT * FROM z WHERE c1<>c2 OR c1 IN('CONFLICT','MISSING') OR c2 IN('CONFLICT','MISSING')"
+   },
+   "output": "acct_id | name | c1 | a1 | c2 | a2\nAC-1019 | Bramble Silver Stores | S2 | AGR-3010 | NONE | \nAC-1020 | Cedar Group | S1 | AGR-3011 | NONE | \nAC-1021 | Cedar Ashby Freight | S1 | AGR-3011 | NONE | \nAC-1022 | Cedar Ember Warehousing | S1 | AGR-3011 | NONE | \nAC-1023 | Cedar Lomond Warehousing | S1 | AGR-3011 | NONE | \nAC-1024 | Cedar Corbel Couriers | S1 | AGR-3011 | NONE | \nAC-1025 | Cedar Barrow Couriers | S1 | AGR-3011 | NONE | \nAC-1026 | Cedar Quarry Warehousing | S1 | AGR-3011 | NONE | \nAC-1028 | Corbel Ashby Stores | S1 | AGR-3013 | NONE | \nAC-1030 | Corbel Silver Markets | S3 | AGR-3015 | NONE | \nAC-1102 | Wainwright Hotels | S3 | AGR-3049 | NONE | \nAC-1109 | Yarrow Warehousing | MISSING | AGR-3056 | MISSING | AGR-3056\nAC-1111 | Juniper Warehousing | S1 | AGR-3058 | S2 | AGR-3058\nAC-1112 | Tarn Hotels | S3 | AGR-3059 | S1 | AGR-3060\nAC-1113 | Stanton Leisure | CONFLICT | AGR-3061,AGR-3179 | CONFLICT | AGR-3061,AGR-3179\nAC-1116 | Millbrook Grocers | CONFLICT | AGR-3064,AGR-3180 | CONFLICT | AGR-3064,AGR-3180\nAC-1117 | Fairlea Outfitters | CONFLICT | AGR-3065,AGR-3178 | CONFLICT | AGR-3065,AGR-3178\nAC-1135 | Larch Markets | MISSING | AGR-3085 | MISSING | AGR-3085\n(18 rows)",
+   "failed": false,
+   "ms": 18
+  },
+  {
+   "at": 17.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, t.term_key, t.term_value, m.kind mk, m.starts_on ms, m.ends_on me FROM crm_agreements a LEFT JOIN crm_agreement_terms t USING(agr_id) LEFT JOIN crm_agreements m ON m.agr_id=a.under_agr_id WHERE a.kind='amendment' ORDER BY a.under_agr_id"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value | mk | ms | me\nAGR-3090 | AC-1002 | amendment | AGR-3002 | 2026-08-01 | 2026-08-01 |  |  | service_class | S1 | master | 2023-09-01 | \nAGR-3093 | AC-1010 | amendment | AGR-3005 | 2026-02-18 | 2026-03-04 |  |  | credit_cap_pct | 30 | master | 2025-12-01 | \nAGR-3099 | AC-1020 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  | credit_cap_pct | 30 | master | 2023-01-01 | 2026-12-31\nAGR-3100 | AC-1020 | amendment | AGR-3011 | 2026-02-14 | 2026-02-14 |  |  | service_class | S2 | master | 2023-01-01 | 2026-12-31\nAGR-3105 | AC-1031 | amendment | AGR-3016 | 2026-03-18 | 2026-03-23 |  |  | credit_cap_pct | 30 | master | 2023-10-01 | 2026-09-30\nAGR-3106 | AC-1032 | amendment | AGR-3017 | 2026-11-03 | 2026-11-17 |  |  | service_class | S2 | master | 2024-05-01 | 2028-04-30\nAGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  | ends_on | 2027-09-28 | master | 2023-06-01 | 2027-05-31\nAGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  | notice_days | 75 | master | 2023-06-01 | 2027-05-31\nAGR-3112 | AC-1039 | amendment | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  | notice_days | 45 | master | 2025-03-01 | \nAGR-3116 | AC-1051 | amendment | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  | ends_on | 2027-05-28 | master | 2025-12-01 | \nAGR-3117 | AC-1053 | amendment | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  | notice_days | 45 | master | 2023-12-01 | 2026-11-30\nAGR-3118 | AC-1056 | amendment | AGR-3027 | 2026-09-01 | 2026-09-01 |  |  | uptime_pct | 99.95 | master | 2024-09-01 | 2028-08-31\nAGR-3119 | AC-1057 | amendment | AGR-3028 | 2026-06-19 | 2026-07-03 |  |  | uptime_pct | 99.7 | master | 2023-01-01 | 2026-12-31\nAGR-3120 | AC-1059 | amendment | AGR-3029 | 2026-09-05 | 2026-09-10 |  |  | ends_on | 2027-12-28 | master | 2023-03-01 | \nAGR-3125 | AC-1072 | amendment | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  | notice_days | 120 | master | 2025-02-01 | 2028-01-31\nAGR-3130 | AC-1084 | amendment | AGR-3040 | 2026-03-24 | 2026-03-29 |  |  | credit_cap_pct | 10 | master | 2023-09-01 | 2027-08-31\nAGR-3131 | AC-1088 | amendment | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | uptime_pct | 99.95 | master | 2023-08-01 | \nAGR-3133 | AC-1092 | amendment | AGR-3042 | 2026-08-20 | 2026-08-20 |  |  | notice_days | 120 | master | 2023-07-01 | 2026-06-30\nAGR-3135 | AC-1094 | amendment | AGR-3043 | 2026-02-17 | 2026-02-17 |  |  | uptime_pct | 99.95 | master | 2023-12-01 | \nAGR-3138 | AC-1099 | amendment | AGR-3046 | 2026-01-21 | 2026-01-21 |  |  | uptime_pct | 99.95 | master | 2024-06-01 | 2027-05-31\nAGR-3139 | AC-1099 | amendment | AGR-3046 | 2026-03-30 | 2026-03-30 |  |  | service_class | S2 | master | 2024-06-01 | 2027-05-31\nAGR-3144 | AC-1104 | amendment | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | uptime_pct | 99.95 | master | 2026-07-01 | 2028-06-30\nAGR-3145 | AC-1104 | amendment | AGR-3052 | 2026-06-04 | 2026-06-04 |  |  | service_class | S2 | master | 2026-07-01 | 2028-06-30\nAGR-3147 | AC-1105 | amendment | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  | notice_days | 120 | master | 2023-11-01 | 2026-10-31\nAGR-3150 | AC-1109 | amendment | AGR-3056 | 2026-11-21 | 2026-11-26 |  |  | uptime_pct | 99.95 | master | 2023-05-01 | \nAGR-3153 | AC-1111 | amendment | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | uptime_pct | 99.7 | master | 2023-04-01 | \nAGR-3154 | AC-1111 | amendment | AGR-3058 | 2026-04-14 | 2026-04-14 |  |  | service_class | S2 | master | 2023-04-01 | \nAGR-3156 | AC-1113 | amendment | AGR-3061 | 2026-03-16 | 2026-03-30 |  |  | credit_cap_pct | 10 | master | 2025-02-01 | \nAGR-3158 | AC-1114 | amendment | AGR-3062 | 2026-02-09 | 2026-02-14 |  |  | credit_cap_pct | 10 | master | 2023-11-01 | \nAGR-3163 | AC-1120 | amendment | AGR-3068 | 2026-11-06 | 2026-11-11 |  |  | service_class | S1 | master | 2024-10-01 | 2027-09-30\nAGR-3167 | AC-1126 | amendment | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  | credit_cap_pct | 30 | master | 2023-10-01 | 2026-09-30\nAGR-3169 | AC-1131 | amendment | AGR-3080 | 2026-04-21 | 2026-05-05 |  |  | service_class | S2 | master | 2026-04-01 | 2028-03-31\nAGR-3174 | AC-1135 | amendment | AGR-3085 | 2026-05-12 | 2026-05-26 |  |  |  |  | master | 2024-03-01 | 2027-02-28\nAGR-3175 | AC-1136 | amendment | AGR-3086 | 2026-05-01 | 2026-05-06 |  |  | notice_days | 45 | master | 2023-02-01 | \nAGR-3181 | AC-1098 | amendment | AGR-9999 | 2026-05-05 | 2026-05-05 |  |  | service_class | S1 |  |  | \n(35 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 17.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, c.name, c.parent_acct_id, c.lifecycle_cd, (SELECT group_concat(term_key||'='||term_value) FROM crm_agreement_terms t WHERE t.agr_id=a.agr_id) terms FROM crm_agreements a JOIN crm_accounts c USING(acct_id) WHERE a.kind='master' ORDER BY acct_id"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | name | parent_acct_id | lifecycle_cd | terms\nAGR-3001 | AC-1001 | master |  | 2025-07-15 | 2025-08-01 |  |  | Alder Group |  | L | service_class=S1,group_cover=N,notice_days=60\nAGR-3002 | AC-1002 | master |  | 2023-08-26 | 2023-09-01 |  |  | Alder Ashby Markets | AC-1001 | W | service_class=S3,group_cover=N,notice_days=60\nAGR-3003 | AC-1005 | master |  | 2023-10-27 | 2023-11-01 | 2026-10-31 |  | Alder Silver Markets | AC-1001 | L | service_class=S3,group_cover=N,notice_days=90\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | Ashby Group |  | L | service_class=S2,group_cover=Y,notice_days=90\nAGR-3005 | AC-1010 | master |  | 2025-11-21 | 2025-12-01 |  |  | Ashby Wainwright Stores | AC-1009 | L | service_class=S3,group_cover=Y,notice_days=30\nAGR-3006 | AC-1011 | master |  | 2023-06-27 | 2023-07-01 | 2027-06-30 |  | Barrow Group |  | L | service_class=S2,group_cover=Y,notice_days=30\nAGR-3007 | AC-1012 | master |  | 2024-04-15 | 2024-05-01 | 2027-04-30 |  | Barrow Eastgate Clinics | AC-1011 | L | service_class=S1,group_cover=N,notice_days=90\nAGR-3008 | AC-1015 | master |  | 2024-05-10 | 2024-06-01 | 2028-05-31 |  | Barrow Heron Care Homes | AC-1011 | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3009 | AC-1016 | master |  | 2024-06-13 | 2024-07-01 | 2027-06-30 |  | Bramble Group |  | L | service_class=S1,group_cover=N,notice_days=60\nAGR-3010 | AC-1019 | master |  | 2023-04-10 | 2023-05-01 | 2026-04-30 |  | Bramble Silver Stores | AC-1018 | L | service_class=S2,group_cover=N,notice_days=90\nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | Cedar Group |  | L | service_class=S1,group_cover=Y,notice_days=90\nAGR-3012 | AC-1027 | master |  | 2025-03-21 | 2025-04-01 |  |  | Corbel Group |  | L | service_class=S2,group_cover=N,notice_days=90\nAGR-3013 | AC-1028 | master |  | 2023-04-20 | 2023-05-01 |  | 2026-04-15 | Corbel Ashby Stores | AC-1027 | L | service_class=S1,group_cover=N,notice_days=60\nAGR-3014 | AC-1029 | master |  | 2025-10-13 | 2025-11-01 | 2028-10-31 |  | Corbel Stanton Stores | AC-1027 | L | service_class=S2,group_cover=Y,notice_days=30\nAGR-3015 | AC-1030 | master |  | 2023-03-10 | 2023-04-01 | 2026-03-31 |  | Corbel Silver Markets | AC-1027 | L | service_class=S3,group_cover=N,notice_days=30\nAGR-3016 | AC-1031 | master |  | 2023-09-25 | 2023-10-01 | 2026-09-30 |  | Corbel Pemberton Grocers | AC-1030 | L | service_class=S3,group_cover=Y,notice_days=30\nAGR-3017 | AC-1032 | master |  | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | Dunmore Group |  | L | service_class=S2,group_cover=Y,notice_days=30\nAGR-3018 | AC-1033 | master |  | 2025-03-10 | 2025-04-01 |  |  | Dunmore Sorrel Taverns | AC-1032 | L | service_class=S3,group_cover=Y,notice_days=90\nAGR-3019 | AC-1034 | master |  | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | Dunmore Ashby Leisure | AC-1032 | L | service_class=S1,group_cover=Y,notice_days=60\nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | Ember Group |  | L | service_class=S1,group_cover=Y,notice_days=60\nAGR-3021 | AC-1039 | master |  | 2025-02-18 | 2025-03-01 |  |  | Fenwick Group |  | L | service_class=S2,group_cover=Y,notice_days=60\nAGR-3022 | AC-1042 | master |  | 2023-04-16 | 2023-05-01 | 2027-04-30 |  | Fenwick Saddler Haulage | AC-1039 | L | service_class=S3,group_cover=N,notice_days=30\nAGR-3023 | AC-1045 | master |  | 2025-01-15 | 2025-02-01 | 2028-01-31 |  | Garnet Group |  | L | service_class=S1,group_cover=Y,notice_days=90\nAGR-3024 | AC-1047 | master |  | 2023-03-07 | 2023-04-01 |  |  | Garnet Thistle Outfitters | AC-1046 | L | service_class=S3,group_cover=N,notice_days=90\nAGR-3025 | AC-1051 | master |  | 2025-11-13 | 2025-12-01 |  |  | Garnet Hallam Grocers | AC-1050 | L | service_class=S1,group_cover=N,notice_days=90\nAGR-3026 | AC-1053 | master |  | 2023-11-26 | 2023-12-01 | 2026-11-30 |  | Hallam Group |  | L | service_class=S2,group_cover=Y,notice_days=90\nAGR-3027 | AC-1056 | master |  | 2024-08-11 | 2024-09-01 | 2028-08-31 |  | Hallam Hallam Outfitters | AC-1053 | L | service_class=S2,group_cover=N,notice_days=90\nAGR-3028 | AC-1057 | master |  | 2022-12-13 | 2023-01-01 | 2026-12-31 |  | Hallam Wainwright Outfitters | AC-1056 | L | service_class=S2,group_cover=N,notice_days=60\nAGR-3029 | AC-1059 | master |  | 2023-02-06 | 2023-03-01 |  |  | Hallam Tarn Outfitters | AC-1058 | L | service_class=S2,group_cover=Y,notice_days=60\nAGR-3030 | AC-1060 | master |  | 2022-12-19 | 2023-01-01 | 2026-12-31 |  | Hazel Group |  | L | service_class=S1,group_cover=Y,notice_days=30\nAGR-3031 | AC-1062 | master |  | 2023-07-26 | 2023-08-01 |  |  | Hazel Alder Hotels | AC-1060 | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3032 | AC-1063 | master |  | 2023-12-16 | 2024-01-01 | 2027-12-31 |  | Ivybridge Group |  | L | service_class=S1,group_cover=Y,notice_days=30\nAGR-3033 | AC-1067 | master |  | 2024-03-26 | 2024-04-01 | 2027-03-31 |  | Ivybridge Linden Markets | AC-1063 | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3034 | AC-1068 | master |  | 2024-05-07 | 2024-06-01 |  |  | Kestrel Group |  | L | service_class=S2,group_cover=N,notice_days=90\nAGR-3035 | AC-1071 | master |  | 2025-11-06 | 2025-12-01 |  |  | Larch Group |  | L | service_class=S1,group_cover=Y,notice_days=30\nAGR-3036 | AC-1072 | master |  | 2025-01-26 | 2025-02-01 | 2028-01-31 |  | Larch Saddler Taverns | AC-1071 | L | service_class=S3,group_cover=N,notice_days=60\nAGR-3037 | AC-1075 | master |  | 2023-05-18 | 2023-06-01 | 2027-05-31 |  | Lomond Group |  | L | service_class=S2,group_cover=Y,notice_days=30\nAGR-3038 | AC-1079 | master |  | 2024-09-16 | 2024-10-01 |  |  | Merrow Group |  | L | service_class=S2,group_cover=Y,notice_days=90\nAGR-3039 | AC-1080 | master |  | 2025-07-15 | 2025-08-01 |  |  | Merrow Orchard Warehousing | AC-1079 | L | service_class=S1,group_cover=N,notice_days=30\nAGR-3040 | AC-1084 | master |  | 2023-08-07 | 2023-09-01 | 2027-08-31 |  | Norbury Group |  | L | service_class=S1,group_cover=N,notice_days=30\nAGR-3041 | AC-1088 | master |  | 2023-07-17 | 2023-08-01 |  |  | Orchard Group |  | L | service_class=S1,group_cover=N,notice_days=60\nAGR-3042 | AC-1092 | master |  | 2023-06-15 | 2023-07-01 | 2026-06-30 |  | Orchard Barrow Kitchens | AC-1088 | W | service_class=S1,group_cover=Y,notice_days=60\nAGR-3043 | AC-1094 | master |  | 2023-11-22 | 2023-12-01 |  |  | Pemberton Group |  | L | service_class=S1,group_cover=N,notice_days=60\nAGR-3044 | AC-1097 | master |  | 2024-04-09 | 2024-05-01 |  |  | Pemberton Copper Couriers | AC-1096 | L | service_class=S1,group_cover=N,notice_days=30\nAGR-3045 | AC-1098 | master |  | 2023-11-11 | 2023-12-01 | 2026-11-30 |  | Ivybridge Hotels |  | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3046 | AC-1099 | master |  | 2024-05-16 | 2024-06-01 | 2027-05-31 |  | Tarn Care Homes |  | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3047 | AC-1100 | master |  | 2024-01-19 | 2024-02-01 |  | 2026-08-15 | Yarrow Couriers |  | L | service_class=S1,group_cover=N,notice_days=30\nAGR-3048 | AC-1101 | master |  | 2023-05-19 | 2023-06-01 |  |  | Wainwright Couriers |  | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3049 | AC-1102 | master |  | 2023-01-28 | 2023-02-01 | 2026-01-31 |  | Wainwright Hotels |  | L | service_class=S3,group_cover=N,notice_days=60\nAGR-3051 | AC-1104 | master |  | 2024-02-20 | 2024-03-01 | 2026-06-30 |  | Saddler Taverns |  | W | service_class=S1,group_cover=N,notice_days=60\nAGR-3052 | AC-1104 | master |  | 2026-06-06 | 2026-07-01 | 2028-06-30 |  | Saddler Taverns |  | W | service_class=S3,group_cover=N,notice_days=30\nAGR-3053 | AC-1105 | master |  | 2023-10-23 | 2023-11-01 | 2026-10-31 |  | Cedar Taverns |  | L | service_class=S1,group_cover=N,notice_days=30\nAGR-3055 | AC-1108 | master |  | 2023-08-24 | 2023-09-01 | 2027-08-31 |  | Sorrel Taverns |  | L | service_class=S2,group_cover=N,notice_days=90\nAGR-3056 | AC-1109 | master |  | 2023-04-15 | 2023-05-01 |  |  | Yarrow Warehousing |  | L | group_cover=N,notice_days=60\nAGR-3057 | AC-1110 | master |  | 2024-07-10 | 2024-08-01 |  |  | Glenmoor Homecare |  | L | service_class=S1,group_cover=N,notice_days=30\nAGR-3058 | AC-1111 | master |  | 2023-03-23 | 2023-04-01 |  |  | Juniper Warehousing |  | L | service_class=S1,group_cover=N,notice_days=90\nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | Tarn Hotels |  | L | service_class=S3,group_cover=N,notice_days=30\nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | Tarn Hotels |  | L | service_class=S1,group_cover=N,notice_days=30\nAGR-3061 | AC-1113 | master |  | 2025-01-20 | 2025-02-01 |  |  | Stanton Leisure |  | L | service_class=S2,group_cover=N,notice_days=60\nAGR-3179 | AC-1113 | master |  | 2025-11-04 | 2025-12-01 |  |  | Stanton Leisure |  | L | service_class=S1,group_cover=N,notice_days=60\nAGR-3062 | AC-1114 | master |  | 2023-10-07 | 2023-11-01 |  |  | Bramble Grocers |  | W | service_class=S2,group_cover=N,notice_days=90\nAGR-3063 | AC-1115 | master |  | 2025-06-24 | 2025-07-01 |  |  | Alder Haulage |  | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3064 | AC-1116 | master |  | 2025-01-20 | 2025-02-01 |  |  | Millbrook Grocers |  | L | service_class=S1,group_cover=N,notice_days=90\nAGR-3180 | AC-1116 | master |  | 2025-11-04 | 2025-12-01 |  |  | Millbrook Grocers |  | L | service_class=S3,group_cover=N,notice_days=60\nAGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | Fairlea Outfitters |  | L | service_class=S3,group_cover=N,notice_days=30\nAGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | Fairlea Outfitters |  | L | service_class=S1,group_cover=N,notice_days=60\nAGR-3066 | AC-1118 | master |  | 2024-10-13 | 2024-11-01 |  |  | Yarrow Stores |  | L | service_class=S3,group_cover=N,notice_days=90\nAGR-3068 | AC-1120 | master |  | 2024-09-22 | 2024-10-01 | 2027-09-30 |  | Oakhurst Clinics |  | L | service_class=S1,group_cover=N,notice_days=90\nAGR-3069 | AC-1121 | master |  | 2023-01-27 | 2023-02-01 |  |  | Corbel Leisure |  | L | service_class=S3,group_cover=N,notice_days=30\nAGR-3070 | AC-1122 | master |  | 2024-09-25 | 2024-10-01 |  |  | Merrow Grocers |  | L | service_class=S2,group_cover=N,notice_days=90\nAGR-3071 | AC-1123 | master |  | 2023-09-13 | 2023-10-01 | 2026-07-31 |  | Cedar Kitchens |  | L | service_class=S2,group_cover=N,notice_days=60\nAGR-3072 | AC-1123 | master |  | 2026-07-21 | 2026-08-01 | 2028-07-31 |  | Cedar Kitchens |  | L | service_class=S1,group_cover=N,notice_days=30\nAGR-3074 | AC-1125 | master |  | 2024-02-14 | 2024-03-01 |  | 2026-10-15 | Dunmore Kitchens |  | L | service_class=S3,group_cover=N,notice_days=60\nAGR-3075 | AC-1126 | master |  | 2023-09-28 | 2023-10-01 | 2026-09-30 |  | Kestrel Nursing |  | L | service_class=S3,group_cover=N,notice_days=60\nAGR-3077 | AC-1128 | master |  | 2025-07-12 | 2025-08-01 | 2029-07-31 |  | Ember Warehousing |  | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3079 | AC-1131 | master |  | 2022-12-25 | 2023-01-01 | 2026-03-31 |  | Otter Couriers |  | L | service_class=S2,group_cover=N,notice_days=60\nAGR-3080 | AC-1131 | master |  | 2026-03-14 | 2026-04-01 | 2028-03-31 |  | Otter Couriers |  | L | service_class=S1,group_cover=N,notice_days=90\nAGR-3081 | AC-1132 | master |  | 2025-08-11 | 2025-09-01 | 2029-08-31 |  | Rowan Leisure |  | L | service_class=S3,group_cover=N,notice_days=60\nAGR-3082 | AC-1133 | master |  | 2024-09-25 | 2024-10-01 | 2026-09-30 |  | Millbrook Warehousing |  | W | service_class=S3,group_cover=N,notice_days=90\nAGR-3083 | AC-1133 | master |  | 2026-09-26 | 2026-10-01 | 2028-09-30 |  | Millbrook Warehousing |  | W | service_class=S2,group_cover=N,notice_days=60\nAGR-3084 | AC-1134 | master |  | 2024-03-15 | 2024-04-01 |  | 2026-06-15 | Fenwick Kitchens |  | L | service_class=S1,group_cover=N,notice_days=90\nAGR-3085 | AC-1135 | master |  | 2024-02-17 | 2024-03-01 | 2027-02-28 |  | Larch Markets |  | L | group_cover=N,notice_days=30\nAGR-3086 | AC-1136 | master |  | 2023-01-24 | 2023-02-01 |  |  | Alder Nursing |  | L | service_class=S1,group_cover=N,notice_days=90\nAGR-3087 | AC-1138 | master |  | 2023-07-25 | 2023-08-01 | 2026-07-31 |  | Fenwick Markets |  | L | service_class=S2,group_cover=N,notice_days=30\nAGR-3088 | AC-1138 | master |  | 2026-07-29 | 2026-08-01 | 2028-07-31 |  | Fenwick Markets |  | L | service_class=S3,group_cover=N,notice_days=30\n(85 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 22.7,
+   "kind": "thinking",
+   "text": "I'm checking the June S1 entry on 1104, which looks fine. On 1098, the AGR-9999 amendment sits under an agreement that isn't on file, so I'm unsure whether it covers Ivybridge Hotels' AGR-3045. The handbook says amendments change the master agreement they sit under, and that's where I'm stuck.\n\nI'm still weighing whether the orphaned AGR-9999 amendment reaches Ivybridge's AGR-3045, since the agreement it sits under isn't on file, and I'll check whether the handbook addresses orphaned amendments. The remaining accounts look settled: 1131 and 1099 stay at S2, and the Bramble, 1028 and 1030 cases come out with no coverage, while 1031 and the duplicates fall under the right agreements.\n\n"
+  },
+  {
+   "at": 22.7,
+   "kind": "tool",
+   "tool": "search_handbook",
+   "input": {
+    "query": "amendment refers to master agreement not on file / missing record"
+   },
+   "output": "[page 02-agreements]\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\n[page 02-agreements]\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n[page 02-agreements]\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n[page 02-agreements]\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n\n[page 02-agreements]\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 22.7,
+   "kind": "tool",
+   "tool": "search_handbook",
+   "input": {
+    "query": "records that don't match, broken link, data quality, cannot be determined"
+   },
+   "output": "[page 02-agreements]\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n\n[page 05-incidents-and-impact]\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n[page 02-agreements]\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n[page 05-incidents-and-impact]\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n\n[page 04-plans-and-entitlement]\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 27.2,
+   "kind": "thinking",
+   "text": "I'm noting that the orphan amendment sits under an agreement that doesn't exist, so it has no effect. The 1098 entry stays unchanged, and I'll go with that and mention it. For 1109 and 1135, the class is missing, so I'm leaving them out.\n\n"
+  },
+  {
+   "at": 27.2,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1019",
+    "AC-1020",
+    "AC-1021",
+    "AC-1022",
+    "AC-1023",
+    "AC-1024",
+    "AC-1025",
+    "AC-1026",
+    "AC-1028",
+    "AC-1030",
+    "AC-1102",
+    "AC-1111",
+    "AC-1112"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1109",
+    "AC-1113",
+    "AC-1116",
+    "AC-1117",
+    "AC-1135"
+   ],
+   "explanation": "For each live or winding-down customer I found the governing master agreement on both dates (own first, then up the chain with group cover), applied amendments started by then, and compared classes, counting no agreement as its own class. AC-1113, AC-1116 and AC-1117 have two own masters in force, and AC-1109 and AC-1135 have a governing agreement with no class recorded, so these can't be determined (CP-10). AC-1098 has an amendment (AGR-3181) pointing to AGR-9999, which is not on file; I treated it as not changing AC-1098's own master, so its class is unchanged."
+  }
+ ],
+ "calls": 4,
+ "usd": 0.155215,
+ "usage": {
+  "input": 10,
+  "cache_write": 16707,
+  "cache_read": 27201,
+  "output": 3310
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 27.2
+}

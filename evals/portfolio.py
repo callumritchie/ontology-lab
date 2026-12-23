@@ -119,7 +119,7 @@ FAMILIES = [  # family, type, answer kind, wording, answer, then the practice pa
     ("whatif", "uptime", "ids", lambda s, r, t, h: f"Suppose the {SERVICE(s)} service had also had an outage in the {r} region from {t[11:16]} to {int(t[11:13]) + h}:{t[14:16]} on {day(dt(t).date())}, caused by a defect in our software and outside any maintenance window. "
      f"Which customers would that have pushed into breach for the month who weren't in breach already? {IDS}", pushed_over, "WHATIF"),
     ("below", "uptime", "number", lambda m, p: f"How many customers had uptime below {p}% in {MONTH[m]} 2026?",
-     lambda m, p: len(yes(lambda a: w.uptime(a, 2026, m) < p)), [(5, 99.5), (6, 99.5), (8, 99), (10, 99)]),
+     lambda m, p: len(yes(lambda a: w.below(a, 2026, m, p))), [(5, 99.5), (6, 99.5), (8, 99), (10, 99)]),
     ("class", "time", "ids", lambda x, y: f"Which customers had a different service class on {day(x)} than on {day(y)}? Treat having no governing agreement as a class of its own. {IDS}",
      lambda x, y: yes(lambda a: changed_class(a, x, y)), [(D(2026, 1, 1), D(2026, 6, 1)), (D(2025, 6, 1), D(2026, 1, 1)), (D(2026, 3, 1), D(2026, 11, 30)), (D(2025, 1, 1), D(2025, 9, 1))]),
     ("deadline", "time", "ids", lambda x, y: f"For which customers does the last day to give notice on the agreement that governs them today fall between {day(x)} and {day(y)}, both included? {IDS}",

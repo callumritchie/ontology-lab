@@ -15,12 +15,12 @@ MAX_TRIES, RETRY_WAIT = 5, 4
 TIMEOUT = 180  # seconds. Calls normally take under 30, and a full-length reply about two minutes
 
 
-def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: None):
+def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: None, model=MODEL):
     """Returns a full record. status: submitted, no_answer, refused, truncated, step_limit, budget or error."""
     ledger, client = ledger or Ledger(), client or anthropic.Anthropic(max_retries=0, timeout=TIMEOUT)
     box, rid = Toolbox(setup), uuid.uuid4().hex[:12]
     messages = [{"role": "user", "content": question}]
-    out = dict(run_id=rid, tag=tag, setup=setup, model=MODEL, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0,
+    out = dict(run_id=rid, tag=tag, setup=setup, model=model, effort=EFFORT, question=question, status=None, answer=None, steps=[], calls=0, usd=0.0,
                usage=dict(input=0, cache_write=0, cache_read=0, output=0), served_by=[])
     began, nudged, resent, tries = time.time(), False, 0, 0
 
@@ -37,16 +37,16 @@ def run(question, setup, ledger=None, client=None, tag="", on_step=lambda s: Non
             return finish("step_limit")
         retry = None
         try:
-            held = ledger.reserve(len(system(setup)) + len(json.dumps(tools(setup))) + sum(len(str(m["content"])) for m in messages))
+            held = ledger.reserve(len(system(setup)) + len(json.dumps(tools(setup))) + sum(len(str(m["content"])) for m in messages), model)
         except OverBudget as e:
             return finish("budget", error=str(e))
-        entry = dict(run=rid, tag=tag, setup=setup, model=MODEL, usd=held, note="outcome unknown, recorded at worst case")
+        entry = dict(run=rid, tag=tag, setup=setup, model=model, usd=held, note="outcome unknown, recorded at worst case")
         try:
-            r = client.messages.create(model=MODEL, max_tokens=MAX_TOKENS, system=[{"type": "text", "text": system(setup), "cache_control": {"type": "ephemeral"}}],
+            r = client.messages.create(model=model, max_tokens=MAX_TOKENS, system=[{"type": "text", "text": system(setup), "cache_control": {"type": "ephemeral"}}],
                                        tools=tools(setup), messages=messages, thinking={"type": "adaptive", "display": "summarized"},
                                        output_config={"effort": EFFORT}, cache_control={"type": "ephemeral"})
             u = usage_of(r.usage)
-            entry = dict(run=rid, tag=tag, setup=setup, model=r.model, **u, usd=cost(u))
+            entry = dict(run=rid, tag=tag, setup=setup, model=r.model, **u, usd=cost(u, model))
         except anthropic.APIStatusError as e:  # the API turned it down, so it isn't billed
             entry = None
             if e.status_code in (408, 409, 429) or e.status_code >= 500:

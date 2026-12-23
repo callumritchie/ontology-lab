@@ -1,0 +1,246 @@
+{
+ "qid": "fees0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 140870, correct is 140870.0"
+ },
+ "run_id": "0d5f451cd36a",
+ "tag": "practice/fees0/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "Among the customers affected by incident INC-0802-39, take those we bill in EUR. What do their own subscriptions that were active on the day it started add up to in monthly fees?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 140870,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "The document store outage (EU, 2 Aug 2026) also took down sv-export through its hard dependency, impairing doc-vault, bulk-import, pay-export, legacy-csv, inspection-pack and legacy-feed. I took EUR-billed customers (live or winding down, not internal) with a live EU workspace that were entitled to any of these on that day, including through a parent's group plan. I then summed their own subscriptions active on 2 Aug 2026: states A, G and C within their dates, suspended excluded. The total is EUR 140,870 per month; affected subsidiaries with no active subscriptions of their own add zero."
+ },
+ "steps": [
+  {
+   "at": 4.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE inc_ref='INC-0802-39'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0802-39 | Document store down | sv-files | eu | outage | 2026-08-02T04:10 | 2026-08-02T11:10 | CHG\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "05-incidents-and-impact"
+   },
+   "output": "# Incidents: what broke and who felt it\n\n**Follow the chain.** A service goes down with anything it has a hard dependency on, and that carries on up the chain: if A needs B and B needs C, losing C takes out A. Soft dependencies don't take a service down. *(CP-14)*\n\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n**Major incident** has a precise meaning here: an outage lasting 60 minutes or more that takes down a tier 1 service, either directly or through the dependency chain. A slowdown is never a major incident, however long it lasts. *(CP-28)*\n\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "04-plans-and-entitlement"
+   },
+   "output": "# Plans, add-ons and what customers can use\n\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n**Plans build on each other.** Plus contains everything in Core, Enterprise contains everything in Plus, and Enterprise Group contains everything in Enterprise. The price book lists only what each plan adds, so follow the \"builds on\" link all the way down. Add-ons can build on other add-ons in the same way. *(CP-11)*\n\n**Who a subscription reaches.** Most products (scope O) serve only the account that pays for them. Group products (scope G) serve the paying account and every account beneath it, at any depth. *(CP-12)*\n\n**Is the subscription active?** It has to have started, and any end date must not have passed. The end date itself still counts. After that, look at the state:\n\n- A, active: counts.\n- G, in grace because a payment is late: still counts. We don't cut people off in grace.\n- C, cancelled: still counts up to and including the end date.\n- S, suspended: does not count at all.\n\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 4.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.*, f.name,f.module,f.stage FROM prod_feature_services fs left join prod_features f using(feature_key)"
+   },
+   "output": "feature_key | service_key | role | name | module | stage\nrota-builder | sv-rota | required | Rota builder | Planning | ga\nrota-templates | sv-rota | required | Rota templates | Planning | ga\nshift-publish | sv-sync | required | Shift publishing | Planning | ga\nstaff-profiles | sv-dir | required | Staff profiles | People | ga\nleave-requests | sv-leave | required | Leave requests | People | ga\nweb-clock | sv-clock | required | Web clock-in | Time | ga\nmobile-rota | sv-gate | required | Mobile rota | Planning | ga\nemail-alerts | sv-email | required | Email alerts | Messaging | ga\nshift-swaps | sv-swap | required | Shift swaps | Planning | ga\nopen-shifts | sv-swap | required | Open shift board | Planning | ga\ngeo-clock | sv-clock | required | Location clock-in | Time | ga\ngeo-clock | sv-geo | required | Location clock-in | Time | ga\npush-alerts | sv-push | required | Push alerts | Messaging | ga\nsms-alerts | sv-sms | required | Text alerts | Messaging | ga\ndoc-vault | sv-files | required | Staff document vault | People | ga\nbreak-tracking | sv-clock | required | Break tracking | Time | ga\ntimesheet-approve | sv-clock | required | Timesheet approval | Time | ga\ntimesheet-approve | sv-dir | required | Timesheet approval | Time | ga\nmulti-site | sv-rota | required | Multi-site planning | Planning | ga\naudit-log | sv-audit | required | Audit log | Admin | ga\nsso | sv-ident | required | Single sign-on | Admin | ga\nrole-design | sv-dir | required | Custom roles | Admin | ga\nbulk-import | sv-files | required | Bulk import | Admin | ga\nbulk-import | sv-dir | required | Bulk import | Admin | ga\nmulti-language | sv-trans | required | Multi-language screens | Admin | ga\nrota-assistant | sv-assist | required | Rota assistant | Planning | beta\ngroup-directory | sv-dir | required | Group staff directory | People | ga\ngroup-directory | sv-search | required | Group staff directory | People | ga\nstaff-lending | sv-swap | required | Cross-company staff lending | Planning | ga\nstaff-lending | sv-dir | required | Cross-company staff lending | Planning | ga\ngroup-rollup | sv-rota | required | Group rota roll-up | Planning | ga\ngroup-rollup | sv-lake | required | Group rota roll-up | Planning | ga\ndemand-forecast | sv-demand | required | Demand forecast | Forecasting | ga\nauto-staffing | sv-demand | required | Automatic staffing levels | Forecasting | ga\nauto-staffing | sv-rota | required | Automatic staffing levels | Forecasting | ga\nweather-adjust | sv-weather | required | Weather-adjusted demand | Forecasting | beta\npay-export | sv-pay | required | Pay export | Pay | ga\npay-export | sv-export | required | Pay export | Pay | ga\novertime-rules | sv-pay | required | Overtime rules | Pay | ga\nlegacy-csv | sv-export | required | Classic pay file | Pay | ga\nrest-checks | sv-rules | required | Rest period checks | Compliance | ga\nhours-cap | sv-rules | required | Weekly hours cap | Compliance | ga\nhours-cap | sv-clock | required | Weekly hours cap | Compliance | ga\ninspection-pack | sv-audit | required | Inspection pack | Compliance | ga\ninspection-pack | sv-export | required | Inspection pack | Compliance | ga\nrest-api | sv-api | required | Data API | Integrations | ga\nwebhooks | sv-hooks | required | Webhooks | Integrations | ga\nlegacy-feed | sv-export | required | Nightly data feed | Integrations | ga\nlabour-dash | sv-dash | required | Labour cost dashboard | Insights | ga\nabsence-trends | sv-dash | required | Absence trends | Insights | ga\nabsence-trends | sv-leave | required | Absence trends | Insights | ga\ncustom-reports | sv-lake | required | Report designer | Insights | ga\ngroup-insights | sv-dash | required | Group comparison | Insights | ga\nrota-builder | sv-search | enhancing | Rota builder | Planning | ga\nshift-publish | sv-push | enhancing | Shift publishing | Planning | ga\nstaff-profiles | sv-files | enhancing | Staff profiles | People | ga\nleave-requests | sv-email | enhancing | Leave requests | People | ga\nmobile-rota | sv-push | enhancing | Mobile rota | Planning | ga\nshift-swaps | sv-push | enhancing | Shift swaps | Planning | ga\nopen-shifts | sv-geo | enhancing | Open shift board | Planning | ga\ndoc-vault | sv-search | enhancing | Staff document vault | People | ga\nmulti-site | sv-geo | enhancing | Multi-site planning | Planning | ga\ndemand-forecast | sv-weather | enhancing | Demand forecast | Forecasting | ga\ncustom-reports | sv-export | enhancing | Report designer | Insights | ga\n(64 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, (select group_concat(feature_key) from prod_sku_features p where p.sku=s.sku) f FROM bill_skus s"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd | f\nMP-100 | Marlpit Core | plan |  | O | rota-builder,rota-templates,shift-publish,staff-profiles,leave-requests,web-clock,mobile-rota,email-alerts\nMP-200 | Marlpit Plus | plan | MP-100 | O | shift-swaps,open-shifts,geo-clock,push-alerts,sms-alerts,doc-vault,break-tracking,timesheet-approve\nMP-300 | Marlpit Enterprise | plan | MP-200 | O | multi-site,audit-log,sso,role-design,bulk-import,multi-language,rota-assistant\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G | group-directory,staff-lending,group-rollup\nMX-10 | Demand Forecasting add-on | addon |  | O | demand-forecast,auto-staffing,weather-adjust\nMX-20 | Pay Export add-on | addon |  | O | pay-export,overtime-rules,legacy-csv\nMX-30 | Working Time Compliance add-on | addon |  | O | rest-checks,hours-cap,inspection-pack\nMX-40 | Open Integrations add-on | addon |  | O | rest-api,webhooks,legacy-feed\nMX-50 | Insights add-on | addon |  | O | labour-dash,absence-trends,custom-reports\nMX-55 | Insights for Groups add-on | addon | MX-50 | G | group-insights\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.0,
+   "kind": "thinking",
+   "text": "I'm noting which services are down, with sv-files and sv-export marked as hard failures, and which are impaired. I'm also tracking the affected SKUs, and that MX-50 is not included because its lake is soft. Next I'll read page 08 for the retirements, and check billing for duplicates, missing crm_ref values, and null tenant regions, plus the EUR figures.\n\n"
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "08-retiring-features"
+   },
+   "output": "# Retiring features\n\nWhen we retire a feature we owe notice to every customer who was entitled to it on the day we announced it. The notice period depends on the service class on the announcement day:\n\n- Assured (S1): at least 180 days\n- Standard (S2): at least 90 days\n- Basic (S3), or no governing agreement: at least 30 days\n\nCount the days from the announcement to the retirement date. If there are fewer than the customer is due, the customer has been given **short notice**.\n\nThere is one exception. If a replacement feature has been named and the customer was already entitled to it on the announcement day, no notice is owed, so it can't be short. *(CP-26)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "search_handbook",
+   "input": {
+    "query": "monthly fees currency billing total subscriptions"
+   },
+   "output": "[page 06-uptime-and-credits]\nThe credit is capped at 20% of monthly fees, unless the agreement or an amendment sets a different cap (`credit_cap_pct`). Monthly fees means the total of the customer's own subscriptions that were active on the last day of the month. Only the account that pays gets a credit, so a subsidiary that uses a parent's group subscription and pays us nothing itself is owed nothing. *(CP-22)*\n\n[page 06-uptime-and-credits]\n**Service credits.** A breach earns a credit, as a percentage of the customer's monthly fees:\n\n- up to and including 0.25 percentage points below the commitment: 5%\n- more than 0.25 and up to 1 point below: 10%\n- more than 1 point below: 25%\n\n[page 04-plans-and-entitlement]\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n\n[page 04-plans-and-entitlement]\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\n[page 04-plans-and-entitlement]\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "search_handbook",
+   "input": {
+    "query": "tenant workspace env live region"
+   },
+   "output": "[page 05-incidents-and-impact]\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n[page 06-uptime-and-credits]\n**Planned maintenance.** Minutes that fall inside a maintenance window don't count, provided the window was for the same service and the same region and we gave notice at least 5 days before the day it started. Shorter notice gives us no protection, so those minutes count as normal. If a customer has live workspaces in several affected regions, work out the minutes for each region and use the highest. Take the maintenance minutes off before halving a slowdown. *(CP-19)*\n\n[page 07-support-response]\nA target is **missed** if the first reply came later than the target allows. If there has been no reply yet, it is missed once the target time has passed. Cases raised from sandbox workspaces have no target, so they can't miss one. *(CP-25)*\n\n[page 01-customers-and-groups]\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_retirements"
+   },
+   "output": "feature_key | announced_on | retires_on | replaced_by\nlegacy-csv | 2026-09-14 | 2027-01-31 | rest-api\nlegacy-feed | 2026-10-05 | 2026-12-28 | custom-reports\nsms-alerts | 2026-10-19 | 2027-02-14 | push-alerts\nrota-templates | 2026-08-03 | 2026-12-31 | multi-site\nbulk-import | 2026-11-02 | 2027-01-29 | \nabsence-trends | 2026-07-20 | 2026-12-31 | group-insights\ndoc-vault | 2026-09-28 | 2027-01-15 | \n(7 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT env,home_region,count(*),sum(bill_cust_no is null) FROM prod_tenants group by 1,2"
+   },
+   "output": "env | home_region | count(*) | sum(bill_cust_no is null)\nlive |  | 3 | 0\nlive | ap | 24 | 0\nlive | eu | 42 | 0\nlive | uk | 48 | 0\nlive | us | 38 | 0\nsandbox | ap | 8 | 0\nsandbox | eu | 8 | 0\nsandbox | uk | 8 | 0\nsandbox | us | 15 | 0\n(9 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT b.*, a.name,a.kind,a.lifecycle_cd FROM bill_customers b left join crm_accounts a on a.acct_id=b.crm_ref WHERE a.acct_id is null or b.crm_ref in (select crm_ref from bill_customers group by 1 having count(*)>1)"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | name | kind | lifecycle_cd\n50938 | CEDAR TAVERNS LTD |  | AUD |  |  | \n51120 | OTTER COURIERS INC |  | USD |  |  | \n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE s AS (SELECT b.crm_ref a, s.sku, k.scope_cd sc FROM bill_subscriptions s JOIN bill_customers b USING(cust_no) JOIN bill_skus k USING(sku) WHERE s.start_date<='2026-08-02' AND (s.end_date IS NULL OR s.end_date='' OR s.end_date>='2026-08-02') AND s.state IN('A','G','C') AND s.sku IN('MP-200','MP-300','MP-350','MX-20','MX-30','MX-40')),\nr(a,sku,sc) AS (SELECT * FROM s UNION SELECT c.acct_id,r.sku,r.sc FROM r JOIN crm_accounts c ON c.parent_acct_id=r.a WHERE r.sc='G')\nSELECT c.acct_id,c.name,c.kind,c.lifecycle_cd,b.cust_no,b.currency,\n(SELECT group_concat(sku) FROM r WHERE r.a=c.acct_id) skus,\n(SELECT group_concat(coalesce(home_region,'NULL')||':'||env) FROM prod_tenants t WHERE t.bill_cust_no=b.cust_no) tenants,\n(SELECT group_concat(sku||'|'||monthly_fee||'|'||start_date||'|'||coalesce(end_date,'-')||'|'||state,' ; ') FROM bill_subscriptions s WHERE s.cust_no=b.cust_no) subs,\n(SELECT sum(monthly_fee) FROM bill_subscriptions s WHERE s.cust_no=b.cust_no AND s.start_date<='2026-08-02' AND (s.end_date IS NULL OR s.end_date='' OR s.end_date>='2026-08-02') AND s.state IN('A','G','C')) fee\nFROM crm_accounts c JOIN bill_customers b ON b.crm_ref=c.acct_id\nWHERE b.currency='EUR' AND c.acct_id IN (SELECT a FROM r) AND EXISTS(SELECT 1 FROM prod_tenants t WHERE t.bill_cust_no=b.cust_no AND (t.home_region='eu' OR t.home_region IS NULL OR t.home_region=''))"
+   },
+   "output": "acct_id | name | kind | lifecycle_cd | cust_no | currency | skus | tenants | subs | fee\nAC-1002 | Alder Ashby Markets | customer | W | 50217 | EUR | MP-300 | eu:live | MP-300|7380.0|2025-11-01|-|A ; MX-10|1250.0|2023-05-01|-|A | 8630.0\nAC-1003 | Alder Fairlea Markets | customer | L | 50224 | EUR | MP-300,MX-30,MX-40 | eu:live | MP-300|7490.0|2024-05-01|-|A ; MX-30|360.0|2023-07-01|-|A ; MX-40|330.0|2025-05-01|-|A | 8180.0\nAC-1004 | Alder Sorrel Outfitters | customer | L | 50231 | EUR | MP-200 | eu:live,eu:sandbox | MP-100|1040.0|2023-06-01|2026-06-30|C ; MP-200|1450.0|2026-07-01|-|A ; MX-10|880.0|2024-05-01|-|A | 2330.0\nAC-1007 | Ashby Silver Stores | customer | L | 50252 | EUR | MP-350 | eu:live |  | \nAC-1014 | Barrow Saddler Care Homes | customer | L | 50301 | EUR | MP-350 | eu:live | MX-50|1060.0|2025-01-01|-|S | \nAC-1015 | Barrow Heron Care Homes | customer | L | 50308 | EUR | MP-350,MX-40 | eu:live,ap:sandbox | MX-40|850.0|2025-09-01|-|A | 850.0\nAC-1020 | Cedar Group | customer | L | 50343 | EUR | MP-350,MX-30 | eu:live | MP-350|22370.0|2024-01-01|-|A ; MX-10|580.0|2024-08-01|-|A ; MX-30|430.0|2023-02-01|-|A | 23380.0\nAC-1021 | Cedar Ashby Freight | customer | L | 50350 | EUR | MP-350 | eu:live |  | \nAC-1025 | Cedar Barrow Couriers | customer | L | 50378 | EUR | MP-350,MX-30 | eu:live,ap:sandbox | MX-30|870.0|2024-09-01|-|A | 870.0\nAC-1026 | Cedar Quarry Warehousing | customer | L | 50385 | EUR | MP-350,MX-30 | eu:live,eu:sandbox | MX-30|520.0|2024-10-01|-|A ; MX-10|730.0|2025-12-01|-|A | 1250.0\nAC-1032 | Dunmore Group | customer | L | 50427 | EUR | MP-350,MX-40 | eu:live | MP-350|12370.0|2024-08-01|-|A ; MX-40|530.0|2024-11-01|-|A ; MX-50|940.0|2024-09-01|-|A ; MX-55|3870.0|2024-06-01|-|A | 17710.0\nAC-1034 | Dunmore Ashby Leisure | customer | L | 50441 | EUR | MP-350 | eu:live | MX-10|750.0|2023-02-01|-|A | 750.0\nAC-1035 | Dunmore Hallam Taverns | customer | L | 50448 | EUR | MP-350,MX-40 | eu:live | MX-40|790.0|2023-05-01|-|A | 790.0\nAC-1041 | Fenwick Ember Freight | customer | L | 50490 | EUR | MP-350 | eu:live |  | \nAC-1051 | Garnet Hallam Grocers | customer | L | 50560 | EUR | MP-350 | eu:live,uk:live |  | \nAC-1056 | Hallam Hallam Outfitters | customer | L | 50595 | EUR | MX-40 | eu:live | MP-100|690.0|2023-06-01|2026-09-30|C ; MP-200|2000.0|2026-10-01|-|A ; MX-40|810.0|2025-02-01|-|A | 1500.0\nAC-1064 | Ivybridge Ivybridge Markets | customer | L | 50651 | EUR | MP-350,MX-20 | eu:live | MX-20|330.0|2024-01-01|-|A | 330.0\nAC-1076 | Lomond Larch Hotels | customer | L | 50735 | EUR | MP-350 | eu:live |  | \nAC-1079 | Merrow Group | customer | L | 50756 | EUR | MP-350,MX-20,MX-40 | eu:live | MP-350|10460.0|2023-01-01|-|A ; MX-40|580.0|2023-12-01|-|A ; MX-20|800.0|2024-03-01|-|A | 11840.0\nAC-1086 | Norbury Norbury Markets | customer | L | 50805 | EUR | MP-200 | eu:live | MP-200|1730.0|2024-05-01|-|G | 1730.0\nAC-1088 | Orchard Group | customer | L | 50819 | EUR | MP-350,MX-20 | eu:live,uk:sandbox | MP-350|16000.0|2024-12-01|-|A ; MX-10|690.0|2025-06-01|2026-02-28|C ; MX-20|530.0|2025-10-01|-|A ; MX-55|3470.0|2024-12-01|-|A | 20000.0\nAC-1090 | Orchard Quarry Leisure | customer | L | 50833 | EUR | MP-350 | eu:live |  | \nAC-1091 | Orchard Corbel Leisure | customer | L | 50840 | EUR | MP-350 | eu:live |  | \nAC-1095 | Pemberton Dovetail Warehousing | customer | L | 50868 | EUR | MX-40 | eu:live | MP-100|1120.0|2025-06-01|-|G ; MX-40|600.0|2023-03-01|-|A | 1720.0\nAC-1096 | Pemberton Willow Freight | customer | L | 50875 | EUR | MP-200,MX-30 | eu:live | MP-200|1450.0|2023-12-01|-|A ; MX-30|920.0|2025-09-01|-|A | 2370.0\nAC-1104 | Saddler Taverns | customer | W | 50931 | EUR | MP-300 | eu:live,eu:sandbox | MP-300|5890.0|2025-03-01|-|A ; MX-10|450.0|2025-04-01|-|A ; MX-50|1160.0|2025-08-01|-|A | 7500.0\nAC-1109 | Yarrow Warehousing | customer | L | 50966 | EUR | MP-200 | eu:live | MP-200|1370.0|2024-07-01|-|A | 1370.0\nAC-1112 | Tarn Hotels | customer | L | 50987 | EUR | MP-200 | eu:live,ap:sandbox | MP-200|2700.0|2024-09-01|-|A | 2700.0\nAC-1113 | Stanton Leisure | customer | L | 50994 | EUR | MX-20 | eu:live | MP-100|1020.0|2024-05-01|-|A ; MX-10|530.0|2024-04-01|-|A ; MX-20|300.0|2023-11-01|-|A | 1850.0\nAC-1117 | Fairlea Outfitters | customer | L | 51022 | EUR | MX-20 | eu:live | MP-100|520.0|2024-04-01|-|A ; MX-20|260.0|2024-11-01|-|A | 780.0\nAC-1118 | Yarrow Stores | customer | L | 51029 | EUR | MP-200,MX-20,MX-40 | eu:live | MP-200|2230.0|2024-07-01|-|A ; MX-40|740.0|2025-07-01|-|A ; MX-10|880.0|2023-10-01|-|A ; MX-20|430.0|2023-07-01|-|A | 4280.0\nAC-1122 | Merrow Grocers | customer | L | 51057 | EUR | MP-300 | eu:live,ap:sandbox | MP-200|2150.0|2025-01-01|2026-07-31|C ; MP-300|5630.0|2026-08-01|-|A ; MX-10|310.0|2024-06-01|-|A | 5940.0\nAC-1125 | Dunmore Kitchens | customer | L | 51078 | EUR | MP-300 | eu:live | MP-300|7920.0|2023-01-01|-|A ; MX-10|390.0|2023-01-01|-|A | 8310.0\nAC-1135 | Larch Markets | customer | L | 51148 | EUR | MP-200,MX-30 | eu:live,us:sandbox | MP-200|2860.0|2023-08-01|-|A ; MX-30|1050.0|2024-07-01|-|A | 3910.0\nAC-1148 | Marlpit Test 4 | internal | L | 51197 | EUR | MX-20,MX-40 | eu:sandbox | MP-100|430.0|2024-03-01|-|A ; MX-40|340.0|2023-05-01|-|A ; MX-20|350.0|2024-07-01|-|A | 1120.0\n(35 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT state,count(*),sum(monthly_fee is null),min(start_date),max(start_date),min(end_date) FROM bill_subscriptions group by 1"
+   },
+   "output": "state | count(*) | sum(monthly_fee is null) | min(start_date) | max(start_date) | min(end_date)\nA | 210 | 0 | 2023-01-01 | 2026-10-01 | \nC | 36 | 0 | 2023-01-01 | 2026-12-01 | 2026-01-28\nG | 13 | 0 | 2023-03-01 | 2025-08-01 | \nS | 6 | 0 | 2023-01-01 | 2025-03-01 | \n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind,lifecycle_cd,count(*) FROM crm_accounts group by 1,2"
+   },
+   "output": "kind | lifecycle_cd | count(*)\ncustomer | L | 125\ncustomer | P | 4\ncustomer | W | 11\ncustomer | X | 2\ninternal | L | 6\npartner | L | 6\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 22.1,
+   "kind": "thinking",
+   "text": "I'm checking the EUR accounts for null regions and find none, so I'll exclude AC-1148 from the list. The region values look fine, though I still want to confirm that the EUR accounts with a region set are all tagged with the correct tenant. Next I'm looking at how the group flow-through handles the suspended MP-350 record and the recursive depth, and I'm checking whether the group SKU from a parent with a blank CRM reference leaves Cedar Taverns and Otter ungrouped.\n\nI'm adding up the per-account amounts in a running total, and it comes to 140,870. I also re-check the Orchard and Dunmore figures, and both hold.\n\n"
+  },
+  {
+   "at": 22.1,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 140870,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "The document store outage (EU, 2 Aug 2026) also took down sv-export through its hard dependency, impairing doc-vault, bulk-import, pay-export, legacy-csv, inspection-pack and legacy-feed. I took EUR-billed customers (live or winding down, not internal) with a live EU workspace that were entitled to any of these on that day, including through a parent's group plan. I then summed their own subscriptions active on 2 Aug 2026: states A, G and C within their dates, suspended excluded. The total is EUR 140,870 per month; affected subsidiaries with no active subscriptions of their own add zero."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.126231,
+ "usage": {
+  "input": 8,
+  "cache_write": 12760,
+  "cache_read": 12895,
+  "output": 2991
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 22.1
+}

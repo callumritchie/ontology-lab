@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from agent.loop import run
-from agent.pricing import Ledger
+from agent.pricing import HAIKU, MODEL, Ledger
 from agent.setups import Toolbox
 from evals.grade import grade
 
@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--ids")
     ap.add_argument("--setups", default="ABCD")
     ap.add_argument("--reps", default="1", help="which repeats, such as 1 or 2,3")
+    ap.add_argument("--model", choices=["opus", "haiku"], default="opus")
     ap.add_argument("--name", required=True)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--cap", type=float, help="stop when total spend across the whole project reaches this")
@@ -46,6 +47,7 @@ def main():
     fcntl.flock(only_me, fcntl.LOCK_EX | fcntl.LOCK_NB)  # one runner at a time, so the cap covers everything in flight
     ledger = Ledger(**({"cap": min(a.cap, 25.0)} if a.cap else {}))
     qs = [q for q in load() if q["split"] == a.split and (not a.ids or q["id"] in a.ids.split(","))]
+    assert all(r.get("model", MODEL) == {"opus": MODEL, "haiku": HAIKU}[a.model] for r in results(a.name)), "one model per run name"
     done = {(r["qid"], r["setup"], r["rep"]) for r in results(a.name)}  # a rerun picks up where it stopped
     jobs = [(q, s, rep) for rep in map(int, a.reps.split(",")) for q in qs for s in a.setups if (q["id"], s, rep) not in done]
     random.Random(7).shuffle(jobs)  # so no setup gets a quieter time of day
@@ -59,11 +61,11 @@ def main():
         q, s, rep = job
         if stop.is_set():
             return
-        r = run(q["question"], s, ledger, tag=f"{a.name}/{q['id']}/{s}/{rep}")
+        r = run(q["question"], s, ledger, tag=f"{a.name}/{q['id']}/{s}/{rep}", model={"opus": MODEL, "haiku": HAIKU}[a.model])
         if r["status"] == "budget":
             stop.set()
         g = grade(q, r)
-        row = dict(qid=q["id"], type=q["type"], split=q["split"], setup=s, rep=rep, status=r["status"], **g, answer=r["answer"], usd=r["usd"], seconds=r["seconds"], calls=r["calls"],
+        row = dict(qid=q["id"], type=q["type"], split=q["split"], model=r["model"], setup=s, rep=rep, status=r["status"], **g, answer=r["answer"], usd=r["usd"], seconds=r["seconds"], calls=r["calls"],
                    tools=sum(x["kind"] == "tool" for x in r["steps"]), usage=r["usage"], served_by=r["served_by"], run_id=r["run_id"], error=r.get("error"))
         infra = r["status"] in ("budget", "error")
         with lock:

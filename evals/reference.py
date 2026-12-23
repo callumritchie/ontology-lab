@@ -218,42 +218,71 @@ class World:
         return self.length(inc) >= 60
 
     def countable(self, a, inc):
+        """(least, most) minutes that could count. They differ only when a record is missing."""
         r = self.incidents[inc]
-        if r["impact"] == "cosmetic" or r["cause_cd"] in ("CUS", "EXT") or not self.affected(a, inc):
-            return 0.0
-        self.length(inc)
+        if r["impact"] == "cosmetic" or r["cause_cd"] in ("CUS", "EXT") or not self.entitled(a, dt(r["started_at"]).date()) & self.impaired(inc):
+            return 0.0, 0.0
+        homes = {t["home_region"] for t in self.tenants_of[a] if t["env"] == "live"}
+        hit = set(r["regions"].split(","))
+        if not homes & (hit | {None}):
+            return 0.0, 0.0
+        if not r["ended_at"]:
+            return 0.0, float("inf")
         s, e = dt(r["started_at"]), dt(r["ended_at"])
-        best = 0.0
-        for reg in {t["home_region"] for t in self.tenants_of[a] if t["env"] == "live"} & set(r["regions"].split(",")):
+
+        def left(reg):
             spared = 0.0
             for w in self.maintenance:
                 ws, we = dt(w["starts_at"]), dt(w["ends_at"])
                 if w["service_key"] == r["service_key"] and w["region"] == reg and (ws.date() - d(w["notified_on"])).days >= 5:
                     spared += max(0.0, (min(e, we) - max(s, ws)).total_seconds() / 60)
-            best = max(best, (e - s).total_seconds() / 60 - spared)
-        return best * (0.5 if r["impact"] == "degraded" else 1.0)
+            return ((e - s).total_seconds() / 60 - spared) * (0.5 if r["impact"] == "degraded" else 1.0)
+
+        least = max([left(x) for x in homes & hit], default=0.0)
+        return least, max(left(x) for x in hit) if None in homes else least
 
     # uptime and credits
-    def uptime(self, a, y, m):
+    def uptime_range(self, a, y, m):
+        """(lowest, highest) uptime the records allow."""
         total = calendar.monthrange(y, m)[1] * 1440
-        down = sum(self.countable(a, i) for i, r in self.incidents.items() if r["started_at"][:7] == f"{y}-{m:02d}")
-        return 100 * (1 - down / total)
+        both = [self.countable(a, i) for i, r in self.incidents.items() if r["started_at"][:7] == f"{y}-{m:02d}"]
+        return 100 * (1 - sum(b[1] for b in both) / total), 100 * (1 - sum(b[0] for b in both) / total)
+
+    def uptime(self, a, y, m):
+        low, high = self.uptime_range(a, y, m)
+        if low != high:
+            raise Unknown(f"{a} has an incident whose length or reach isn't recorded")
+        return low
+
+    def below(self, a, y, m, line):
+        """Certain when even the best case is below the line, or even the worst case isn't."""
+        low, high = self.uptime_range(a, y, m)
+        if low < line <= high:
+            raise Unknown(f"{a} could be either side of {line}")
+        return high < line
 
     def breach(self, a, y, m):
         c = self.commitment(a, date(y, m, calendar.monthrange(y, m)[1]))
-        return c is not None and self.uptime(a, y, m) < c - 1e-9
+        return c is not None and self.below(a, y, m, c - 1e-9)
 
     def credit(self, a, y, m):
         last = date(y, m, calendar.monthrange(y, m)[1])
         c = self.commitment(a, last)
         if c is None:
             return 0.0
-        short = c - self.uptime(a, y, m)
-        if short <= 1e-9:
-            return 0.0
-        pct = 5 if short <= 0.25 + 1e-9 else 10 if short <= 1 + 1e-9 else 25
-        cap = float(self.term(self.governing(a, last), "credit_cap_pct", last) or 20)
-        return round(sum(s["monthly_fee"] for s in self.own_active(a, last)) * min(pct, cap) / 100, 2)
+
+        def owed(up):
+            short = c - up
+            if short <= 1e-9:
+                return 0.0
+            pct = 5 if short <= 0.25 + 1e-9 else 10 if short <= 1 + 1e-9 else 25
+            cap = float(self.term(self.governing(a, last), "credit_cap_pct", last) or 20)
+            return round(sum(s["monthly_fee"] for s in self.own_active(a, last)) * min(pct, cap) / 100, 2)
+
+        worst, best = (owed(up) for up in self.uptime_range(a, y, m))
+        if worst != best:
+            raise Unknown(f"{a} could be owed {best} or {worst}")
+        return worst
 
     # support
     def case_account(self, no):

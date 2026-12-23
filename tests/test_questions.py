@@ -33,26 +33,12 @@ def test_no_portfolio_question_has_an_empty_or_catch_all_answer():
             assert v and (not isinstance(v, list) or len(v) <= 70), q["id"]
 
 
-def test_unplaced_workspaces_never_make_an_answer_arguable(monkeypatch):
-    """Three customers have one live workspace with a region and one without. If maintenance spared the placed one, someone could
-    fairly count the unplaced one in full, or call the month unknown. Neither reading may change any answer."""
-    from evals import portfolio as P
-    from evals.reference import World, dt
-    rows, plain, arguable = list(P.rows()), World.countable, set()
-    before = {r[0]: P.attempt(r[5]) for r in rows}
-
-    def in_full(self, a, inc):
-        v, r = plain(self, a, inc), self.incidents[inc]
-        live = [t["home_region"] for t in self.tenants_of[a] if t["env"] == "live"]
-        if None in live and any(live) and r["impact"] != "cosmetic" and r["cause_cd"] not in ("CUS", "EXT") and self.affected(a, inc):
-            full = (dt(r["ended_at"]) - dt(r["started_at"])).total_seconds() / 60 * (0.5 if r["impact"] == "degraded" else 1)
-            if full != v:
-                arguable.add((a, int(r["started_at"][5:7])))
-            return full
-        return v
-
-    monkeypatch.setattr(World, "countable", in_full)
-    assert {r[0]: P.attempt(r[5]) for r in rows} == before and arguable
-    for r in rows:
-        if r[6] == "unknown":
-            assert all(a in before[r[0]] for a, m in arguable if m == r[7][0]), r[0]
+def test_a_missing_record_only_blocks_an_answer_it_could_change():
+    """AC-1128 has one live workspace with no region. Its exact May uptime is open, but it is below 99.5% wherever that workspace is."""
+    from evals.reference import Unknown, World
+    w = World()
+    assert w.below("AC-1128", 2026, 5, 99.5) and not w.below("AC-1128", 2026, 5, 90)
+    with pytest.raises(Unknown):
+        w.uptime("AC-1128", 2026, 5)
+    with pytest.raises(Unknown):
+        w.below("AC-1131", 2026, 5, 99.5)  # nothing ties it to a billing record, so there is no range at all

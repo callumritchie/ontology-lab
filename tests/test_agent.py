@@ -12,7 +12,7 @@ import pytest
 httpx = pytest.importorskip("httpx2")
 
 from agent import loop
-from agent.pricing import Ledger, OverBudget, cost
+from agent.pricing import HAIKU, Ledger, OverBudget, cost
 from agent.setups import Toolbox, system, tools
 from agent.tools import Handbook, OntologyTools, QueryWorker
 from evals.grade import grade
@@ -154,6 +154,14 @@ def test_a_call_with_no_reply_is_cut_off_and_tried_again(tmp_path, monkeypatch):
     l = Ledger(tmp_path / "t.jsonl")
     r = loop.run("q", "A", l, Flaky([stuck], reply(tool("submit_answer", **ANSWER))))
     assert r["status"] == "submitted" and r["calls"] == 1 and l.spent() > 0.3 and loop.TIMEOUT <= 180
+
+
+def test_haiku_is_charged_more_for_long_prompts(tmp_path):
+    use = lambda n: dict(input=0, cache_write=0, cache_read=n, output=1_000_000)
+    assert cost(use(100_000), HAIKU) == pytest.approx(0.501) and cost(use(100_001), HAIKU) == pytest.approx(2.505, abs=1e-4)
+    f = Fake(reply(tool("submit_answer", **ANSWER)))
+    r = loop.run("q", "A", Ledger(tmp_path / "h.jsonl"), f, model=HAIKU)
+    assert f.sent[0]["model"] == HAIKU == r["model"] and r["usd"] < 0.001
 
 
 def test_the_database_is_read_only():

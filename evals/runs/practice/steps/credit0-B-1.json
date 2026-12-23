@@ -1,0 +1,289 @@
+{
+ "qid": "credit0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "why": "said 2778, correct is 2778.0"
+ },
+ "run_id": "ca0d85074fc2",
+ "tag": "practice/credit0/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "What do we owe in service credits in total for January 2026 to the customers we bill in EUR?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 2778,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1109",
+   "AC-1113",
+   "AC-1117",
+   "AC-1135"
+  ],
+  "explanation": "Only INC-0130-05 counts in January 2026 (150-minute Document store outage, which also took down File exporter). It gives 99.664% uptime, which breaches the 99.9% Assured commitment by 0.236 points (5% credit) but not the 99.5% Standard one. Credits in EUR: AC-1020 1,169.00; AC-1025 43.50; AC-1026 62.50; AC-1034 37.50; AC-1035 39.50; AC-1064 16.50; AC-1088 1,034.50; AC-1104 375.00; total 2,778.00. Left out because their commitment can't be determined: AC-1113 and AC-1117 (two own master agreements in force) and AC-1109 and AC-1135 (no service class recorded)."
+ },
+ "steps": [
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "06-uptime-and-credits"
+   },
+   "output": "# Monthly uptime and service credits\n\nUptime is worked out for each customer and each calendar month.\n\n**Countable minutes.** Start with the incidents that affected the customer and began in that month. An outage counts in full. A slowdown (impact \"degraded\") counts at half its length. A cosmetic fault counts for nothing. *(CP-18)*\n\n**Planned maintenance.** Minutes that fall inside a maintenance window don't count, provided the window was for the same service and the same region and we gave notice at least 5 days before the day it started. Shorter notice gives us no protection, so those minutes count as normal. If a customer has live workspaces in several affected regions, work out the minutes for each region and use the highest. Take the maintenance minutes off before halving a slowdown. *(CP-19)*\n\n**Causes that don't count.** We leave out incidents caused by the customer's own systems (cause code CUS) and by events outside anyone's control such as national telecoms failures (EXT). A failure at one of our own suppliers (SUP) is still our problem and does count. *(CP-20)*\n\n**Uptime and breach.** Monthly uptime is 100% minus the countable minutes as a percentage of all the minutes in that calendar month. An incident belongs entirely to the month it started in. If uptime is below the commitment, that is a **breach**. Use the commitment in force on the last day of the month. No commitment means no breach. *(CP-21)*\n\n**Service credits.** A breach earns a credit, as a percentage of the customer's monthly fees:\n\n- up to and including 0.25 percentage points below the commitment: 5%\n- more than 0.25 and up to 1 point below: 10%\n- more than 1 point below: 25%\n\nThe credit is capped at 20% of monthly fees, unless the agreement or an amendment sets a different cap (`credit_cap_pct`). Monthly fees means the total of the customer's own subscriptions that were active on the last day of the month. Only the account that pays gets a credit, so a subsidiary that uses a parent's group subscription and pays us nothing itself is owed nothing. *(CP-22)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "05-incidents-and-impact"
+   },
+   "output": "# Incidents: what broke and who felt it\n\n**Follow the chain.** A service goes down with anything it has a hard dependency on, and that carries on up the chain: if A needs B and B needs C, losing C takes out A. Soft dependencies don't take a service down. *(CP-14)*\n\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n**Major incident** has a precise meaning here: an outage lasting 60 minutes or more that takes down a tier 1 service, either directly or through the dependency chain. A slowdown is never a major incident, however long it lasts. *(CP-28)*\n\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "03-service-classes"
+   },
+   "output": "# Service classes and uptime\n\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*\n\nSome customers negotiated their own uptime figure, recorded as `uptime_pct` on the master agreement or an amendment. Where there is one, it replaces the figure that comes with the class. This applies to Basic too: a Basic customer with its own figure does have an uptime commitment. *(CP-09)*\n\nA customer with no governing agreement has no uptime commitment and no response targets.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "04-plans-and-entitlement"
+   },
+   "output": "# Plans, add-ons and what customers can use\n\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n**Plans build on each other.** Plus contains everything in Core, Enterprise contains everything in Plus, and Enterprise Group contains everything in Enterprise. The price book lists only what each plan adds, so follow the \"builds on\" link all the way down. Add-ons can build on other add-ons in the same way. *(CP-11)*\n\n**Who a subscription reaches.** Most products (scope O) serve only the account that pays for them. Group products (scope G) serve the paying account and every account beneath it, at any depth. *(CP-12)*\n\n**Is the subscription active?** It has to have started, and any end date must not have passed. The end date itself still counts. After that, look at the state:\n\n- A, active: counts.\n- G, in grace because a payment is late: still counts. We don't cut people off in grace.\n- C, cancelled: still counts up to and including the end date.\n- S, suspended: does not count at all.\n\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at < '2026-02-02' AND (ended_at >= '2025-12-31' OR ended_at IS NULL) ORDER BY started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0108-01 | Pay calculator display fault | sv-pay | uk | cosmetic | 2026-01-08T12:40 | 2026-01-08T15:10 | CAP\nINC-0113-02 | Pay calculator display fault | sv-pay | uk | cosmetic | 2026-01-13T07:05 | 2026-01-13T07:40 | BUG\nINC-0116-03 | Site locator down | sv-geo | eu,us | outage | 2026-01-16T13:05 | 2026-01-16T18:15 | CUS\nINC-0122-04 | Event queue slow | sv-queue | uk,eu,us,ap | degraded | 2026-01-22T08:50 | 2026-01-22T10:25 | EXT\nINC-0130-05 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-01-30T03:25 | 2026-01-30T05:55 | BUG\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at < '2026-02-02' AND ends_at >= '2025-12-31'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-101 | sv-geo | eu | 2026-01-09 | 2026-01-16T12:35 | 2026-01-16T14:05\nMW-102 | sv-geo | us | 2026-01-09 | 2026-01-16T12:35 | 2026-01-16T18:45\nMW-125 | sv-rota | ap | 2026-01-19 | 2026-01-23T22:00 | 2026-01-23T23:30\nMW-131 | sv-audit | eu | 2025-12-29 | 2026-01-08T22:00 | 2026-01-08T23:30\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.*, a.name, a.kind, a.parent_acct_id, a.lifecycle_cd,a.country FROM bill_customers c LEFT JOIN crm_accounts a ON a.acct_id=c.crm_ref WHERE currency='EUR'"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | name | kind | parent_acct_id | lifecycle_cd | country\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | EUR | Alder Ashby Markets | customer | AC-1001 | W | DE\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR | Alder Fairlea Markets | customer | AC-1002 | L | DE\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR | Alder Sorrel Outfitters | customer | AC-1001 | L | DE\n50252 | ASHBY SILVER STORES LTD | AC-1007 | EUR | Ashby Silver Stores | customer | AC-1006 | L | IE\n50301 | BARROW SADDLER CARE HOMES | AC-1014 | EUR | Barrow Saddler Care Homes | customer | AC-1011 | L | NL\n50308 | BARROW HERON CARE HOMES INC | AC-1015 | EUR | Barrow Heron Care Homes | customer | AC-1011 | L | DE\n50343 | CEDAR GROUP BV | AC-1020 | EUR | Cedar Group | customer |  | L | NL\n50350 | CEDAR ASHBY FREIGHT BV | AC-1021 | EUR | Cedar Ashby Freight | customer | AC-1020 | L | IE\n50378 | CEDAR BARROW COURIERS | AC-1025 | EUR | Cedar Barrow Couriers | customer | AC-1020 | L | DE\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | EUR | Cedar Quarry Warehousing | customer | AC-1020 | L | DE\n50427 | DUNMORE GROUP | AC-1032 | EUR | Dunmore Group | customer |  | L | DE\n50441 | DUNMORE ASHBY LEISURE INC | AC-1034 | EUR | Dunmore Ashby Leisure | customer | AC-1032 | L | IE\n50448 | DUNMORE HALLAM TAVERNS LTD | AC-1035 | EUR | Dunmore Hallam Taverns | customer | AC-1034 | L | DE\n50490 | FENWICK EMBER FREIGHT | AC-1041 | EUR | Fenwick Ember Freight | customer | AC-1040 | L | DE\n50560 | GARNET HALLAM GROCERS LTD | AC-1051 | EUR | Garnet Hallam Grocers | customer | AC-1050 | L | IE\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR | Hallam Hallam Outfitters | customer | AC-1053 | L | DE\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | EUR | Hallam Otter Outfitters | customer | AC-1053 | W | DE\n50651 | IVYBRIDGE IVYBRIDGE MARKETS BV | AC-1064 | EUR | Ivybridge Ivybridge Markets | customer | AC-1063 | L | DE\n50686 | KESTREL SELBY LEISURE BV | AC-1069 | EUR | Kestrel Selby Leisure | customer | AC-1068 | L | DE\n50735 | LOMOND LARCH HOTELS INC | AC-1076 | EUR | Lomond Larch Hotels | customer | AC-1075 | L | DE\n50756 | MERROW GROUP INC | AC-1079 | EUR | Merrow Group | customer |  | L | DE\n50805 | NORBURY NORBURY MARKETS LIMITED | AC-1086 | EUR | Norbury Norbury Markets | customer | AC-1084 | L | IE\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | Orchard Group | customer |  | L | IE\n50833 | ORCHARD QUARRY LEISURE LTD | AC-1090 | EUR | Orchard Quarry Leisure | customer | AC-1088 | L | DE\n50840 | ORCHARD CORBEL LEISURE LTD | AC-1091 | EUR | Orchard Corbel Leisure | customer | AC-1088 | L | IE\n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR | Pemberton Dovetail Warehousing | customer | AC-1094 | L | NL\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR | Pemberton Willow Freight | customer | AC-1094 | L | DE\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR | Saddler Taverns | customer |  | W | DE\n50952 | KESTREL STORES | AC-1107 | EUR | Kestrel Stores | customer |  | L | IE\n50966 | YARROW WAREHOUSING INC | AC-1109 | EUR | Yarrow Warehousing | customer |  | L | DE\n50987 | TARN HOTELS | AC-1112 | EUR | Tarn Hotels | customer |  | L | NL\n50994 | STANTON LEISURE INC | AC-1113 | EUR | Stanton Leisure | customer |  | L | DE\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | EUR | Fairlea Outfitters | customer |  | L | IE\n51029 | YARROW STORES INC | AC-1118 | EUR | Yarrow Stores | customer |  | L | NL\n51057 | MERROW GROCERS INC | AC-1122 | EUR | Merrow Grocers | customer |  | L | NL\n51078 | DUNMORE KITCHENS | AC-1125 | EUR | Dunmore Kitchens | customer |  | L | DE\n51148 | LARCH MARKETS LTD | AC-1135 | EUR | Larch Markets | customer |  | L | DE\n51197 | MARLPIT TEST 4 LTD | AC-1148 | EUR | Marlpit Test 4 | internal |  | L | DE\n(38 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.3,
+   "kind": "thinking",
+   "text": "I'm looking at the one counted incident, INC-0130-05, where sv-files and sv-export were down for 150 minutes across all regions, with the CUS and EXT cases excluded. No maintenance window applies to files. That's 0.336% downtime over the 44640-minute month, leaving uptime at 99.664%. That's 0.236 below the 99.9 target, which works out to a 5% credit. The 99.5 standard isn't breached, and a custom target of 99.7 would also give 5%, while 99.95 would give 10%.\n\nI'm now pulling the features that depend on sv-files or sv-export and are not in beta, along with their stage and their subscriptions on January 30 and 31, plus today's state, live environment and region for each tenant. I also want to check whether any retired features are included, using page 08. On the billing side, I'm looking at customers whose CRM reference was lost and whose currency is EUR, checking for duplicate billing customers on the same account, and seeing whether any group subscriptions from a parent are not in EUR.\n\n"
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.*, f.name,f.stage,f.module, sf.sku, r.announced_on,r.retires_on,r.replaced_by FROM prod_feature_services fs JOIN prod_features f USING(feature_key) LEFT JOIN prod_sku_features sf USING(feature_key) LEFT JOIN prod_retirements r USING(feature_key) WHERE service_key IN ('sv-files','sv-export')"
+   },
+   "output": "feature_key | service_key | role | name | stage | module | sku | announced_on | retires_on | replaced_by\ndoc-vault | sv-files | required | Staff document vault | ga | People | MP-200 | 2026-09-28 | 2027-01-15 | \nbulk-import | sv-files | required | Bulk import | ga | Admin | MP-300 | 2026-11-02 | 2027-01-29 | \npay-export | sv-export | required | Pay export | ga | Pay | MX-20 |  |  | \nlegacy-csv | sv-export | required | Classic pay file | ga | Pay | MX-20 | 2026-09-14 | 2027-01-31 | rest-api\ninspection-pack | sv-export | required | Inspection pack | ga | Compliance | MX-30 |  |  | \nlegacy-feed | sv-export | required | Nightly data feed | ga | Integrations | MX-40 | 2026-10-05 | 2026-12-28 | custom-reports\nstaff-profiles | sv-files | enhancing | Staff profiles | ga | People | MP-100 |  |  | \ncustom-reports | sv-export | enhancing | Report designer | ga | Insights | MX-50 |  |  | \n(8 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.crm_ref, c.currency, s.* FROM bill_subscriptions s JOIN bill_customers c USING(cust_no) WHERE c.currency='EUR' AND start_date<='2026-01-31' AND (end_date IS NULL OR end_date>='2026-01-30') ORDER BY c.cust_no"
+   },
+   "output": "crm_ref | currency | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state\nAC-1002 | EUR | 700004 | 50217 | MP-300 | 7380.0 | 2025-11-01 |  | A\nAC-1002 | EUR | 700005 | 50217 | MX-10 | 1250.0 | 2023-05-01 |  | A\nAC-1003 | EUR | 700006 | 50224 | MP-300 | 7490.0 | 2024-05-01 |  | A\nAC-1003 | EUR | 700007 | 50224 | MX-30 | 360.0 | 2023-07-01 |  | A\nAC-1003 | EUR | 700008 | 50224 | MX-40 | 330.0 | 2025-05-01 |  | A\nAC-1004 | EUR | 700009 | 50231 | MP-100 | 1040.0 | 2023-06-01 | 2026-06-30 | C\nAC-1004 | EUR | 700011 | 50231 | MX-10 | 880.0 | 2024-05-01 |  | A\nAC-1014 | EUR | 700021 | 50301 | MX-50 | 1060.0 | 2025-01-01 |  | S\nAC-1015 | EUR | 700022 | 50308 | MX-40 | 850.0 | 2025-09-01 |  | A\nAC-1020 | EUR | 700029 | 50343 | MP-350 | 22370.0 | 2024-01-01 |  | A\nAC-1020 | EUR | 700030 | 50343 | MX-10 | 580.0 | 2024-08-01 |  | A\nAC-1020 | EUR | 700031 | 50343 | MX-30 | 430.0 | 2023-02-01 |  | A\nAC-1025 | EUR | 700036 | 50378 | MX-30 | 870.0 | 2024-09-01 |  | A\nAC-1026 | EUR | 700037 | 50385 | MX-30 | 520.0 | 2024-10-01 |  | A\nAC-1026 | EUR | 700038 | 50385 | MX-10 | 730.0 | 2025-12-01 |  | A\nAC-1032 | EUR | 700049 | 50427 | MP-350 | 12370.0 | 2024-08-01 |  | A\nAC-1032 | EUR | 700050 | 50427 | MX-40 | 530.0 | 2024-11-01 |  | A\nAC-1032 | EUR | 700051 | 50427 | MX-50 | 940.0 | 2024-09-01 |  | A\nAC-1032 | EUR | 700052 | 50427 | MX-55 | 3870.0 | 2024-06-01 |  | A\nAC-1034 | EUR | 700053 | 50441 | MX-10 | 750.0 | 2023-02-01 |  | A\nAC-1035 | EUR | 700054 | 50448 | MX-40 | 790.0 | 2023-05-01 |  | A\nAC-1056 | EUR | 700079 | 50595 | MP-100 | 690.0 | 2023-06-01 | 2026-09-30 | C\nAC-1056 | EUR | 700081 | 50595 | MX-40 | 810.0 | 2025-02-01 |  | A\nAC-1058 | EUR | 700084 | 50609 | MP-100 | 490.0 | 2025-01-01 |  | A\nAC-1058 | EUR | 700085 | 50609 | MX-50 | 870.0 | 2023-06-01 |  | A\nAC-1064 | EUR | 700100 | 50651 | MX-20 | 330.0 | 2024-01-01 |  | A\nAC-1069 | EUR | 700107 | 50686 | MP-100 | 1190.0 | 2024-08-01 |  | A\nAC-1079 | EUR | 700124 | 50756 | MP-350 | 10460.0 | 2023-01-01 |  | A\nAC-1079 | EUR | 700125 | 50756 | MX-40 | 580.0 | 2023-12-01 |  | A\nAC-1079 | EUR | 700126 | 50756 | MX-20 | 800.0 | 2024-03-01 |  | A\nAC-1086 | EUR | 700135 | 50805 | MP-200 | 1730.0 | 2024-05-01 |  | G\nAC-1088 | EUR | 700138 | 50819 | MP-350 | 16000.0 | 2024-12-01 |  | A\nAC-1088 | EUR | 700139 | 50819 | MX-10 | 690.0 | 2025-06-01 | 2026-02-28 | C\nAC-1088 | EUR | 700140 | 50819 | MX-20 | 530.0 | 2025-10-01 |  | A\nAC-1088 | EUR | 700141 | 50819 | MX-55 | 3470.0 | 2024-12-01 |  | A\nAC-1095 | EUR | 700146 | 50868 | MP-100 | 1120.0 | 2025-06-01 |  | G\nAC-1095 | EUR | 700147 | 50868 | MX-40 | 600.0 | 2023-03-01 |  | A\nAC-1096 | EUR | 700148 | 50875 | MP-200 | 1450.0 | 2023-12-01 |  | A\nAC-1096 | EUR | 700149 | 50875 | MX-30 | 920.0 | 2025-09-01 |  | A\nAC-1104 | EUR | 700167 | 50931 | MP-300 | 5890.0 | 2025-03-01 |  | A\nAC-1104 | EUR | 700168 | 50931 | MX-10 | 450.0 | 2025-04-01 |  | A\nAC-1104 | EUR | 700169 | 50931 | MX-50 | 1160.0 | 2025-08-01 |  | A\nAC-1107 | EUR | 700176 | 50952 | MP-100 | 970.0 | 2023-03-01 |  | A\nAC-1107 | EUR | 700177 | 50952 | MX-10 | 1160.0 | 2025-07-01 |  | A\nAC-1109 | EUR | 700180 | 50966 | MP-200 | 1370.0 | 2024-07-01 |  | A\nAC-1112 | EUR | 700187 | 50987 | MP-200 | 2700.0 | 2024-09-01 |  | A\nAC-1113 | EUR | 700188 | 50994 | MP-100 | 1020.0 | 2024-05-01 |  | A\nAC-1113 | EUR | 700189 | 50994 | MX-10 | 530.0 | 2024-04-01 |  | A\nAC-1113 | EUR | 700190 | 50994 | MX-20 | 300.0 | 2023-11-01 |  | A\nAC-1117 | EUR | 700199 | 51022 | MP-100 | 520.0 | 2024-04-01 |  | A\nAC-1117 | EUR | 700200 | 51022 | MX-20 | 260.0 | 2024-11-01 |  | A\nAC-1118 | EUR | 700201 | 51029 | MP-200 | 2230.0 | 2024-07-01 |  | A\nAC-1118 | EUR | 700202 | 51029 | MX-40 | 740.0 | 2025-07-01 |  | A\nAC-1118 | EUR | 700203 | 51029 | MX-10 | 880.0 | 2023-10-01 |  | A\nAC-1118 | EUR | 700204 | 51029 | MX-20 | 430.0 | 2023-07-01 |  | A\nAC-1122 | EUR | 700214 | 51057 | MP-200 | 2150.0 | 2025-01-01 | 2026-07-31 | C\nAC-1122 | EUR | 700216 | 51057 | MX-10 | 310.0 | 2024-06-01 |  | A\nAC-1125 | EUR | 700220 | 51078 | MP-300 | 7920.0 | 2023-01-01 |  | A\nAC-1125 | EUR | 700221 | 51078 | MX-10 | 390.0 | 2023-01-01 |  | A\nAC-1135 | EUR | 700240 | 51148 | MP-200 | 2860.0 | 2023-08-01 |  | A\nAC-1135 | EUR | 700241 | 51148 | MX-30 | 1050.0 | 2024-07-01 |  | A\nAC-1148 | EUR | 700259 | 51197 | MP-100 | 430.0 | 2024-03-01 |  | A\nAC-1148 | EUR | 700260 | 51197 | MX-40 | 340.0 | 2023-05-01 |  | A\nAC-1148 | EUR | 700261 | 51197 | MX-20 | 350.0 | 2024-07-01 |  | A\n(64 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.crm_ref, c.currency, s.*, a.parent_acct_id FROM bill_subscriptions s JOIN bill_customers c USING(cust_no) LEFT JOIN crm_accounts a ON a.acct_id=c.crm_ref WHERE sku IN ('MP-350','MX-55')"
+   },
+   "output": "crm_ref | currency | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | parent_acct_id\nAC-1006 | AUD | 700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | \nAC-1011 | USD | 700018 | 50280 | MP-350 | 19200.0 | 2023-08-01 |  | A | \nAC-1016 | AUD | 700023 | 50315 | MP-350 | 17630.0 | 2025-10-01 |  | A | \nAC-1016 | AUD | 700026 | 50315 | MX-55 | 3780.0 | 2024-08-01 |  | A | \nAC-1020 | EUR | 700029 | 50343 | MP-350 | 22370.0 | 2024-01-01 |  | A | \nAC-1032 | EUR | 700049 | 50427 | MP-350 | 12370.0 | 2024-08-01 |  | A | \nAC-1032 | EUR | 700052 | 50427 | MX-55 | 3870.0 | 2024-06-01 |  | A | \nAC-1036 | GBP | 700055 | 50455 | MP-350 | 17400.0 | 2025-03-01 |  | A | \nAC-1036 | GBP | 700058 | 50455 | MX-55 | 1660.0 | 2025-05-01 |  | A | \nAC-1039 | GBP | 700059 | 50476 | MP-350 | 11630.0 | 2024-10-01 |  | A | \nAC-1039 | GBP | 700062 | 50476 | MX-55 | 3540.0 | 2024-11-01 |  | A | \nAC-1045 | GBP | 700064 | 50518 | MP-350 | 22400.0 | 2023-03-01 |  | A | \nAC-1045 | GBP | 700067 | 50518 | MX-55 | 3070.0 | 2023-11-01 |  | A | \nAC-1063 | GBP | 700096 | 50644 | MP-350 | 21790.0 | 2025-04-01 |  | A | \nAC-1063 | GBP | 700099 | 50644 | MX-55 | 3850.0 | 2023-03-01 |  | A | \nAC-1075 | GBP | 700119 | 50728 | MP-350 | 9930.0 | 2024-04-01 |  | A | \nAC-1075 | GBP | 700122 | 50728 | MX-55 | 2960.0 | 2024-12-01 |  | A | \nAC-1079 | EUR | 700124 | 50756 | MP-350 | 10460.0 | 2023-01-01 |  | A | \nAC-1088 | EUR | 700138 | 50819 | MP-350 | 16000.0 | 2024-12-01 |  | A | \nAC-1088 | EUR | 700141 | 50819 | MX-55 | 3470.0 | 2024-12-01 |  | A | \n(20 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.crm_ref, t.* FROM prod_tenants t JOIN bill_customers c ON c.cust_no=t.bill_cust_no WHERE c.currency='EUR' ORDER BY 1"
+   },
+   "output": "crm_ref | tenant_key | label | bill_cust_no | home_region | env\nAC-1002 | t-alderashb-217 | Alder Ashby Markets | 50217 | eu | live\nAC-1003 | t-alderfair-224 | Alder Fairlea Markets | 50224 | eu | live\nAC-1004 | t-aldersorr-231 | Alder Sorrel Outfitters | 50231 | eu | live\nAC-1004 | t-aldersorr-231x | Alder Sorrel Outfitters trial area | 50231 | eu | sandbox\nAC-1007 | t-ashbysilv-252 | Ashby Silver Stores | 50252 | eu | live\nAC-1014 | t-barrowsad-301 | Barrow Saddler Care Homes | 50301 | eu | live\nAC-1015 | t-barrowher-308 | Barrow Heron Care Homes | 50308 | eu | live\nAC-1015 | t-barrowher-308x | Barrow Heron Care Homes trial area | 50308 | ap | sandbox\nAC-1020 | t-cedargrou-343 | Cedar Group | 50343 | eu | live\nAC-1021 | t-cedarashb-350 | Cedar Ashby Freight | 50350 | eu | live\nAC-1025 | t-cedarbarr-378 | Cedar Barrow Couriers | 50378 | eu | live\nAC-1025 | t-cedarbarr-378x | Cedar Barrow Couriers trial area | 50378 | ap | sandbox\nAC-1026 | t-cedarquar-385 | Cedar Quarry Warehousing | 50385 | eu | live\nAC-1026 | t-cedarquar-385x | Cedar Quarry Warehousing trial area | 50385 | eu | sandbox\nAC-1032 | t-dunmoregr-427 | Dunmore Group | 50427 | eu | live\nAC-1034 | t-dunmoreas-441 | Dunmore Ashby Leisure | 50441 | eu | live\nAC-1035 | t-dunmoreha-448 | Dunmore Hallam Taverns | 50448 | eu | live\nAC-1041 | t-fenwickem-490 | Fenwick Ember Freight | 50490 | eu | live\nAC-1051 | t-garnethal-560 | Garnet Hallam Grocers | 50560 | eu | live\nAC-1051 | t-garnethal-560uk | Garnet Hallam Grocers (UK) | 50560 | uk | live\nAC-1056 | t-hallamhal-595 | Hallam Hallam Outfitters | 50595 | eu | live\nAC-1058 | t-hallamott-609 | Hallam Otter Outfitters | 50609 | eu | live\nAC-1058 | t-hallamott-609x | Hallam Otter Outfitters trial area | 50609 | uk | sandbox\nAC-1064 | t-ivybridge-651 | Ivybridge Ivybridge Markets | 50651 | eu | live\nAC-1069 | t-kestrelse-686 | Kestrel Selby Leisure | 50686 | eu | live\nAC-1069 | t-kestrelse-686ap | Kestrel Selby Leisure (AP) | 50686 | ap | live\nAC-1076 | t-lomondlar-735 | Lomond Larch Hotels | 50735 | eu | live\nAC-1079 | t-merrowgro-756 | Merrow Group | 50756 | eu | live\nAC-1086 | t-norburyno-805 | Norbury Norbury Markets | 50805 | eu | live\nAC-1088 | t-orchardgr-819 | Orchard Group | 50819 | eu | live\nAC-1088 | t-orchardgr-819x | Orchard Group trial area | 50819 | uk | sandbox\nAC-1090 | t-orchardqu-833 | Orchard Quarry Leisure | 50833 | eu | live\nAC-1091 | t-orchardco-840 | Orchard Corbel Leisure | 50840 | eu | live\nAC-1095 | t-pemberton-868 | Pemberton Dovetail Warehousing | 50868 | eu | live\nAC-1096 | t-pemberton-875 | Pemberton Willow Freight | 50875 | eu | live\nAC-1104 | t-saddlerta-931 | Saddler Taverns | 50931 | eu | live\nAC-1104 | t-saddlerta-931x | Saddler Taverns trial area | 50931 | eu | sandbox\nAC-1107 | t-kestrelst-952 | Kestrel Stores | 50952 | eu | live\nAC-1107 | t-kestrelst-952x | Kestrel Stores trial area | 50952 | us | sandbox\nAC-1109 | t-yarrowwar-966 | Yarrow Warehousing | 50966 | eu | live\nAC-1112 | t-tarnhotel-987 | Tarn Hotels | 50987 | eu | live\nAC-1112 | t-tarnhotel-987x | Tarn Hotels trial area | 50987 | ap | sandbox\nAC-1113 | t-stantonle-994 | Stanton Leisure | 50994 | eu | live\nAC-1117 | t-fairleaou-022 | Fairlea Outfitters | 51022 | eu | live\nAC-1118 | t-yarrowsto-029 | Yarrow Stores | 51029 | eu | live\nAC-1122 | t-merrowgro-057 | Merrow Grocers | 51057 | eu | live\nAC-1122 | t-merrowgro-057x | Merrow Grocers trial area | 51057 | ap | sandbox\nAC-1125 | t-dunmoreki-078 | Dunmore Kitchens | 51078 | eu | live\nAC-1135 | t-larchmark-148 | Larch Markets | 51148 | eu | live\nAC-1135 | t-larchmark-148x | Larch Markets trial area | 51148 | us | sandbox\nAC-1148 | t-marlpitte-197 | Marlpit Test 4 | 51197 | eu | sandbox\n(51 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE up(a) AS (SELECT crm_ref FROM bill_customers WHERE currency='EUR' UNION SELECT parent_acct_id FROM crm_accounts JOIN up ON acct_id=a WHERE parent_acct_id IS NOT NULL) SELECT g.*, (SELECT group_concat(term_key||'='||term_value,'; ') FROM crm_agreement_terms t WHERE t.agr_id=g.agr_id) terms, (SELECT parent_acct_id FROM crm_accounts x WHERE x.acct_id=g.acct_id) parent FROM crm_agreements g WHERE acct_id IN (SELECT a FROM up) AND kind NOT LIKE '%order%' ORDER BY acct_id, starts_on"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | terms | parent\nAGR-3001 | AC-1001 | master |  | 2025-07-15 | 2025-08-01 |  |  | service_class=S1; group_cover=N; notice_days=60 | \nAGR-3002 | AC-1002 | master |  | 2023-08-26 | 2023-09-01 |  |  | service_class=S3; group_cover=N; notice_days=60 | AC-1001\nAGR-3090 | AC-1002 | amendment | AGR-3002 | 2026-08-01 | 2026-08-01 |  |  | service_class=S1 | AC-1001\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | service_class=S2; group_cover=Y; notice_days=90 | \nAGR-3006 | AC-1011 | master |  | 2023-06-27 | 2023-07-01 | 2027-06-30 |  | service_class=S2; group_cover=Y; notice_days=30 | \nAGR-3008 | AC-1015 | master |  | 2024-05-10 | 2024-06-01 | 2028-05-31 |  | service_class=S2; group_cover=N; notice_days=30 | AC-1011\nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | service_class=S1; group_cover=Y; notice_days=90 | \nAGR-3099 | AC-1020 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  | credit_cap_pct=30 | \nAGR-3100 | AC-1020 | amendment | AGR-3011 | 2026-02-14 | 2026-02-14 |  |  | service_class=S2 | \nAGR-3017 | AC-1032 | master |  | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | service_class=S2; group_cover=Y; notice_days=30 | \nAGR-3106 | AC-1032 | amendment | AGR-3017 | 2026-11-03 | 2026-11-17 |  |  | service_class=S2 | \nAGR-3019 | AC-1034 | master |  | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | service_class=S1; group_cover=Y; notice_days=60 | AC-1032\nAGR-3021 | AC-1039 | master |  | 2025-02-18 | 2025-03-01 |  |  | service_class=S2; group_cover=Y; notice_days=60 | \nAGR-3112 | AC-1039 | amendment | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  | notice_days=45 | \nAGR-3023 | AC-1045 | master |  | 2025-01-15 | 2025-02-01 | 2028-01-31 |  | service_class=S1; group_cover=Y; notice_days=90 | \nAGR-3025 | AC-1051 | master |  | 2025-11-13 | 2025-12-01 |  |  | service_class=S1; group_cover=N; notice_days=90 | AC-1050\nAGR-3116 | AC-1051 | amendment | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  | ends_on=2027-05-28 | AC-1050\nAGR-3026 | AC-1053 | master |  | 2023-11-26 | 2023-12-01 | 2026-11-30 |  | service_class=S2; group_cover=Y; notice_days=90 | \nAGR-3117 | AC-1053 | amendment | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  | notice_days=45 | \nAGR-3027 | AC-1056 | master |  | 2024-08-11 | 2024-09-01 | 2028-08-31 |  | service_class=S2; group_cover=N; notice_days=90 | AC-1053\nAGR-3118 | AC-1056 | amendment | AGR-3027 | 2026-09-01 | 2026-09-01 |  |  | uptime_pct=99.95 | AC-1053\nAGR-3032 | AC-1063 | master |  | 2023-12-16 | 2024-01-01 | 2027-12-31 |  | service_class=S1; group_cover=Y; notice_days=30 | \nAGR-3034 | AC-1068 | master |  | 2024-05-07 | 2024-06-01 |  |  | service_class=S2; group_cover=N; notice_days=90 | \nAGR-3037 | AC-1075 | master |  | 2023-05-18 | 2023-06-01 | 2027-05-31 |  | service_class=S2; group_cover=Y; notice_days=30 | \nAGR-3038 | AC-1079 | master |  | 2024-09-16 | 2024-10-01 |  |  | service_class=S2; group_cover=Y; notice_days=90 | \nAGR-3040 | AC-1084 | master |  | 2023-08-07 | 2023-09-01 | 2027-08-31 |  | service_class=S1; group_cover=N; notice_days=30 | \nAGR-3130 | AC-1084 | amendment | AGR-3040 | 2026-03-24 | 2026-03-29 |  |  | credit_cap_pct=10 | \nAGR-3041 | AC-1088 | master |  | 2023-07-17 | 2023-08-01 |  |  | service_class=S1; group_cover=N; notice_days=60 | \nAGR-3131 | AC-1088 | amendment | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | uptime_pct=99.95 | \nAGR-3043 | AC-1094 | master |  | 2023-11-22 | 2023-12-01 |  |  | service_class=S1; group_cover=N; notice_days=60 | \nAGR-3135 | AC-1094 | amendment | AGR-3043 | 2026-02-17 | 2026-02-17 |  |  | uptime_pct=99.95 | \nAGR-3051 | AC-1104 | master |  | 2024-02-20 | 2024-03-01 | 2026-06-30 |  | service_class=S1; group_cover=N; notice_days=60 | \nAGR-3144 | AC-1104 | amendment | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | uptime_pct=99.95 | \nAGR-3145 | AC-1104 | amendment | AGR-3052 | 2026-06-04 | 2026-06-04 |  |  | service_class=S2 | \nAGR-3052 | AC-1104 | master |  | 2026-06-06 | 2026-07-01 | 2028-06-30 |  | service_class=S3; group_cover=N; notice_days=30 | \nAGR-3054 | AC-1107 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 |  | service_class=S1; notice_days=14 | \nAGR-3056 | AC-1109 | master |  | 2023-04-15 | 2023-05-01 |  |  | group_cover=N; notice_days=60 | \nAGR-3150 | AC-1109 | amendment | AGR-3056 | 2026-11-21 | 2026-11-26 |  |  | uptime_pct=99.95 | \nAGR-3059 | AC-1112 | master |  | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | service_class=S3; group_cover=N; notice_days=30 | \nAGR-3060 | AC-1112 | master |  | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | service_class=S1; group_cover=N; notice_days=30 | \nAGR-3061 | AC-1113 | master |  | 2025-01-20 | 2025-02-01 |  |  | service_class=S2; group_cover=N; notice_days=60 | \nAGR-3179 | AC-1113 | master |  | 2025-11-04 | 2025-12-01 |  |  | service_class=S1; group_cover=N; notice_days=60 | \nAGR-3156 | AC-1113 | amendment | AGR-3061 | 2026-03-16 | 2026-03-30 |  |  | credit_cap_pct=10 | \nAGR-3065 | AC-1117 | master |  | 2025-01-20 | 2025-02-01 |  |  | service_class=S3; group_cover=N; notice_days=30 | \nAGR-3178 | AC-1117 | master |  | 2025-11-04 | 2025-12-01 |  |  | service_class=S1; group_cover=N; notice_days=60 | \nAGR-3066 | AC-1118 | master |  | 2024-10-13 | 2024-11-01 |  |  | service_class=S3; group_cover=N; notice_days=90 | \nAGR-3070 | AC-1122 | master |  | 2024-09-25 | 2024-10-01 |  |  | service_class=S2; group_cover=N; notice_days=90 | \nAGR-3074 | AC-1125 | master |  | 2024-02-14 | 2024-03-01 |  | 2026-10-15 | service_class=S3; group_cover=N; notice_days=60 | \nAGR-3085 | AC-1135 | master |  | 2024-02-17 | 2024-03-01 | 2027-02-28 |  | group_cover=N; notice_days=30 | \nAGR-3174 | AC-1135 | amendment | AGR-3085 | 2026-05-12 | 2026-05-26 |  |  |  | \n(50 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT crm_ref, count(*), group_concat(cust_no||':'||currency) FROM bill_customers GROUP BY crm_ref HAVING count(*)>1 OR crm_ref IS NULL"
+   },
+   "output": "crm_ref | count(*) | group_concat(cust_no||':'||currency)\n | 2 | 50938:AUD,51120:USD\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "08-retiring-features"
+   },
+   "output": "# Retiring features\n\nWhen we retire a feature we owe notice to every customer who was entitled to it on the day we announced it. The notice period depends on the service class on the announcement day:\n\n- Assured (S1): at least 180 days\n- Standard (S2): at least 90 days\n- Basic (S3), or no governing agreement: at least 30 days\n\nCount the days from the announcement to the retirement date. If there are fewer than the customer is due, the customer has been given **short notice**.\n\nThere is one exception. If a replacement feature has been named and the customer was already entitled to it on the announcement day, no notice is owed, so it can't be short. *(CP-26)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind,count(*) FROM crm_agreements GROUP BY 1"
+   },
+   "output": "kind | count(*)\namendment | 35\nmaster | 85\norder | 55\npilot | 6\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 28.5,
+   "kind": "thinking",
+   "text": "I'm checking which default features are on, then going through the January 31 commitment for each customer. AC-1002 comes out as S3 with no breach, and AC-1003 has no group of its own and its parent 1002 has none, so nothing applies there. For customer 1007, its parent 1006 is S2 so there is no breach, and 99.664 is above the 99.5 threshold.\n\nNow I'm working through the January 31 commitment for each customer in the list, starting with 1020, which is S1 and in force, so the MP-350 breach applies and I'm computing its fees. Going down the list, 1025 and 1034 also fall under affected groups and get their 5% shares, 1064 gets a 16.5 share from MX-20, and 1088 comes to 1034.5 with its ended contract still counting. The rest are S2, no breach, or have no fees to pay.\n\nNow I'm going through the remaining customers from 1095 onward. Several fall under no breach: 1104 is S1 with fees of 7500 under MP-300, so it gets a 375 share, while 1109, 1113, 1117 and 1135 depend on undetermined service classes or amendments and I'm leaving them out. The rest are S2 or S3 or have no applicable group.\n\nI'm leaving out the four IDs that can't be determined, AC-1109, 1113, 1117 and 1135, and I'm adding up the shares from the affected customers, which comes to 2778.\n\n"
+  },
+  {
+   "at": 28.5,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 2778,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1109",
+    "AC-1113",
+    "AC-1117",
+    "AC-1135"
+   ],
+   "explanation": "Only INC-0130-05 counts in January 2026 (150-minute Document store outage, which also took down File exporter). It gives 99.664% uptime, which breaches the 99.9% Assured commitment by 0.236 points (5% credit) but not the 99.5% Standard one. Credits in EUR: AC-1020 1,169.00; AC-1025 43.50; AC-1026 62.50; AC-1034 37.50; AC-1035 39.50; AC-1064 16.50; AC-1088 1,034.50; AC-1104 375.00; total 2,778.00. Left out because their commitment can't be determined: AC-1113 and AC-1117 (two own master agreements in force) and AC-1109 and AC-1135 (no service class recorded)."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.181321,
+ "usage": {
+  "input": 8,
+  "cache_write": 20144,
+  "cache_read": 15247,
+  "output": 3876
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 28.5
+}

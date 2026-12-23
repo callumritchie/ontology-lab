@@ -1,0 +1,328 @@
+{
+ "qid": "unknown0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "940edd66f3a1",
+ "tag": "practice/unknown0/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "For which customers can we not determine May 2026 uptime? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1105",
+   "AC-1126",
+   "AC-1128",
+   "AC-1131"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "AC-1105 and AC-1131 have billing records that lost their CRM reference, so their entitlements can't be determined (CP-30). AC-1126 and AC-1128 each have a live workspace with no home region, and their countable minutes would be higher if it were in ap (215 vs 95, and 265 vs 235), so their uptime is unknown (CP-16, CP-19). AC-1101 also has an unplaced workspace, but its known ap workspace already gives the highest possible total (215 minutes), so its uptime is determinable. All May incidents have end times. I read uptime as the measured monthly figure, which doesn't depend on the agreement, so customers with conflicting master agreements (AC-1113, AC-1116, AC-1117) are not listed: only their commitment is undetermined."
+ },
+ "steps": [
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "06-uptime-and-credits"
+   },
+   "output": "# Monthly uptime and service credits\n\nUptime is worked out for each customer and each calendar month.\n\n**Countable minutes.** Start with the incidents that affected the customer and began in that month. An outage counts in full. A slowdown (impact \"degraded\") counts at half its length. A cosmetic fault counts for nothing. *(CP-18)*\n\n**Planned maintenance.** Minutes that fall inside a maintenance window don't count, provided the window was for the same service and the same region and we gave notice at least 5 days before the day it started. Shorter notice gives us no protection, so those minutes count as normal. If a customer has live workspaces in several affected regions, work out the minutes for each region and use the highest. Take the maintenance minutes off before halving a slowdown. *(CP-19)*\n\n**Causes that don't count.** We leave out incidents caused by the customer's own systems (cause code CUS) and by events outside anyone's control such as national telecoms failures (EXT). A failure at one of our own suppliers (SUP) is still our problem and does count. *(CP-20)*\n\n**Uptime and breach.** Monthly uptime is 100% minus the countable minutes as a percentage of all the minutes in that calendar month. An incident belongs entirely to the month it started in. If uptime is below the commitment, that is a **breach**. Use the commitment in force on the last day of the month. No commitment means no breach. *(CP-21)*\n\n**Service credits.** A breach earns a credit, as a percentage of the customer's monthly fees:\n\n- up to and including 0.25 percentage points below the commitment: 5%\n- more than 0.25 and up to 1 point below: 10%\n- more than 1 point below: 25%\n\nThe credit is capped at 20% of monthly fees, unless the agreement or an amendment sets a different cap (`credit_cap_pct`). Monthly fees means the total of the customer's own subscriptions that were active on the last day of the month. Only the account that pays gets a credit, so a subsidiary that uses a parent's group subscription and pays us nothing itself is owed nothing. *(CP-22)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "05-incidents-and-impact"
+   },
+   "output": "# Incidents: what broke and who felt it\n\n**Follow the chain.** A service goes down with anything it has a hard dependency on, and that carries on up the chain: if A needs B and B needs C, losing C takes out A. Soft dependencies don't take a service down. *(CP-14)*\n\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n**Major incident** has a precise meaning here: an outage lasting 60 minutes or more that takes down a tier 1 service, either directly or through the dependency chain. A slowdown is never a major incident, however long it lasts. *(CP-28)*\n\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "04-plans-and-entitlement"
+   },
+   "output": "# Plans, add-ons and what customers can use\n\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n**Plans build on each other.** Plus contains everything in Core, Enterprise contains everything in Plus, and Enterprise Group contains everything in Enterprise. The price book lists only what each plan adds, so follow the \"builds on\" link all the way down. Add-ons can build on other add-ons in the same way. *(CP-11)*\n\n**Who a subscription reaches.** Most products (scope O) serve only the account that pays for them. Group products (scope G) serve the paying account and every account beneath it, at any depth. *(CP-12)*\n\n**Is the subscription active?** It has to have started, and any end date must not have passed. The end date itself still counts. After that, look at the state:\n\n- A, active: counts.\n- G, in grace because a payment is late: still counts. We don't cut people off in grace.\n- C, cancelled: still counts up to and including the end date.\n- S, suspended: does not count at all.\n\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "03-service-classes"
+   },
+   "output": "# Service classes and uptime\n\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*\n\nSome customers negotiated their own uptime figure, recorded as `uptime_pct` on the master agreement or an amendment. Where there is one, it replaces the figure that comes with the class. This applies to Basic too: a Basic customer with its own figure does have an uptime commitment. *(CP-09)*\n\nA customer with no governing agreement has no uptime commitment and no response targets.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at < '2026-06-02' AND (ended_at IS NULL OR ended_at >= '2026-04-30') ORDER BY started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0302-11 | Search index down | sv-search | eu,us | outage | 2026-03-02T15:25 |  | SUP\nINC-0408-18 | Shift sync down | sv-sync | eu,ap | outage | 2026-04-08T03:10 |  | CAP\nINC-0502-22 | Public API down | sv-api | us | outage | 2026-05-02T13:40 | 2026-05-02T16:10 | CHG\nINC-0505-23 | Weather feed down | sv-weather | us,ap | outage | 2026-05-05T08:40 | 2026-05-05T08:58 | CAP\nINC-0512-24 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-05-12T09:00 | 2026-05-12T10:35 | BUG\nINC-0515-25 | Sign-in down | sv-ident | ap | outage | 2026-05-15T11:10 | 2026-05-15T13:10 | BUG\nINC-0521-26 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-05-21T13:05 | 2026-05-21T13:55 | CAP\nINC-0527-27 | Shift sync display fault | sv-sync | uk,us | cosmetic | 2026-05-27T09:00 | 2026-05-27T11:30 | BUG\n(8 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE starts_at < '2026-06-02' AND ends_at >= '2026-04-30'"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-111 | sv-api | us | 2026-04-25 | 2026-05-02T13:10 | 2026-05-02T14:40\nMW-112 | sv-export | uk | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T13:35\nMW-113 | sv-export | eu | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T14:25\nMW-114 | sv-export | us | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T14:05\nMW-115 | sv-export | ap | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T13:35\nMW-130 | sv-rota | eu | 2026-05-07 | 2026-05-17T22:00 | 2026-05-17T23:30\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.*, f.name, f.module, f.stage FROM prod_feature_services fs JOIN prod_features f USING(feature_key)"
+   },
+   "output": "feature_key | service_key | role | name | module | stage\nrota-builder | sv-rota | required | Rota builder | Planning | ga\nrota-templates | sv-rota | required | Rota templates | Planning | ga\nshift-publish | sv-sync | required | Shift publishing | Planning | ga\nstaff-profiles | sv-dir | required | Staff profiles | People | ga\nleave-requests | sv-leave | required | Leave requests | People | ga\nweb-clock | sv-clock | required | Web clock-in | Time | ga\nmobile-rota | sv-gate | required | Mobile rota | Planning | ga\nemail-alerts | sv-email | required | Email alerts | Messaging | ga\nshift-swaps | sv-swap | required | Shift swaps | Planning | ga\nopen-shifts | sv-swap | required | Open shift board | Planning | ga\ngeo-clock | sv-clock | required | Location clock-in | Time | ga\ngeo-clock | sv-geo | required | Location clock-in | Time | ga\npush-alerts | sv-push | required | Push alerts | Messaging | ga\nsms-alerts | sv-sms | required | Text alerts | Messaging | ga\ndoc-vault | sv-files | required | Staff document vault | People | ga\nbreak-tracking | sv-clock | required | Break tracking | Time | ga\ntimesheet-approve | sv-clock | required | Timesheet approval | Time | ga\ntimesheet-approve | sv-dir | required | Timesheet approval | Time | ga\nmulti-site | sv-rota | required | Multi-site planning | Planning | ga\naudit-log | sv-audit | required | Audit log | Admin | ga\nsso | sv-ident | required | Single sign-on | Admin | ga\nrole-design | sv-dir | required | Custom roles | Admin | ga\nbulk-import | sv-files | required | Bulk import | Admin | ga\nbulk-import | sv-dir | required | Bulk import | Admin | ga\nmulti-language | sv-trans | required | Multi-language screens | Admin | ga\nrota-assistant | sv-assist | required | Rota assistant | Planning | beta\ngroup-directory | sv-dir | required | Group staff directory | People | ga\ngroup-directory | sv-search | required | Group staff directory | People | ga\nstaff-lending | sv-swap | required | Cross-company staff lending | Planning | ga\nstaff-lending | sv-dir | required | Cross-company staff lending | Planning | ga\ngroup-rollup | sv-rota | required | Group rota roll-up | Planning | ga\ngroup-rollup | sv-lake | required | Group rota roll-up | Planning | ga\ndemand-forecast | sv-demand | required | Demand forecast | Forecasting | ga\nauto-staffing | sv-demand | required | Automatic staffing levels | Forecasting | ga\nauto-staffing | sv-rota | required | Automatic staffing levels | Forecasting | ga\nweather-adjust | sv-weather | required | Weather-adjusted demand | Forecasting | beta\npay-export | sv-pay | required | Pay export | Pay | ga\npay-export | sv-export | required | Pay export | Pay | ga\novertime-rules | sv-pay | required | Overtime rules | Pay | ga\nlegacy-csv | sv-export | required | Classic pay file | Pay | ga\nrest-checks | sv-rules | required | Rest period checks | Compliance | ga\nhours-cap | sv-rules | required | Weekly hours cap | Compliance | ga\nhours-cap | sv-clock | required | Weekly hours cap | Compliance | ga\ninspection-pack | sv-audit | required | Inspection pack | Compliance | ga\ninspection-pack | sv-export | required | Inspection pack | Compliance | ga\nrest-api | sv-api | required | Data API | Integrations | ga\nwebhooks | sv-hooks | required | Webhooks | Integrations | ga\nlegacy-feed | sv-export | required | Nightly data feed | Integrations | ga\nlabour-dash | sv-dash | required | Labour cost dashboard | Insights | ga\nabsence-trends | sv-dash | required | Absence trends | Insights | ga\nabsence-trends | sv-leave | required | Absence trends | Insights | ga\ncustom-reports | sv-lake | required | Report designer | Insights | ga\ngroup-insights | sv-dash | required | Group comparison | Insights | ga\nrota-builder | sv-search | enhancing | Rota builder | Planning | ga\nshift-publish | sv-push | enhancing | Shift publishing | Planning | ga\nstaff-profiles | sv-files | enhancing | Staff profiles | People | ga\nleave-requests | sv-email | enhancing | Leave requests | People | ga\nmobile-rota | sv-push | enhancing | Mobile rota | Planning | ga\nshift-swaps | sv-push | enhancing | Shift swaps | Planning | ga\nopen-shifts | sv-geo | enhancing | Open shift board | Planning | ga\ndoc-vault | sv-search | enhancing | Staff document vault | People | ga\nmulti-site | sv-geo | enhancing | Multi-site planning | Planning | ga\ndemand-forecast | sv-weather | enhancing | Demand forecast | Forecasting | ga\ncustom-reports | sv-export | enhancing | Report designer | Insights | ga\n(64 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 20.1,
+   "kind": "thinking",
+   "text": "I've got all the May incidents closed out, so the undetermined cases come down to three groups: customers with no CRM reference, tenants with no region set, and the agreement conflict. The agreement passage says the governing agreement and everything downstream of it, uptime included, can't be determined. Actual monthly uptime in minutes doesn't depend on the agreement, but the handbook still lists uptime as something that does, so I need to resolve that.\n\nI'm weighing whether a null region actually changes the outcome, since it only matters if an incident in that region would shift the minutes. I'm also checking whether the subsidiaries of a customer with no CRM reference could have their entitlement undetermined, and whether tenants without a clear link to a customer can be matched at all.\n\nI'm checking the export incident against the three-day threshold, which it doesn't meet, so it drops out and the export minutes come to 50. The API outage was already notified in advance, so it stays out too. Next I'm working out which region gives the highest minutes for a customer with a null-region tenant, and whether that per-region rule applies per incident or across the month.\n\n"
+  },
+  {
+   "at": 20.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*, b.cust_no, b.legal_name, (SELECT group_concat(tenant_key||':'||coalesce(home_region,'NULL')||':'||env,' ') FROM prod_tenants t WHERE t.bill_cust_no=b.cust_no) t FROM crm_accounts a LEFT JOIN bill_customers b ON b.crm_ref=a.acct_id WHERE a.kind LIKE 'cust%' AND lifecycle_cd IN ('L','W') AND (b.cust_no IS NULL OR EXISTS(SELECT 1 FROM prod_tenants t WHERE t.bill_cust_no=b.cust_no AND (home_region IS NULL OR home_region NOT IN ('uk','eu','us','ap'))) OR a.acct_id IN (SELECT crm_ref FROM bill_customers GROUP BY 1 HAVING count(*)>1))"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd | cust_no | legal_name | t\nAC-1101 | Wainwright Couriers | customer | Logistics | GB |  | L | 50910 | WAINWRIGHT COURIERS LIMITED | t-wainwrigh-910:NULL:live t-wainwrigh-910ap:ap:live\nAC-1105 | Cedar Taverns | customer | Hospitality | SG |  | L |  |  | \nAC-1126 | Kestrel Nursing | customer | Care | GB |  | L | 51085 | KESTREL NURSING LIMITED | t-kestrelnu-085:uk:live t-kestrelnu-085eu:NULL:live\nAC-1128 | Ember Warehousing | customer | Logistics | US |  | L | 51099 | EMBER WAREHOUSING | t-emberware-099:us:live t-emberware-099eu:NULL:live\nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L |  |  | \n(5 rows)",
+   "failed": false,
+   "ms": 7
+  },
+  {
+   "at": 20.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT b.*, a.name, (SELECT group_concat(tenant_key||':'||coalesce(home_region,'NULL')||':'||env||':'||label,' ') FROM prod_tenants t WHERE t.bill_cust_no=b.cust_no) t FROM bill_customers b LEFT JOIN crm_accounts a ON a.acct_id=b.crm_ref WHERE a.acct_id IS NULL"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | name | t\n50938 | CEDAR TAVERNS LTD |  | AUD |  | t-cedartave-938:ap:live:Cedar Taverns t-cedartave-938x:us:sandbox:Cedar Taverns trial area\n51120 | OTTER COURIERS INC |  | USD |  | t-ottercour-120:us:live:Otter Couriers t-ottercour-120x:uk:sandbox:Otter Couriers trial area\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 20.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.*, b.crm_ref, a.name, a.kind, a.lifecycle_cd, a.parent_acct_id FROM prod_tenants t LEFT JOIN bill_customers b ON b.cust_no=t.bill_cust_no LEFT JOIN crm_accounts a ON a.acct_id=b.crm_ref WHERE home_region IS NULL OR home_region='' OR b.cust_no IS NULL OR a.acct_id IS NULL"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env | crm_ref | name | kind | lifecycle_cd | parent_acct_id\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live | AC-1101 | Wainwright Couriers | customer | L | \nt-cedartave-938 | Cedar Taverns | 50938 | ap | live |  |  |  |  | \nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox |  |  |  |  | \nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live | AC-1126 | Kestrel Nursing | customer | L | \nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live | AC-1128 | Ember Warehousing | customer | L | \nt-ottercour-120 | Otter Couriers | 51120 | us | live |  |  |  |  | \nt-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox |  |  |  |  | \n(7 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 20.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, lifecycle_cd, count(*) FROM crm_accounts GROUP BY 1,2"
+   },
+   "output": "kind | lifecycle_cd | count(*)\ncustomer | L | 125\ncustomer | P | 4\ncustomer | W | 11\ncustomer | X | 2\ninternal | L | 6\npartner | L | 6\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 20.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT home_region, env, count(*) FROM prod_tenants GROUP BY 1,2"
+   },
+   "output": "home_region | env | count(*)\n | live | 3\nap | live | 24\nap | sandbox | 8\neu | live | 42\neu | sandbox | 8\nuk | live | 48\nuk | sandbox | 8\nus | live | 38\nus | sandbox | 15\n(9 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 20.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT sku, group_concat(feature_key) f FROM prod_sku_features GROUP BY sku"
+   },
+   "output": "sku | f\nMP-100 | rota-builder,rota-templates,shift-publish,staff-profiles,leave-requests,web-clock,mobile-rota,email-alerts\nMP-200 | shift-swaps,open-shifts,geo-clock,push-alerts,sms-alerts,doc-vault,break-tracking,timesheet-approve\nMP-300 | multi-site,audit-log,sso,role-design,bulk-import,multi-language,rota-assistant\nMP-350 | group-directory,staff-lending,group-rollup\nMX-10 | demand-forecast,auto-staffing,weather-adjust\nMX-20 | pay-export,overtime-rules,legacy-csv\nMX-30 | rest-checks,hours-cap,inspection-pack\nMX-40 | rest-api,webhooks,legacy-feed\nMX-50 | labour-dash,absence-trends,custom-reports\nMX-55 | group-insights\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 20.1,
+   "kind": "tool",
+   "tool": "search_handbook",
+   "input": {
+    "query": "uptime cannot be determined"
+   },
+   "output": "[page 02-agreements]\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n\n[page 05-incidents-and-impact]\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n\n[page 05-incidents-and-impact]\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n[page 02-agreements]\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n[page 03-service-classes]\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 26.7,
+   "kind": "thinking",
+   "text": "I'm checking the subscriptions for the three accounts and whether Cedar and Otter have parents or children, since their children could be unknown. All three have no parent, so I'm looking at whether they have children. I also need to verify the service_class conflict that flagged uptime as undeterminable, along with the incidents that have a null started_at. The queue incident affects Core for every entitled customer with live tenants.\n\n"
+  },
+  {
+   "at": 26.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT b.crm_ref, s.* FROM bill_subscriptions s JOIN bill_customers b USING(cust_no) WHERE cust_no IN (50910,51085,51099,50938,51120)"
+   },
+   "output": "crm_ref | sub_no | cust_no | sku | monthly_fee | start_date | end_date | state\nAC-1101 | 700157 | 50910 | MP-100 | 1000.0 | 2025-07-01 |  | A\nAC-1101 | 700158 | 50910 | MX-10 | 1130.0 | 2025-05-01 |  | A\n | 700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A\n | 700171 | 50938 | MX-40 | 470.0 | 2023-10-01 |  | A\nAC-1126 | 700222 | 51085 | MP-200 | 2600.0 | 2025-01-01 |  | A\nAC-1126 | 700223 | 51085 | MX-10 | 1330.0 | 2023-05-01 |  | A\nAC-1126 | 700224 | 51085 | MX-50 | 460.0 | 2025-10-01 |  | A\nAC-1128 | 700228 | 51099 | MP-100 | 970.0 | 2024-05-01 |  | A\nAC-1128 | 700229 | 51099 | MX-40 | 710.0 | 2025-07-01 |  | A\nAC-1128 | 700230 | 51099 | MX-30 | 680.0 | 2023-09-01 |  | A\n | 700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G\n(11 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 26.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE parent_acct_id IN ('AC-1101','AC-1105','AC-1126','AC-1128','AC-1131')"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 26.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.agr_id,a.acct_id,a.starts_on,a.ends_on,a.terminated_on, b.agr_id b2,b.starts_on s2,b.ends_on e2,b.terminated_on t2 FROM crm_agreements a JOIN crm_agreements b ON a.acct_id=b.acct_id AND a.agr_id<b.agr_id AND a.kind=b.kind WHERE a.kind LIKE '%master%' OR a.kind LIKE '%msa%'"
+   },
+   "output": "agr_id | acct_id | starts_on | ends_on | terminated_on | b2 | s2 | e2 | t2\nAGR-3051 | AC-1104 | 2024-03-01 | 2026-06-30 |  | AGR-3052 | 2026-07-01 | 2028-06-30 | \nAGR-3059 | AC-1112 | 2024-02-01 | 2026-05-31 |  | AGR-3060 | 2026-06-01 | 2028-05-31 | \nAGR-3061 | AC-1113 | 2025-02-01 |  |  | AGR-3179 | 2025-12-01 |  | \nAGR-3064 | AC-1116 | 2025-02-01 |  |  | AGR-3180 | 2025-12-01 |  | \nAGR-3065 | AC-1117 | 2025-02-01 |  |  | AGR-3178 | 2025-12-01 |  | \nAGR-3071 | AC-1123 | 2023-10-01 | 2026-07-31 |  | AGR-3072 | 2026-08-01 | 2028-07-31 | \nAGR-3079 | AC-1131 | 2023-01-01 | 2026-03-31 |  | AGR-3080 | 2026-04-01 | 2028-03-31 | \nAGR-3082 | AC-1133 | 2024-10-01 | 2026-09-30 |  | AGR-3083 | 2026-10-01 | 2028-09-30 | \nAGR-3087 | AC-1138 | 2023-08-01 | 2026-07-31 |  | AGR-3088 | 2026-08-01 | 2028-07-31 | \n(9 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 26.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind,count(*) FROM crm_agreements GROUP BY 1"
+   },
+   "output": "kind | count(*)\namendment | 35\nmaster | 85\norder | 55\npilot | 6\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 26.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at IS NULL OR started_at LIKE '2026-05%'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0502-22 | Public API down | sv-api | us | outage | 2026-05-02T13:40 | 2026-05-02T16:10 | CHG\nINC-0505-23 | Weather feed down | sv-weather | us,ap | outage | 2026-05-05T08:40 | 2026-05-05T08:58 | CAP\nINC-0512-24 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-05-12T09:00 | 2026-05-12T10:35 | BUG\nINC-0515-25 | Sign-in down | sv-ident | ap | outage | 2026-05-15T11:10 | 2026-05-15T13:10 | BUG\nINC-0521-26 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-05-21T13:05 | 2026-05-21T13:55 | CAP\nINC-0527-27 | Shift sync display fault | sv-sync | uk,us | cosmetic | 2026-05-27T09:00 | 2026-05-27T11:30 | BUG\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 38.1,
+   "kind": "thinking",
+   "text": "I'm working through each customer separately. For Wainwright, the only known ap tenant, the Core plan sits at queue 95 everywhere, and the sign-in impairment on sv-gate pushes the mobile-rota to Core, giving ap a value of 215. The unknown regions are capped at 95, so the maximum comes out to 215 regardless, which makes it determinable. This looks like a deliberately designed trap.\n\nI'm checking the remaining customers in turn. Kestrel's ap value depends on a figure I can't pin down, so it's undeterminable, and the export feature only adds to things rather than changing the total. For Ember, the US API figure works out to 90 after the maintenance window, making US 235, but the ap side reaches 265 and the ranking flips depending on whether \"highest\" is read per incident, so it stays undeterminable either way.\n\nI'm deciding whether May 2026 uptime counts as undeterminable for the customers with unresolved agreements, since the clause lists uptime among the things that cannot be determined. Monthly uptime is just 100% minus the countable downtime minutes, so it doesn't depend on the agreement, and I'll count four customers for that question.\n\n"
+  },
+  {
+   "at": 38.1,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1105",
+    "AC-1126",
+    "AC-1128",
+    "AC-1131"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "AC-1105 and AC-1131 have billing records that lost their CRM reference, so their entitlements can't be determined (CP-30). AC-1126 and AC-1128 each have a live workspace with no home region, and their countable minutes would be higher if it were in ap (215 vs 95, and 265 vs 235), so their uptime is unknown (CP-16, CP-19). AC-1101 also has an unplaced workspace, but its known ap workspace already gives the highest possible total (215 minutes), so its uptime is determinable. All May incidents have end times. I read uptime as the measured monthly figure, which doesn't depend on the agreement, so customers with conflicting master agreements (AC-1113, AC-1116, AC-1117) are not listed: only their commitment is undetermined."
+  }
+ ],
+ "calls": 4,
+ "usd": 0.175837,
+ "usage": {
+  "input": 10,
+  "cache_write": 16160,
+  "cache_read": 25984,
+  "output": 4490
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 38.1
+}

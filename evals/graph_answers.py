@@ -95,73 +95,83 @@ class GraphRoute:
         return self.col(f"""SELECT DISTINCT ?x {{ ?i mp:recordId '{inc}' ; mp:impairs ?f ; mp:inRegion ?r . ?f a mp:CommittedFeature . ?a a mp:Customer ; mp:recordId ?x ; mp:hasWorkspace ?w ;
             mp:benefitsFrom ?sub . {extra} ?w a mp:LiveWorkspace ; mp:homeRegion ?r . ?sub mp:forProduct/mp:includes ?f . {self.ACTIVE.format(day)} }}""")
 
-    def minutes(self, a, month):
-        total = 0.0
-        self.can_place(a, month)
-        rows = self.k.rows(f"""SELECT ?i ?id ?s ?e ?r ?svc ?rate {{ ?i a mp:Incident ; mp:recordId ?id ; mp:startedAt ?s ; mp:failed ?svc ; mp:inRegion ?r . ?i a ?c . ?c mp:countsAtRate ?rate . FILTER(?rate > 0)
-            FILTER(STRSTARTS(STR(?s), '{month}')) FILTER NOT EXISTS {{ ?i a mp:ExcusedIncident }} OPTIONAL {{ ?i mp:endedAt ?e }} {self.acct(a)} mp:hasWorkspace ?w . ?w a mp:LiveWorkspace ; mp:homeRegion ?r }}""")
-        by = {}
-        for r in rows:
-            by.setdefault(r["id"].value, []).append(r)
-        for inc, rs in by.items():
-            if a not in self.hit(inc):
-                continue
-            best = 0.0
-            for r in rs:
-                if not r["e"]:
-                    raise CannotTell
+    @lru_cache(None)
+    def counting(self, month):
+        """[(incident, day, {region: minutes that count there})]"""
+        out = {}
+        for r in self.k.rows(f"""SELECT ?id ?s ?e ?r ?key ?svc ?rate {{ ?i a mp:Incident ; a ?c ; mp:recordId ?id ; mp:startedAt ?s ; mp:failed ?svc ; mp:inRegion ?r . ?r mp:recordId ?key . ?c mp:countsAtRate ?rate .
+              FILTER(?rate > 0) FILTER(STRSTARTS(STR(?s), '{month}')) FILTER NOT EXISTS {{ ?i a mp:ExcusedIncident }} OPTIONAL {{ ?i mp:endedAt ?e }} }}"""):
+            mins = float("inf")
+            if r["e"]:
                 s, e = T(r["s"].value), T(r["e"].value)
-                left = (e - s).total_seconds()
+                mins = (e - s).total_seconds()
                 for m in self.k.rows(f"SELECT DISTINCT ?p ?s ?e {{ ?p a mp:ProtectedWindow ; mp:maintains <{r['svc'].value}> ; mp:inRegion <{r['r'].value}> ; mp:startedAt ?s ; mp:endedAt ?e }}"):
-                    left -= max(0, (min(e, T(m["e"].value)) - max(s, T(m["s"].value))).total_seconds())
-                best = max(best, left / 60 * float(r["rate"].value))
-            total += best
-        return total
-
-    def can_place(self, a, month):
-        """Stops if a live workspace has no region and an incident that counts might have hit it."""
-        if a in self.homeless():
-            for r in self.k.rows(f"""SELECT DISTINCT ?id ?day {{ ?i a mp:Incident ; a ?c ; mp:recordId ?id ; mp:startedAt ?s ; mp:impairs ?f . ?f a mp:CommittedFeature ; mp:recordId ?fid . ?c mp:countsAtRate ?rate . FILTER(?rate > 0)
-                  FILTER(STRSTARTS(STR(?s), '{month}')) FILTER NOT EXISTS {{ ?i a mp:ExcusedIncident }} BIND(SUBSTR(STR(?s), 1, 10) AS ?day) }}"""):
-                if a not in self.hit(r["id"].value) and self.can_use(a, r["day"].value) & self.breaks(r["id"].value):
-                    raise CannotTell
-        if a in self.unbilled():
-            raise CannotTell
-
-    @lru_cache(None)
-    def homeless(self):
-        return self.col("SELECT DISTINCT ?x { ?a mp:recordId ?x ; mp:hasWorkspace ?w . ?w a mp:LiveWorkspace FILTER NOT EXISTS { ?w mp:homeRegion ?r } }")
-
-    @lru_cache(None)
-    def unbilled(self):
-        return self.customers("FILTER NOT EXISTS { ?a mp:billedAs ?b }")
+                    mins -= max(0, (min(e, T(m["e"].value)) - max(s, T(m["s"].value))).total_seconds())
+                mins = mins / 60 * float(r["rate"].value)
+            out.setdefault((r["id"].value, r["s"].value[:10]), {})[r["key"].value] = mins
+        return [(i, day, by) for (i, day), by in out.items()]
 
     @lru_cache(None)
     def breaks(self, inc):
         return set(self.col(f"SELECT ?x {{ ?i mp:recordId '{inc}' ; mp:impairs ?f . ?f a mp:CommittedFeature ; mp:recordId ?x }}"))
 
     @lru_cache(None)
-    def tally(self, a, month):
-        """minutes(), remembered. None when it can't be told."""
-        try:
-            return self.minutes(a, month)
-        except CannotTell:
-            return None
+    def homes(self, a):
+        """Regions of live workspaces. '?' stands for one with no region."""
+        return {short(r["k"]) if r["k"] else "?" for r in self.k.rows(f"SELECT ?k {{ {self.acct(a)} mp:hasWorkspace ?w . ?w a mp:LiveWorkspace OPTIONAL {{ ?w mp:homeRegion/mp:recordId ?k }} }}")}
+
+    @lru_cache(None)
+    def minutes(self, a, month):
+        """(fewest, most), or None when what the customer can use is unknown."""
+        few = most = 0.0
+        for inc, day, by in self.counting(month):
+            try:
+                if not self.can_use(a, day) & self.breaks(inc):
+                    continue
+            except CannotTell:
+                return None
+            sure = [m for reg, m in by.items() if reg in self.homes(a)]
+            maybe = list(by.values()) if "?" in self.homes(a) else sure
+            few += max([m for m in sure if m != float("inf")], default=0)
+            most += max(maybe, default=0)
+        return few, most
+
+    def uptimes(self, a, month):
+        """(worst case, best case)"""
+        if (m := self.minutes(a, month)) is None:
+            raise CannotTell
+        y, n = map(int, month.split("-"))
+        return tuple(100 - 100 * x / (calendar.monthrange(y, n)[1] * 24 * 60) for x in reversed(m))
 
     def uptime(self, a, month):
-        y, m = map(int, month.split("-"))
-        if (spent := self.tally(a, month)) is None:
+        worst, best = self.uptimes(a, month)
+        if worst != best:
             raise CannotTell
-        return 100 - 100 * spent / (calendar.monthrange(y, m)[1] * 24 * 60)
+        return best
 
-    def shortfall(self, a, month):
+    @staticmethod
+    def settled(options):
+        """The answer, if every possible case gives the same one."""
+        if len(set(options)) > 1:
+            raise CannotTell
+        return options[0]
+
+    def breached(self, a, month, extra=0.0):
+        gaps, _ = self.shortfalls(a, month)
+        return self.settled([g + extra > 1e-9 for g in gaps])
+
+    def shortfalls(self, a, month):
+        """Percentage points below the commitment, worst and best case, and the day that decides the terms."""
         y, m = map(int, month.split("-"))
         last = f"{month}-{calendar.monthrange(y, m)[1]}"
         p = self.promise(a, last)
-        return (0.0 if p is None else p - self.uptime(a, month)), last
+        return ((-1e9, -1e9) if p is None else tuple(p - u for u in self.uptimes(a, month))), last
 
     def credit(self, a, month):
-        gap, last = self.shortfall(a, month)
+        gaps, last = self.shortfalls(a, month)
+        return self.settled([self.owed(a, g, last) for g in gaps])
+
+    def owed(self, a, gap, last):
         if gap <= 1e-9:
             return 0.0
         pct = next(float(r["p"].value) for r in self.k.rows("SELECT ?lo ?hi ?p { ?b a mp:CreditBand ; mp:shortfallOver ?lo ; mp:creditPct ?p OPTIONAL { ?b mp:shortfallUpTo ?hi } }")
@@ -240,7 +250,7 @@ class GraphRoute:
             "E2": lambda: self.short_notice("absence-trends"),
             "E3": lambda: round(self.uptime("AC-1048", "2026-10"), 3),
             "E4": lambda: self.credit("AC-1088", "2026-08"),
-            "E5": lambda: self.keep(self.customers("?a mp:country 'AU' ."), lambda a: self.shortfall(a, "2026-08")[0] > 1e-9),
+            "E5": lambda: self.keep(self.customers("?a mp:country 'AU' ."), lambda a: self.breached(a, "2026-08")),
             "E6": lambda: self.last_notice("AC-1051"),
             "E7": lambda: self.short_notice("legacy-feed"),
             "E8": lambda: self.missed_assured("2026-09"),
@@ -277,7 +287,7 @@ class Portfolio(GraphRoute):
         return self.customers(f"?a mp:billedAs/mp:currency '{cur}' .")
 
     def broke_promise(self, a, m):
-        return self.shortfall(a, self.ym(m))[0] > 1e-9
+        return self.breached(a, self.ym(m))
 
     def money(self, a, day):
         return sum(float(r["f"].value) for r in self.k.rows(f"SELECT ?sub ?f {{ {self.acct(a)} mp:holds ?sub . ?sub mp:monthlyFee ?f . {self.ACTIVE.format(day)} }}"))
@@ -306,11 +316,10 @@ class Portfolio(GraphRoute):
         struck = self.col(f"""SELECT DISTINCT ?x {{ ?s mp:recordId '{svc}' . {{ ?f mp:requires ?s }} UNION {{ ?s mp:propsUp ?o . ?f mp:requires ?o }} ?f a mp:CommittedFeature . ?a a mp:Customer ; mp:recordId ?x ;
             mp:benefitsFrom ?sub ; mp:hasWorkspace ?w . ?w a mp:LiveWorkspace ; mp:homeRegion/mp:recordId '{region}' . ?sub mp:forProduct/mp:includes ?f . {self.ACTIVE.format(day)} }}""")
         extra = 100 * hours / (24 * calendar.monthrange(int(month[:4]), int(month[5:]))[1])
-        return self.keep(struck, lambda a: (g := self.shortfall(a, month)[0]) <= 1e-9 and self.promise(a, self.shortfall(a, month)[1]) is not None
-                         and self.promise(a, self.shortfall(a, month)[1]) - self.uptime(a, month) + extra > 1e-9)
+        return self.keep(struck, lambda a: not self.breached(a, month) and self.breached(a, month, extra))
 
     def below(self, m, p):
-        return len(self.keep(self.everyone, lambda a: self.uptime(a, self.ym(m)) < p))
+        return len(self.keep(self.everyone, lambda a: self.settled([u < p for u in self.uptimes(a, self.ym(m))])))
 
     def changed_class(self, x, y):
         return self.keep(self.everyone, lambda a: self.cls(a, x.isoformat()) != self.cls(a, y.isoformat()))
@@ -345,7 +354,7 @@ class Portfolio(GraphRoute):
         return [a for a in self.everyone if count[a] >= n]
 
     def unknown(self, m):
-        return [a for a in self.everyone if self.tally(a, self.ym(m)) is None]
+        return [a for a in self.everyone if (t := self.minutes(a, self.ym(m))) is None or t[0] != t[1]]
 
     def answers(self):
         from evals.portfolio import rows  # question parameters only

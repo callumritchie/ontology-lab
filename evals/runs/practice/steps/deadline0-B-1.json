@@ -1,0 +1,174 @@
+{
+ "qid": "deadline0",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "c8c508c719ad",
+ "tag": "practice/deadline0/B/1",
+ "setup": "B",
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "question": "For which customers does the last day to give notice on the agreement that governs them today fall between 1 December 2026 and 31 January 2027, both included? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1006",
+   "AC-1007",
+   "AC-1008",
+   "AC-1009",
+   "AC-1012",
+   "AC-1060",
+   "AC-1061",
+   "AC-1135"
+  ],
+  "number": null,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1113",
+   "AC-1116",
+   "AC-1117"
+  ],
+  "explanation": "For each live or winding-down customer I found the master agreement governing it on 30 November 2026 (its own, otherwise the nearest parent's with group cover), applied amendments that had started, and subtracted the notice days from the end date (CP-01, CP-04, CP-07, CP-27). AC-1113, AC-1116 and AC-1117 each have two own master agreements in force, so under CP-10 their governing agreement cannot be determined; all of those agreements are open-ended, so none would give a notice date in the window anyway."
+ },
+ "steps": [
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "09-renewals"
+   },
+   "output": "# Renewals and notice\n\nAn agreement with an end date can be stopped by giving notice. The **last day to give notice** is the end date minus the notice period in days (`notice_days`). Take account of any amendments that have started, since they may change the notice period or the end date. An open-ended agreement has no last day for notice. *(CP-27)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT term_key, term_value, count(*) FROM crm_agreement_terms GROUP BY 1,2"
+   },
+   "output": "term_key | term_value | count(*)\ncredit_cap_pct | 10 | 3\ncredit_cap_pct | 30 | 4\nends_on | 2027-05-28 | 1\nends_on | 2027-09-28 | 1\nends_on | 2027-12-28 | 1\ngroup_cover | N | 65\ngroup_cover | Y | 20\nnotice_days | 120 | 3\nnotice_days | 14 | 6\nnotice_days | 30 | 34\nnotice_days | 45 | 3\nnotice_days | 60 | 26\nnotice_days | 75 | 1\nnotice_days | 90 | 25\nservice_class | S1 | 71\nservice_class | S2 | 60\nservice_class | S3 | 21\nuptime_pct | 99.7 | 2\nuptime_pct | 99.95 | 6\n(19 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, lifecycle_cd, count(*), sum(parent_acct_id is not null) FROM crm_accounts GROUP BY 1,2"
+   },
+   "output": "kind | lifecycle_cd | count(*) | sum(parent_acct_id is not null)\ncustomer | L | 125 | 69\ncustomer | P | 4 | 0\ncustomer | W | 11 | 8\ncustomer | X | 2 | 0\ninternal | L | 6 | 0\npartner | L | 6 | 0\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 4.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT kind, count(*), sum(under_agr_id is not null), sum(terminated_on is not null), sum(ends_on is null), sum(signed_on is null), min(starts_on), max(starts_on) FROM crm_agreements GROUP BY 1"
+   },
+   "output": "kind | count(*) | sum(under_agr_id is not null) | sum(terminated_on is not null) | sum(ends_on is null) | sum(signed_on is null) | min(starts_on) | max(starts_on)\namendment | 35 | 35 | 0 | 35 | 0 | 2026-01-11 | 2026-12-01\nmaster | 85 | 0 | 5 | 37 | 0 | 2023-01-01 | 2026-10-01\norder | 55 | 55 | 0 | 55 | 0 | 2025-01-01 | 2026-12-01\npilot | 6 | 0 | 0 | 0 | 0 | 2026-07-01 | 2026-07-01\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 13.8,
+   "kind": "thinking",
+   "text": "I'm checking the subtleties: an amended end date still counts as in force, and an amendment could set an end date that has already passed. The parent doesn't seem to need to be a customer, and it has its own master agreement in force. If two agreements in the parent carry cover, the result is undetermined, so I'll run a query to settle it. I still need to check same-signed ties and whether notice is missing.\n\n"
+  },
+  {
+   "at": 13.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE am AS (SELECT a.under_agr_id m,t.term_key k,t.term_value v,row_number() over (partition by a.under_agr_id,t.term_key order by a.signed_on desc,a.starts_on desc) rn FROM crm_agreements a JOIN crm_agreement_terms t USING(agr_id) WHERE a.kind='amendment' AND a.starts_on<='2026-11-30'),\nm AS (SELECT a.agr_id,a.acct_id,a.starts_on,a.terminated_on,a.ends_on orig,\ncoalesce((SELECT v FROM am WHERE m=a.agr_id AND k='ends_on' AND rn=1),a.ends_on) e,\ncoalesce((SELECT v FROM am WHERE m=a.agr_id AND k='notice_days' AND rn=1),(SELECT term_value FROM crm_agreement_terms t WHERE t.agr_id=a.agr_id AND term_key='notice_days')) n,\ncoalesce((SELECT v FROM am WHERE m=a.agr_id AND k='group_cover' AND rn=1),(SELECT term_value FROM crm_agreement_terms t WHERE t.agr_id=a.agr_id AND term_key='group_cover')) g\nFROM crm_agreements a WHERE kind='master'),\nf AS (SELECT * FROM m WHERE starts_on<='2026-11-30' AND (e IS NULL OR e>='2026-11-30') AND (terminated_on IS NULL OR terminated_on>'2026-11-30')),\nup AS (SELECT acct_id c,acct_id x,0 d FROM crm_accounts WHERE kind='customer' AND lifecycle_cd IN('L','W')\nUNION ALL SELECT c,parent_acct_id,d+1 FROM up JOIN crm_accounts p ON p.acct_id=up.x WHERE parent_acct_id IS NOT NULL AND d<20),\nh AS (SELECT c,d,f.* FROM up JOIN f ON f.acct_id=x WHERE d=0 OR g='Y'),\nb AS (SELECT *,count(*) over (partition by c) cnt FROM h WHERE d=(SELECT min(d) FROM h h2 WHERE h2.c=h.c))\nSELECT c,d,agr_id,orig,e,n,g,cnt,date(e,'-'||n||' days') last FROM b WHERE cnt>1 OR n IS NULL OR (date(e,'-'||n||' days') BETWEEN '2026-11-25' AND '2027-02-05') ORDER BY c"
+   },
+   "output": "c | d | agr_id | orig | e | n | g | cnt | last\nAC-1006 | 0 | AGR-3004 | 2027-04-30 | 2027-04-30 | 90 | Y | 1 | 2027-01-30\nAC-1007 | 1 | AGR-3004 | 2027-04-30 | 2027-04-30 | 90 | Y | 1 | 2027-01-30\nAC-1008 | 2 | AGR-3004 | 2027-04-30 | 2027-04-30 | 90 | Y | 1 | 2027-01-30\nAC-1009 | 1 | AGR-3004 | 2027-04-30 | 2027-04-30 | 90 | Y | 1 | 2027-01-30\nAC-1012 | 0 | AGR-3007 | 2027-04-30 | 2027-04-30 | 90 | N | 1 | 2027-01-30\nAC-1060 | 0 | AGR-3030 | 2026-12-31 | 2026-12-31 | 30 | Y | 1 | 2026-12-01\nAC-1061 | 1 | AGR-3030 | 2026-12-31 | 2026-12-31 | 30 | Y | 1 | 2026-12-01\nAC-1113 | 0 | AGR-3061 |  |  | 60 | N | 2 | \nAC-1113 | 0 | AGR-3179 |  |  | 60 | N | 2 | \nAC-1116 | 0 | AGR-3064 |  |  | 90 | N | 2 | \nAC-1116 | 0 | AGR-3180 |  |  | 60 | N | 2 | \nAC-1117 | 0 | AGR-3065 |  |  | 30 | N | 2 | \nAC-1117 | 0 | AGR-3178 |  |  | 60 | N | 2 | \nAC-1135 | 0 | AGR-3085 | 2027-02-28 | 2027-02-28 | 30 | N | 1 | 2027-01-29\n(14 rows)",
+   "failed": false,
+   "ms": 15
+  },
+  {
+   "at": 13.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.*,t.term_key,t.term_value FROM crm_agreements a JOIN crm_agreement_terms t USING(agr_id) WHERE a.kind='amendment' AND term_key IN('ends_on','notice_days','group_cover') ORDER BY under_agr_id"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on | term_key | term_value\nAGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  | ends_on | 2027-09-28\nAGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  | notice_days | 75\nAGR-3112 | AC-1039 | amendment | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  | notice_days | 45\nAGR-3116 | AC-1051 | amendment | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  | ends_on | 2027-05-28\nAGR-3117 | AC-1053 | amendment | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  | notice_days | 45\nAGR-3120 | AC-1059 | amendment | AGR-3029 | 2026-09-05 | 2026-09-10 |  |  | ends_on | 2027-12-28\nAGR-3125 | AC-1072 | amendment | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  | notice_days | 120\nAGR-3133 | AC-1092 | amendment | AGR-3042 | 2026-08-20 | 2026-08-20 |  |  | notice_days | 120\nAGR-3147 | AC-1105 | amendment | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  | notice_days | 120\nAGR-3175 | AC-1136 | amendment | AGR-3086 | 2026-05-01 | 2026-05-06 |  |  | notice_days | 45\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 21.9,
+   "kind": "thinking",
+   "text": "I'm checking whether AGR-3020 ends within the 75-day window for AC-1036; it doesn't appear to, and the query already filters for amendments that have started, so the future one is excluded. For AC-1113, 1116 and 1117, both conflicting agreements are open-ended with no last day, so neither falls inside the window however the governing agreement is resolved.\n\nI'm weighing whether AC-1113, 1116 and 1117 should go in the left-out list. Both agreements are open-ended, so none of the three falls in the window either way, but the handbook says a customer's governing agreement can't be determined when it's ambiguous, and that would make everything downstream undeterminable too. The literal rule points toward listing them as left out, with an explanation, even though their membership is actually settled.\n\n"
+  },
+  {
+   "at": 21.9,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1006",
+    "AC-1007",
+    "AC-1008",
+    "AC-1009",
+    "AC-1012",
+    "AC-1060",
+    "AC-1061",
+    "AC-1135"
+   ],
+   "number": null,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1113",
+    "AC-1116",
+    "AC-1117"
+   ],
+   "explanation": "For each live or winding-down customer I found the master agreement governing it on 30 November 2026 (its own, otherwise the nearest parent's with group cover), applied amendments that had started, and subtracted the notice days from the end date (CP-01, CP-04, CP-07, CP-27). AC-1113, AC-1116 and AC-1117 each have two own master agreements in force, so under CP-10 their governing agreement cannot be determined; all of those agreements are open-ended, so none would give a notice date in the window anyway."
+  }
+ ],
+ "calls": 3,
+ "usd": 0.089951,
+ "usage": {
+  "input": 8,
+  "cache_write": 7383,
+  "cache_read": 7219,
+  "output": 2578
+ },
+ "served_by": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 21.9
+}
