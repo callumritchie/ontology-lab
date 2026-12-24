@@ -26,7 +26,7 @@ All three also get the raw database, the same model (claude-haiku-5-5), effort (
 
 24 locked questions, two from each of 12 families: numbers 1 and 2 of each. Number 0 is for practice. Number 3 is not used. The base and scale conditions ask exactly the same questions. In the ambiguity condition the same questions name a team, and half name a team whose meanings change the working, so 11 of the 24 answers change. Five of the twelve team meanings are worked out in advance in both D and E. The other seven are written definitions in all three, so this condition mostly tests whether the agent finds and applies the right team's meaning.
 
-Each question is asked twice in every setup and condition: 24 x 3 x 3 x 2 = 432 runs. Repeats of a question are averaged, not counted as extra questions.
+Every question is asked once in every setup and condition (216 runs). The first question of each family is then asked a second time everywhere (108 more). Repeats of a question are averaged, not counted as extra questions.
 
 ## What would count as what
 
@@ -58,3 +58,7 @@ One set of meanings shared by many systems and tools, the effort of building and
 - The uptime rule now says the highest-region choice is made for each incident, in all three formats.
 - The answer form now says where IDs go when the question asks which ones can't be determined.
 - Known weak spots, left in: fees1 has the same answer under both teams' meanings, and major2 can be answered correctly while ignoring what customers are entitled to.
+
+## Change during the main test
+
+- The plan was to ask every question twice. After two of six batches each run was costing about 40% more than in practice, so the budget would have cut off only the last condition's repeats. The repeats were halved evenly instead. This was decided from cost alone, before looking at any scores.
