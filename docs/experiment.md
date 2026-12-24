@@ -62,3 +62,26 @@ One set of meanings shared by many systems and tools, the effort of building and
 ## Change during the main test
 
 - The plan was to ask every question twice. After two of six batches each run was costing about 40% more than in practice, so the budget would have cut off only the last condition's repeats. The repeats were halved evenly instead. This was decided from cost alone, before looking at any scores.
+
+## Results
+
+324 runs, on 23 December 2026. Share of the 24 questions answered exactly right, with repeats averaged:
+
+| Setup | 30 rules | About 300 rules | Team meanings | Average cost | Typical time |
+|---|---|---|---|---|---|
+| B Handbook | 79% | 65% | 71% | 2.6¢ | 105 to 111s |
+| E Database code | 79% | 83% | 81% | 1.5¢ | 58 to 62s |
+| D Ontology | 75% | 75% | 83% | 4.3¢ | 100 to 119s |
+
+**None of the nine comparisons met the rule for a clear gap.** Against "what would count as what":
+
+- The ontology never clearly beat both rivals. The test gives no evidence for an ontology over database code on one database.
+- The handbook was not clearly behind. The nearest thing to a signal is about 300 rules, where it fell 15 points (interval 2 to 29) and trailed database code by 19 (interval 2 to 33). The sign test for that gap gave p = 0.18, so it fails our rule. It is a hint worth testing, not a finding.
+- Database code cost about a third as much as the ontology and took about half as long.
+
+### Read with care
+
+- One handbook miss, in all three conditions, came from adding one customer's fees wrongly, not from misreading a rule. The marking stands. Without that slip the handbook would score about 4 points higher each time.
+- Hardly any run was right when the honest answer was "can't be determined": 2 of 27.
+- Typical time is the median. Some runs sat through the laptop sleeping, two of them for over nine hours, so average times are meaningless.
+- The model was small (Claude Haiku 5.5), the company is invented, and we wrote all three versions of the rules ourselves.

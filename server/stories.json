@@ -1,0 +1,230 @@
+[
+ {
+  "test": "main-ambiguity",
+  "qid": "below2",
+  "rep": 1,
+  "name": "Who fell below 99% uptime?",
+  "ask": "How many customers had uptime below 99% in August?",
+  "meta": "Test with team meanings, using Product’s.",
+  "columns": [
+   "A service ran slow for",
+   "Does “slow” count as “down”?",
+   "Customers below 99%"
+  ],
+  "cells": {
+   "B": [
+    "4 hours",
+    "No",
+    "31"
+   ],
+   "E": [
+    "4 hours",
+    "Yes",
+    "42"
+   ],
+   "D": [
+    "4 hours",
+    "Yes",
+    "42"
+   ]
+  },
+  "title": "The handbook left room for interpretation",
+  "point": "It never says whether a slow service counts as down. Its agent chose no and missed 11 customers. The other two were handed the list of features affected.",
+  "rule": "A service goes down with anything it has a hard dependency on, and that carries on up the chain.",
+  "evidence": {
+   "title": "What the handbook agent noted",
+   "text": "If it doesn’t cascade, the 0829-44 incident affects no features at all.",
+   "code": false
+  }
+ },
+ {
+  "test": "main-ambiguity",
+  "qid": "nocredit1",
+  "rep": 1,
+  "name": "Who gets no credit?",
+  "ask": "Which customers did we break our uptime promise to in January, but owe no credit?",
+  "meta": "Test with team meanings, using the company’s. Asked twice, with the same result.",
+  "columns": [
+   "Outages that count",
+   "Used what each plan really includes?",
+   "Customers found"
+  ],
+  "cells": {
+   "B": [
+    "1",
+    "Yes",
+    "11"
+   ],
+   "E": [
+    "1",
+    "No",
+    "0"
+   ],
+   "D": [
+    "1",
+    "Yes",
+    "11"
+   ]
+  },
+  "title": "The database-code agent skipped the ready-made answer",
+  "point": "A saved view lists everything each plan includes. The agent read a raw table instead, so 11 subsidiaries on their parent’s plan seemed to be unaffected.",
+  "rule": "Every feature in each product, including those from the products it builds on.",
+  "evidence": {
+   "title": "What the database-code agent ran",
+   "text": "JOIN prod_sku_features s\n  ON s.sku = b.sku",
+   "code": true
+  }
+ },
+ {
+  "test": "main-base",
+  "qid": "fees1",
+  "rep": 1,
+  "name": "What do affected customers pay?",
+  "ask": "What do the customers hit by the 12 May outage, billed in pounds, pay each month?",
+  "meta": "Standard test. Asked twice, with the same result.",
+  "columns": [
+   "Features hit",
+   "Left out the closed account?",
+   "Monthly fees"
+  ],
+  "cells": {
+   "B": [
+    "17",
+    "Yes",
+    "£214,350"
+   ],
+   "E": [
+    "17",
+    "Yes",
+    "£214,350"
+   ],
+   "D": [
+    "17",
+    "No",
+    "£223,130"
+   ]
+  },
+  "title": "The ontology’s agent ignored its own definition of “customer”",
+  "point": "It wrote its own database query and never checked whether each account was still a customer. Hazel Care Homes had closed, but its £8,780 a month was counted.",
+  "rule": "Prospects, closed accounts, partners and internal test accounts are not customers.",
+  "evidence": {
+   "title": "What the ontology agent ran",
+   "text": "WHERE b.currency = 'GBP'\n  AND t.env = 'live'\n  AND t.home_region IN (…)",
+   "code": true
+  }
+ },
+ {
+  "test": "main-ambiguity",
+  "qid": "replies2",
+  "rep": 1,
+  "name": "Who waited too long for a reply?",
+  "ask": "Which customers had two or more late first replies, June to October?",
+  "meta": "Test with team meanings, using the company’s.",
+  "columns": [
+   "Looked at cases from",
+   "Applied each customer’s own target?",
+   "Customers found"
+  ],
+  "cells": {
+   "B": [
+    "Jun to Oct",
+    "No",
+    "2"
+   ],
+   "E": [
+    "Jun to Oct",
+    "Yes",
+    "13"
+   ],
+   "D": [
+    "Jun to Oct",
+    "Yes",
+    "13"
+   ]
+  },
+  "title": "The handbook agent took a shortcut",
+  "point": "Top-tier customers are promised faster replies. The agent only pulled cases that broke the slower Standard targets, so it never saw most of the late ones.",
+  "rule": "For a severity 3 case, Assured customers get a reply within 8 hours. Standard customers get one within 24.",
+  "evidence": {
+   "title": "What the handbook agent ran",
+   "text": "WHERE hrs > CASE sev\n  WHEN 1 THEN 2 WHEN 2 THEN 8\n  WHEN 3 THEN 24 WHEN 4 THEN 48 END",
+   "code": true
+  }
+ },
+ {
+  "test": "main-scale",
+  "qid": "retire2",
+  "rep": 1,
+  "name": "Who got short notice?",
+  "ask": "Which British customers got short notice of two or more feature retirements?",
+  "meta": "Test with about 300 rules.",
+  "columns": [
+   "Features retiring",
+   "Found the right contract for every customer?",
+   "Customers found"
+  ],
+  "cells": {
+   "B": [
+    "7",
+    "No",
+    "15"
+   ],
+   "E": [
+    "7",
+    "No",
+    "13"
+   ],
+   "D": [
+    "7",
+    "Yes",
+    "14"
+   ]
+  },
+  "title": "Only the ontology’s agent got every contract right",
+  "point": "Subsidiaries can be covered by a contract further up the group. The handbook agent gave one a contract it doesn’t have. The database-code agent stopped one level too early. The right answer also cost far more.",
+  "rule": "The governing agreement on a day is the nearest one in force that day.",
+  "evidence": {
+   "title": "What the database-code agent noted",
+   "text": "AC-1065 has no agreement of its own and its parent has none either, so it falls through to Basic",
+   "code": false
+  }
+ },
+ {
+  "test": "main-base",
+  "qid": "whatif2",
+  "rep": 1,
+  "name": "What if another outage hit?",
+  "ask": "Which customers would one more outage in July have pushed past our promise?",
+  "meta": "Standard test.",
+  "columns": [
+   "Imagined outage",
+   "Allowed for the missing record?",
+   "Customers found"
+  ],
+  "cells": {
+   "B": [
+    "5 hours",
+    "No",
+    "18"
+   ],
+   "E": [
+    "5 hours",
+    "No",
+    "17"
+   ],
+   "D": [
+    "5 hours",
+    "No",
+    "17"
+   ]
+  },
+  "title": "Nobody allowed for what the data couldn’t say",
+  "point": "One of Ember Warehousing’s workspaces has no region recorded, so nobody can say if we had already broken our promise to it. All three listed it anyway. The right answer has 16 customers.",
+  "rule": "If a workspace has no home region recorded, we can’t place it, so whether that workspace was hit cannot be determined.",
+  "evidence": {
+   "title": "What the database holds",
+   "text": "t-emberware-099   | us      | live\nt-emberware-099eu | (blank) | live",
+   "code": true
+  }
+ }
+]
