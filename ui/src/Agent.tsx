@@ -2,9 +2,11 @@ import { each, cents, type Story, useApi } from "./api";
 import Ask from "./Ask";
 import { Head, Mark, Next, Waiting } from "./parts";
 
+let latest: string | undefined; // the last question asked stays on screen while you look at the recorded ones
+
 export default function AgentScreen({ at }: { at: string[] }) {
   const { data, error, retry } = useApi<Story[]>("stories");
-  const live = at[0] === "ask" ? at[1] : undefined;
+  if (at[0] === "ask") latest = at[1];
   if (!data) return <Waiting error={error} retry={retry} />;
   const s = data.find((x) => x.qid === at[0]) ?? data[0];
   return (
@@ -36,7 +38,7 @@ export default function AgentScreen({ at }: { at: string[] }) {
           </section>
         </article>
       </div>
-      <Ask job={live} />
+      <Ask job={latest} />
       <Next to="#/worth" lead="Six examples show how things go wrong. All 324 runs show how often.">See if it’s worth it</Next>
     </>
   );

@@ -10,7 +10,7 @@ export default function Terms({ at }: { at?: string }) {
   const [q, type] = useState(""), box = useRef<HTMLElement>(null);
   useEffect(() => {
     if (at && box.current && box.current.getBoundingClientRect().top > window.innerHeight * 0.6) box.current.scrollIntoView(); // arrived from a link further up
-  }, [at]);
+  }, [at, !!list.data]);
   if (!list.data) return <Waiting error={list.error} retry={list.retry} />;
   const { terms, size } = list.data, words = q.trim().toLowerCase();
   const shown = terms.filter((t) => !words || [t.name, t.id, ...t.also].some((n) => n.toLowerCase().includes(words)));

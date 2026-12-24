@@ -76,6 +76,8 @@ class Terms:
         return [q.subject for q in self.k.store.quads_for_pattern(None, ox.NamedNode(p), o, G_ONT) if q.subject in self.o.terms]
 
     def one(self, name):
+        if not re.fullmatch(r"[\w-]+", name):
+            return None
         n = mp(name)
         if n not in self.o.terms:
             return None

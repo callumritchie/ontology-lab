@@ -146,6 +146,20 @@ def test_an_agent_stops_at_its_own_limit(tmp_path):
     assert p.ledger.held == pytest.approx(0)
 
 
+def test_closing_the_app_starts_no_more_paid_calls(tmp_path):
+    from agent.pricing import HAIKU, OverBudget
+    from server.ask import Purse
+    d = desk(tmp_path)
+    p = Purse(d.ledger, closing=lambda: d.closing)
+    held = p.reserve(1000, HAIKU)
+    d.close()
+    with pytest.raises(OverBudget):
+        p.reserve(1000, HAIKU)
+    before = d.ledger.spent()
+    p.settle(held, dict(usd=0.01))  # one already sent is still recorded
+    assert d.ledger.spent() == pytest.approx(before + 0.01) and d.ledger.held == pytest.approx(0)
+
+
 def test_only_this_app_can_spend(monkeypatch):
     from starlette.testclient import TestClient
 
@@ -157,6 +171,6 @@ def test_only_this_app_can_spend(monkeypatch):
     assert c.post("/api/ask", json=body, headers={"origin": "https://elsewhere.example"}).status_code == 403
     assert c.post("/api/ask", json=dict(question="hi")).status_code == 422
     assert c.get("/api/accounts", headers={"host": "elsewhere.example"}).status_code == 400
-    assert c.get("/api/terms/Nope").status_code == 404 and c.get("/api/outage?off=x").status_code == 404
+    assert c.get("/api/terms/Nope").status_code == c.get("/api/terms/no such term").status_code == 404 and c.get("/api/outage?off=x").status_code == 404
     monkeypatch.setattr(web.desk, "ready", lambda: "no_key")
     assert c.post("/api/ask", json=body).status_code == 409

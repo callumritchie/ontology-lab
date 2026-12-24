@@ -4,7 +4,7 @@ import { AnswerText, Steps } from "./parts";
 
 const ENDED: Record<string, string> = {
   budget: "Stopped at its cost limit", step_limit: "Stopped after too many steps", refused: "Declined to answer", no_answer: "Finished without giving an answer",
-  truncated: "Its reply was cut off", error: "Something went wrong for this agent",
+  truncated: "Its reply was cut off", stopped: "Stopped because the app was closed", error: "Something went wrong for this agent",
 };
 
 export default function Ask({ job: id }: { job?: string }) {
@@ -97,13 +97,20 @@ function LiveCard({ name, id, agent }: { name: string; id: string; agent: LiveAg
   );
 }
 
-const same = (a: Answer) => JSON.stringify([a.status === "cannot_be_determined", [...new Set(a.ids ?? [])].sort(), a.ids?.length ? null : a.number, a.date || null, a.ids?.length ? null : a.text?.trim().toLowerCase() || null]);
+/** Whether two answers say the same thing. One may give a list and the other only its length. */
+function same(a: Answer, b: Answer) {
+  const x = a.ids ?? [], y = b.ids ?? [], count = (n: Answer["number"], ids: string[]) => n ?? (ids.length || null), words = (t: Answer["text"]) => t?.trim().toLowerCase() || null;
+  if ((a.status === "cannot_be_determined") !== (b.status === "cannot_be_determined") || (a.date || null) !== (b.date || null)) return false;
+  if (x.length && y.length) return [...new Set(x)].sort().join() === [...new Set(y)].sort().join();
+  return count(a.number, x) === count(b.number, y) && (x.length || y.length ? true : words(a.text) === words(b.text));
+}
 
 export function agreement(agents: LiveAgent[]) {
-  const answers = agents.filter((a) => a.status === "submitted" && a.answer).map((a) => same(a.answer!));
+  const answers = agents.filter((a) => a.status === "submitted" && a.answer).map((a) => a.answer!), all = answers.length === agents.length;
   if (!answers.length) return "None of the agents gave an answer.";
-  const kinds = new Set(answers).size, all = answers.length === agents.length;
   if (answers.length === 1) return "Only one agent gave an answer.";
-  if (kinds === 1) return all ? "All three gave the same answer." : "The two that answered gave the same answer.";
-  return kinds === answers.length ? (all ? "All three gave different answers." : "The two that answered disagree.") : "Two agree and one doesn’t.";
+  const pairs = answers.flatMap((a, i) => answers.slice(i + 1).map((b) => same(a, b)));
+  if (pairs.every(Boolean)) return all ? "All three gave the same answer." : "The two that answered gave the same answer.";
+  if (!pairs.some(Boolean)) return all ? "All three gave different answers." : "The two that answered disagree.";
+  return "Two agree and one doesn’t.";
 }

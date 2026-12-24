@@ -15,8 +15,8 @@ export default function Worth() {
   };
   return (
     <>
-      <Head title="Yes to writing meanings down. For one database, you don’t need an ontology to do it.">
-        Settle what your words mean once, and work out what follows before an agent asks. Ordinary database code did that as well as the ontology, for about a third of the cost.
+      <Head title="For one database, you probably don’t need an ontology">
+        Ordinary database code scored about the same, for about a third of the cost. We’d still settle what your words mean and write it down, but that’s our judgement: every agent we tested had the rules in some form.
       </Head>
       <section>
         <h2>No approach clearly beat the others</h2>
@@ -93,7 +93,7 @@ export default function Worth() {
             </tbody>
           </table>
         </div>
-        <p className="soft narrow">Each cell shows the three tests in order, with three runs in each: 30 rules, about 300 rules, then team meanings. No agent did well when the honest answer was that something can’t be determined.</p>
+        <p className="soft narrow">Each cell shows the three tests in order, with three runs in each: 30 rules, about 300 rules, then team meanings. No agent did well when asked which customers’ uptime can’t be determined.</p>
       </section>
       <section className="caveats" id="caveats" tabIndex={-1}>
         <h2>Before you rely on this</h2>

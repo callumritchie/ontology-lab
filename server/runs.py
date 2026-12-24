@@ -10,7 +10,7 @@ from evals.run import RUNS, load, results
 TESTS = ("main-base", "main-scale", "main-ambiguity")
 WORLD_OF = dict(zip(TESTS, ("base", "scale", "ambiguity")))
 FAMILIES = {"below": "Uptime below a line", "breach": "Broken promises", "class": "Service class changes", "credit": "Credits owed", "deadline": "Notice deadlines", "fees": "Fees of affected customers",
-            "major": "Major incidents", "nocredit": "Broken promise, no credit", "replies": "Late replies", "retire": "Short notice", "unknown": "Can’t be determined", "whatif": "What if"}
+            "major": "Major incidents", "nocredit": "Broken promise, no credit", "replies": "Late replies", "retire": "Short notice", "unknown": "Uptime can’t be determined", "whatif": "What if"}
 
 
 @lru_cache

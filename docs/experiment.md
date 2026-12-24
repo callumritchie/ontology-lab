@@ -82,6 +82,6 @@ One set of meanings shared by many systems and tools, the effort of building and
 ### Read with care
 
 - One handbook miss, in all three conditions, came from adding one customer's fees wrongly, not from misreading a rule. The marking stands. Without that slip the handbook would score about 4 points higher each time.
-- Hardly any run was right when the honest answer was "can't be determined": 2 of 27.
+- Hardly any run was right when asked which customers' uptime can't be determined: 2 of 27.
 - Typical time is the median. Some runs sat through the laptop sleeping, two of them for over nine hours, so average times are meaningless.
 - The model was small (Claude Haiku 5.5), the company is invented, and we wrote all three versions of the rules ourselves.

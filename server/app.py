@@ -1,4 +1,6 @@
 """The local web app's server. Start it with: python -m server"""
+import asyncio
+from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
@@ -11,9 +13,19 @@ from server import facts, runs
 from server.ask import EACH, Busy, Desk
 
 HOSTS = ["127.0.0.1", "localhost"]
-app = FastAPI(title="Ontology lab", docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)
 desk = Desk()
+
+
+@asynccontextmanager
+async def life(_):
+    yield
+    desk.close()
+    while desk.gate.locked():  # wait for calls already sent, so their cost is recorded
+        await asyncio.sleep(0.1)
+
+
+app = FastAPI(title="Ontology lab", lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)
 
 
 @app.get("/api/accounts")

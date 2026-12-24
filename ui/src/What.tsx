@@ -32,7 +32,7 @@ export default function What({ term }: { term?: string }) {
   return (
     <>
       {data ? <Crowd accounts={data} /> : <Waiting error={error} retry={retry} />}
-      <Terms at={term} />
+      {(data || error) && <Terms at={term} />}
       <Next to="#/how" lead="Once meanings are linked, a computer can work out facts nobody typed in.">See how it works</Next>
     </>
   );

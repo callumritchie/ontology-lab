@@ -98,6 +98,9 @@ test("a live question is sent once and its answers are compared", async () => {
   await user.click(send);
   expect(await screen.findByText("The two that answered gave the same answer.")).toBeTruthy();
   expect(screen.getByText("Stopped at its cost limit")).toBeTruthy();
+  window.location.hash = "#/agent/fees1"; // looking at a recorded question keeps the live one
+  await waitFor(() => expect(window.location.hash).toBe("#/agent/fees1"));
+  expect(await screen.findByText("The two that answered gave the same answer.")).toBeTruthy();
   expect(sent).toEqual([JSON.stringify({ question: "Who left this year?" })]);
 });
 
@@ -124,5 +127,8 @@ test("agreement is judged on the answer, not its order or wording", () => {
   expect(agreement([ids("a", "b"), ids("b", "a"), ids("a", "b")])).toBe("All three gave the same answer.");
   expect(agreement([ids("a"), ids("a"), none])).toBe("Two agree and one doesn’t.");
   expect(agreement([ids("a"), ids("b"), none])).toBe("All three gave different answers.");
+  const only = (n: number) => agent({ answer: { status: "answered", ids: [], number: n } });
+  expect(agreement([ids("a", "b"), only(2), ids("b", "a")])).toBe("All three gave the same answer.");
+  expect(agreement([ids("a", "b"), only(3), ids("b", "a")])).toBe("Two agree and one doesn’t.");
   expect(agreement([ids("a"), agent({ answer: null, status: "error" }), agent({ answer: null, status: "error" })])).toBe("Only one agent gave an answer.");
 });

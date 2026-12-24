@@ -22,10 +22,12 @@ class Busy(Exception):
 class Purse:
     """The shared ledger, with a limit of its own on top."""
 
-    def __init__(self, ledger, limit=EACH):
-        self.ledger, self.limit, self.used, self.held = ledger, limit, 0.0, 0.0
+    def __init__(self, ledger, limit=EACH, closing=lambda: False):
+        self.ledger, self.limit, self.closing, self.used, self.held = ledger, limit, closing, 0.0, 0.0
 
     def reserve(self, chars, model):
+        if self.closing():
+            raise OverBudget("The app is stopping.")
         worst = self.ledger.reserve(chars, model)
         if self.used + self.held + worst > self.limit:
             self.ledger.settle(worst)
@@ -42,7 +44,11 @@ class Purse:
 class Desk:
     def __init__(self, ledger=None, runner=run, saved=SAVED, lock=RUNS / ".lock"):
         self.ledger, self.runner, self.saved, self.lockfile = ledger or Ledger(cap=LIVE), runner, saved, lock
-        self.jobs, self.gate = {}, threading.Lock()
+        self.jobs, self.gate, self.closing = {}, threading.Lock(), False
+
+    def close(self):
+        """Start no more paid calls. Ones already sent still finish and are written to the ledger, because these threads outlive the server."""
+        self.closing = True
 
     def left(self):
         return max(0.0, self.ledger.cap - self.ledger.spent())
@@ -61,7 +67,7 @@ class Desk:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # the test runner takes the same lock, so the two never spend at once
             job = dict(id=uuid.uuid4().hex[:12], question=question, began=time.time(), done=False, agents={s: dict(setup=s, status="working", steps=[], answer=None, usd=0.0, seconds=None) for s in "BED"})
             self.jobs[job["id"]] = job
-            threading.Thread(target=self._all, args=(job, lock), daemon=True).start()
+            threading.Thread(target=self._all, args=(job, lock)).start()
             return job["id"]
         except OSError:
             lock and lock.close()
@@ -74,7 +80,7 @@ class Desk:
 
     def _all(self, job, lock):
         try:
-            ts = [threading.Thread(target=self._one, args=(job, s), daemon=True) for s in "BED"]
+            ts = [threading.Thread(target=self._one, args=(job, s)) for s in "BED"]
             [t.start() for t in ts]
             [t.join() for t in ts]
             self.saved.mkdir(parents=True, exist_ok=True)
@@ -85,10 +91,10 @@ class Desk:
             self.gate.release()
 
     def _one(self, job, setup):
-        agent, purse = job["agents"][setup], Purse(self.ledger)
+        agent, purse = job["agents"][setup], Purse(self.ledger, closing=lambda: self.closing)
         try:
             r = self.runner(job["question"], setup, purse, tag=f"live/{job['id']}/{setup}", on_step=agent["steps"].append, model=HAIKU, world="ambiguity")
-            agent.update(status=r["status"], answer=r["answer"], usd=r["usd"] + r["usd_unknown"], seconds=r["seconds"])
+            agent.update(status="stopped" if self.closing and r["status"] == "budget" else r["status"], answer=r["answer"], usd=r["usd"] + r["usd_unknown"], seconds=r["seconds"])
         except Exception as e:  # shown as a failure of this agent only. The other two carry on
             print(f"live question, setup {setup}: {type(e).__name__}: {e}", flush=True)
             agent.update(status="error", usd=purse.used)

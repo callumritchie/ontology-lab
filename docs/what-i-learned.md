@@ -28,7 +28,7 @@ Leave a rule out and nothing looks broken. The list of 38 customers just quietly
 
 We gave three agents the same 24 questions and the same database. Only the form of the rules differed: a written handbook, database code, or the ontology.
 
-**No approach clearly won.** Database code matched the ontology for about a third of the cost. What seems to matter is settling the meanings once and working out what follows in advance. An ontology is one way to do that, not the only one.
+**No approach clearly won.** Database code scored about the same as the ontology, for about a third of the cost. I'd still settle the meanings once and write them down. That part is judgement: every agent had the rules in some form, so we never tested going without.
 
 Having the meanings wasn't enough either. The ontology's agent sometimes wrote its own database query and ignored a definition it had been given.
 
@@ -37,12 +37,18 @@ Having the meanings wasn't enough either. The ontology's agent sometimes wrote i
 | Use | When | Basis |
 |---|---|---|
 | A handbook | A few dozen rules that people also need to read | Tested: level with the best at 30 rules |
-| Database code | One database, and a team that writes SQL | Tested: as good as the ontology, and cheapest |
+| Database code | One database, and a team that writes SQL | Tested: no clear difference from the ontology, and cheapest |
 | An ontology | Many systems and teams that must share the same meanings | Judgement: our test didn't cover this |
 
-## The moment it clicked
+## One live question
 
-I asked all three live: "Which customers have an agreement ending in the next 90 days?" They said 9, 3 and 11. Nobody had written down whether a pilot counts as an agreement, or whether "ending today" counts as ending. No amount of data or intelligence settles that. Someone has to decide, and write it down where the agent will use it.
+I asked all three: "Which customers have an agreement ending in the next 90 days?" They said 9, 3 and 11. Checking against the data showed three different reasons:
+
+- **A slip.** The handbook's agent overlooked two customers whose agreements end on 31 December.
+- **A definition not used.** The database code's agent left out six pilots because they carry no commitments. The handbook lists a pilot as a kind of agreement, and so does the ontology.
+- **A real gap.** Nobody had written down whether "in the next 90 days" includes an agreement ending today. Two agents counted it and one didn't.
+
+The ontology's agent followed the written definitions and found all 11. That is one question, not evidence that it does better: across the full test, no approach clearly won. But only the last reason needs a person to decide something. The app shows the recording at `#/agent/ask/815ac0fa9404`.
 
 ## What I'd test next
 
