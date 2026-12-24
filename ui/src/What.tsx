@@ -44,7 +44,7 @@ function Crowd({ accounts }: { accounts: Account[] }) {
     const first = (g: string, also = (_: Account) => true) => accounts.find((a) => groupOf(a) === g && also(a));
     return [first("test"), first("wind", (a) => a.counts.finance), first("nosub"), first("stay"), first("closed")].filter((a) => !!a);
   }, [accounts]);
-  const [team, setTeam] = useState<Team>("company"), [id, setId] = useState(tries[0].id), [typed, type] = useState(""), [gathered, gather] = useState(false);
+  const [team, setTeam] = useState<Team>("company"), [id, setId] = useState(tries[0].id), [typed, type] = useState(""), [gathered, gather] = useState(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     const t = setTimeout(() => gather(true), 350); // long enough to see everyone start outside
     return () => clearTimeout(t);

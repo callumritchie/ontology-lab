@@ -12,7 +12,7 @@ export default function App() {
   const [screen = "what", ...rest] = useRoute();
   const main = useRef<HTMLElement>(null), first = useRef(true), page = screen === "run" ? "run/" + rest.join("/") : screen;
   useEffect(() => {
-    document.title = `${NAV.find(([id]) => id === screen)?.[1] ?? "A recorded run"} · Ontology lab`;
+    document.title = `${NAV.find(([id]) => id === screen)?.[1] ?? (screen === "run" ? "A recorded run" : "What it is")} · Ontology lab`;
     if (first.current) first.current = false;
     else {
       window.scrollTo(0, 0);
