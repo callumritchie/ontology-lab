@@ -32,3 +32,7 @@ Everything works without an API key except "Ask your own question". For that, se
 .venv/bin/python -m pytest -q
 (cd ui && npm test)
 ```
+
+## Licence
+
+[MIT](LICENSE). Marlpit, its customers and its data are invented.
