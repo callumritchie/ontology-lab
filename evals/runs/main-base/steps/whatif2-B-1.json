@@ -1,0 +1,602 @@
+{
+ "qid": "whatif2",
+ "rep": 1,
+ "grade": {
+  "outcome": "wrong",
+  "f1": 0.941,
+  "why": "0 missing, 2 extra"
+ },
+ "run_id": "4dd10f28b912",
+ "tag": "main-base/whatif2/B/1",
+ "setup": "B",
+ "world": "base",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Suppose the Event queue service had also had an outage in the us region from 08:00 to 13:00 on 8 July 2026, caused by a defect in our software and outside any maintenance window. Which customers would that have pushed into breach for the month who weren't in breach already? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1008",
+   "AC-1009",
+   "AC-1011",
+   "AC-1027",
+   "AC-1040",
+   "AC-1043",
+   "AC-1044",
+   "AC-1053",
+   "AC-1054",
+   "AC-1059",
+   "AC-1067",
+   "AC-1077",
+   "AC-1078",
+   "AC-1081",
+   "AC-1082",
+   "AC-1083",
+   "AC-1128",
+   "AC-1138"
+  ],
+  "number": 18,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "51120"
+  ],
+  "explanation": "A hard-dependency chain from Event queue takes down 11 services and impairs 17 GA features, which are reached through the MP-100 to MP-350 plans and the MX-20/30/40 add-ons (MP-350 group cover extends to subsidiaries). Adding an 8 July, 300-minute us outage to the July countable minutes (22 July 120 min, 24 July document store 70 min, 10 July API slowdown 25 min) and comparing against each customer's governing commitment (99.5% for these 18) pushes these 18 into breach; accounts already past their commitment, on S3 or with no governing agreement are excluded. Otter Couriers (billing customer 51120) has lost its CRM reference, so its entitlement and commitment cannot be determined and it is left out."
+ },
+ "steps": [
+  {
+   "at": 2.5,
+   "kind": "thinking",
+   "text": "I need to work out the rules first, so I'll read the uptime and credits handbook and pull the services and incident data at the same time.\n\n"
+  },
+  {
+   "at": 2.5,
+   "kind": "text",
+   "text": "I'll start with the uptime and credit rules, plus the existing incident and maintenance records for the Event queue service."
+  },
+  {
+   "at": 2.5,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "06-uptime-and-credits"
+   },
+   "output": "# Monthly uptime and service credits\n\nUptime is worked out for each customer and each calendar month.\n\n**Countable minutes.** Start with the incidents that affected the customer and began in that month. An outage counts in full. A slowdown (impact \"degraded\") counts at half its length. A cosmetic fault counts for nothing. *(CP-18)*\n\n**Planned maintenance.** Minutes that fall inside a maintenance window don't count, provided the window was for the same service and the same region and we gave notice at least 5 days before the day it started. Shorter notice gives us no protection, so those minutes count as normal. If a customer has live workspaces in several affected regions, work out that incident's minutes for each region and use the highest, then add up the incidents. Take the maintenance minutes off before halving a slowdown. *(CP-19)*\n\n**Causes that don't count.** We leave out incidents caused by the customer's own systems (cause code CUS) and by events outside anyone's control such as national telecoms failures (EXT). A failure at one of our own suppliers (SUP) is still our problem and does count. *(CP-20)*\n\n**Uptime and breach.** Monthly uptime is 100% minus the countable minutes as a percentage of all the minutes in that calendar month. An incident belongs entirely to the month it started in. If uptime is below the commitment, that is a **breach**. Use the commitment in force on the last day of the month. No commitment means no breach. *(CP-21)*\n\n**Service credits.** A breach earns a credit, as a percentage of the customer's monthly fees:\n\n- up to and including 0.25 percentage points below the commitment: 5%\n- more than 0.25 and up to 1 point below: 10%\n- more than 1 point below: 25%\n\nThe credit is capped at 20% of monthly fees, unless the agreement or an amendment sets a different cap (`credit_cap_pct`). Monthly fees means the total of the customer's own subscriptions that were active on the last day of the month. Only the account that pays gets a credit, so a subsidiary that uses a parent's group subscription and pays us nothing itself is owed nothing. *(CP-22)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 2.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services WHERE name LIKE '%Event%' OR service_key LIKE '%event%'"
+   },
+   "output": "service_key | name | tier\nsv-queue | Event queue | 1\n(1 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 2.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE service_key IN (SELECT service_key FROM prod_services WHERE name LIKE '%Event%') AND started_at LIKE '2026-07%'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0722-37 | Event queue down | sv-queue | us | outage | 2026-07-22T02:40 | 2026-07-22T04:40 | CHG\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 2.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance WHERE service_key IN (SELECT service_key FROM prod_services WHERE name LIKE '%Event%') AND starts_at LIKE '2026-07%'"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.3,
+   "kind": "thinking",
+   "text": "I need to pin down which customers are hit by the Event queue service in the US region. That means tenants whose home region is US, the features that use sv-queue, their subscriptions, and any agreements carrying commitments, plus whether they already have July downtime. I'm checking the schema next: features map to services, SKUs map to features, and subscriptions are keyed by SKU.\n\nI'm going to check the agreement terms for uptime commitments, then look through the handbook on agreements and entitlements before querying the data.\n\n"
+  },
+  {
+   "at": 5.3,
+   "kind": "text",
+   "text": "The Event queue had one July incident (22 July, change-caused), and no July maintenance. Next I need which tenants depend on this service in the us region, their commitments, and their fees."
+  },
+  {
+   "at": 5.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.tenant_key, t.label, t.bill_cust_no, t.home_region, t.env, c.legal_name, c.crm_ref FROM prod_tenants t LEFT JOIN bill_customers c ON c.cust_no=t.bill_cust_no WHERE t.home_region LIKE '%us%'"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env | legal_name | crm_ref\nt-ashbythis-259 | Ashby Thistle Outfitters | 50259 | us | live | ASHBY THISTLE OUTFITTERS BV | AC-1008\nt-ashbywill-266 | Ashby Willow Markets | 50266 | us | live | ASHBY WILLOW MARKETS | AC-1009\nt-barrowgro-280 | Barrow Group | 50280 | us | live | BARROW GROUP LTD | AC-1011\nt-barroweas-287 | Barrow Eastgate Clinics | 50287 | us | live | BARROW EASTGATE CLINICS INC | AC-1012\nt-bramblegr-315us | Bramble Group (US) | 50315 | us | live | BRAMBLE GROUP | AC-1016\nt-bramblefo-329 | Bramble Foxley Stores | 50329 | us | live | BRAMBLE FOXLEY STORES LTD | AC-1018\nt-cedarlomo-364 | Cedar Lomond Warehousing | 50364 | us | live | CEDAR LOMOND WAREHOUSING LTD | AC-1023\nt-corbelgro-392 | Corbel Group | 50392 | us | live | CORBEL GROUP LIMITED | AC-1027\nt-corbelgro-392x | Corbel Group trial area | 50392 | us | sandbox | CORBEL GROUP LIMITED | AC-1027\nt-corbelpem-420x | Corbel Pemberton Grocers trial area | 50420 | us | sandbox | CORBEL PEMBERTON GROCERS LIMITED | AC-1031\nt-embercald-462 | Ember Calder Care Homes | 50462 | us | live | EMBER CALDER CARE HOMES BV | AC-1037\nt-fenwickla-483 | Fenwick Larch Haulage | 50483 | us | live | FENWICK LARCH HAULAGE | AC-1040\nt-fenwicksi-504 | Fenwick Silver Warehousing | 50504 | us | live | FENWICK SILVER WAREHOUSING | AC-1043\nt-fenwickli-511 | Fenwick Linden Freight | 50511 | us | live | FENWICK LINDEN FREIGHT | AC-1044\nt-fenwickli-511x | Fenwick Linden Freight trial area | 50511 | us | sandbox | FENWICK LINDEN FREIGHT | AC-1044\nt-garnetthi-532 | Garnet Thistle Outfitters | 50532 | us | live | GARNET THISTLE OUTFITTERS LIMITED | AC-1047\nt-garnetlin-546 | Garnet Linden Markets | 50546 | us | live | GARNET LINDEN MARKETS LIMITED | AC-1049\nt-garnetkin-567 | Garnet Kingsmead Outfitters | 50567 | us | live | GARNET KINGSMEAD OUTFITTERS | AC-1052\nt-garnetkin-567x | Garnet Kingsmead Outfitters trial area | 50567 | us | sandbox | GARNET KINGSMEAD OUTFITTERS | AC-1052\nt-hallamgro-574us | Hallam Group (US) | 50574 | us | live | HALLAM GROUP BV | AC-1053\nt-hallamupt-581 | Hallam Upton Outfitters | 50581 | us | live | HALLAM UPTON OUTFITTERS LTD | AC-1054\nt-hallamtar-616 | Hallam Tarn Outfitters | 50616 | us | live | HALLAM TARN OUTFITTERS INC | AC-1059\nt-hazelalde-630 | Hazel Alder Kitchens | 50630 | us | live | HAZEL ALDER KITCHENS BV | AC-1061\nt-ivybridge-665 | Ivybridge Larch Stores | 50665 | us | live | IVYBRIDGE LARCH STORES BV | AC-1066\nt-ivybridge-672 | Ivybridge Linden Markets | 50672 | us | live | IVYBRIDGE LINDEN MARKETS BV | AC-1067\nt-kestrello-693x | Kestrel Lomond Taverns trial area | 50693 | us | sandbox | KESTREL LOMOND TAVERNS LIMITED | AC-1070\nt-larchredf-721 | Larch Redfern Kitchens | 50721 | us | live | LARCH REDFERN KITCHENS BV | AC-1074\nt-lomondoak-742 | Lomond Oakhurst Kitchens | 50742 | us | live | LOMOND OAKHURST KITCHENS LTD | AC-1077\nt-lomondsta-749 | Lomond Stanton Leisure | 50749 | us | live | LOMOND STANTON LEISURE BV | AC-1078\nt-merrowtar-770 | Merrow Tarn Haulage | 50770 | us | live | MERROW TARN HAULAGE INC | AC-1081\nt-merrowtar-770x | Merrow Tarn Haulage trial area | 50770 | us | sandbox | MERROW TARN HAULAGE INC | AC-1081\nt-merrowkes-777 | Merrow Kestrel Haulage | 50777 | us | live | MERROW KESTREL HAULAGE LTD | AC-1082\nt-merrowkes-777x | Merrow Kestrel Haulage trial area | 50777 | us | sandbox | MERROW KESTREL HAULAGE LTD | AC-1082\nt-merroweas-784 | Merrow Eastgate Couriers | 50784 | us | live | MERROW EASTGATE COURIERS BV | AC-1083\nt-orchardso-826us | Orchard Sorrel Kitchens (US) | 50826 | us | live | ORCHARD SORREL KITCHENS BV | AC-1089\nt-pemberton-861 | Pemberton Group | 50861 | us | live | PEMBERTON GROUP | AC-1094\nt-pemberton-882x | Pemberton Copper Couriers trial area | 50882 | us | sandbox | PEMBERTON COPPER COURIERS | AC-1097\nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox | CEDAR TAVERNS LTD | \nt-kestrelst-952x | Kestrel Stores trial area | 50952 | us | sandbox | KESTREL STORES | AC-1107\nt-juniperwa-980 | Juniper Warehousing | 50980 | us | live | JUNIPER WAREHOUSING LIMITED | AC-1111\nt-calderhom-036 | Calder Homecare | 51036 | us | live | CALDER HOMECARE LTD | AC-1119\nt-corbellei-050 | Corbel Leisure | 51050 | us | live | CORBEL LEISURE INC | AC-1121\nt-emberware-099 | Ember Warehousing | 51099 | us | live | EMBER WAREHOUSING | AC-1128\nt-ottercour-120 | Otter Couriers | 51120 | us | live | OTTER COURIERS INC | \nt-rowanleis-127 | Rowan Leisure | 51127 | us | live | ROWAN LEISURE BV | AC-1132\nt-millbrook-134 | Millbrook Warehousing | 51134 | us | live | MILLBROOK WAREHOUSING LIMITED | AC-1133\nt-larchmark-148x | Larch Markets trial area | 51148 | us | sandbox | LARCH MARKETS LTD | AC-1135\nt-uptonnurs-162 | Upton Nursing | 51162 | us | live | UPTON NURSING | AC-1137\nt-fenwickma-169 | Fenwick Markets | 51169 | us | live | FENWICK MARKETS INC | AC-1138\nt-fenwickma-169x | Fenwick Markets trial area | 51169 | us | sandbox | FENWICK MARKETS INC | AC-1138\nt-marlpitte-176 | Marlpit Test 1 | 51176 | us | sandbox | MARLPIT TEST 1 LTD | AC-1145\nt-marlpitte-183 | Marlpit Test 2 | 51183 | us | sandbox | MARLPIT TEST 2 LIMITED | AC-1146\nt-marlpitte-211 | Marlpit Test 6 | 51211 | us | sandbox | MARLPIT TEST 6 BV | AC-1150\n(53 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.feature_key, f.name, f.module, f.stage, fs.role, sf.sku FROM prod_feature_services fs JOIN prod_features f ON f.feature_key=fs.feature_key LEFT JOIN prod_sku_features sf ON sf.feature_key=fs.feature_key WHERE fs.service_key='sv-queue'"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps WHERE service_key='sv-queue' OR needs_key='sv-queue'"
+   },
+   "output": "service_key | needs_key | mode\nsv-sync | sv-queue | hard\nsv-notify | sv-queue | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\n(4 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 8.2,
+   "kind": "thinking",
+   "text": "I'm checking which services depend on sv-queue, since other services would be hit hard if it goes down. The feature-services query came back empty, so no features use sv-queue directly, but four services do depend on it: sv-sync, sv-notify, sv-audit, and sv-hooks.\n\nNext I'll look up which features use the sv-sync, sv-notify, sv-audit, and sv-hooks services, since those services depend on sv-queue and features relying on them would also be affected. I'll also check the SKU features.\n\n"
+  },
+  {
+   "at": 8.2,
+   "kind": "text",
+   "text": "No feature maps directly to the Event queue, but four services (sv-sync, sv-notify, sv-audit, sv-hooks) hard-depend on it. I'll check which features use those services and which SKUs carry them."
+  },
+  {
+   "at": 8.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.service_key, fs.feature_key, f.name, f.stage, fs.role, sf.sku, s.descr, s.kind, s.builds_on, s.scope_cd FROM prod_feature_services fs JOIN prod_features f ON f.feature_key=fs.feature_key LEFT JOIN prod_sku_features sf ON sf.feature_key=fs.feature_key LEFT JOIN bill_skus s ON s.sku=sf.sku WHERE fs.service_key IN ('sv-sync','sv-notify','sv-audit','sv-hooks')"
+   },
+   "output": "service_key | feature_key | name | stage | role | sku | descr | kind | builds_on | scope_cd\nsv-sync | shift-publish | Shift publishing | ga | required | MP-100 | Marlpit Core | plan |  | O\nsv-audit | audit-log | Audit log | ga | required | MP-300 | Marlpit Enterprise | plan | MP-200 | O\nsv-audit | inspection-pack | Inspection pack | ga | required | MX-30 | Working Time Compliance add-on | addon |  | O\nsv-hooks | webhooks | Webhooks | ga | required | MX-40 | Open Integrations add-on | addon |  | O\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 8.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 11.1,
+   "kind": "thinking",
+   "text": "I'm mapping the dependency chain: sync and notify both hard-depend on the queue, the messaging features depend on notify, and the swap and clock features chain down from sync. Now I'm wondering whether an outage in one of those dependencies should count as an incident for the feature that relies on it, and I'll check what the handbook says about that.\n\nI'm checking whether a queue outage should count against the customers of features that depend on it, and the handbook's incident-and-impact page should show how an incident actually reaches a customer.\n\n"
+  },
+  {
+   "at": 11.1,
+   "kind": "text",
+   "text": "The dependencies chain through several layers. Before I decide how an outage reaches a customer, I need the handbook rules on incidents, plans and entitlement."
+  },
+  {
+   "at": 11.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "05-incidents-and-impact"
+   },
+   "output": "# Incidents: what broke and who felt it\n\n**Follow the chain.** A service goes down with anything it has a hard dependency on, and that carries on up the chain: if A needs B and B needs C, losing C takes out A. Soft dependencies don't take a service down. *(CP-14)*\n\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n**Major incident** has a precise meaning here: an outage lasting 60 minutes or more that takes down a tier 1 service, either directly or through the dependency chain. A slowdown is never a major incident, however long it lasts. *(CP-28)*\n\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 11.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "04-plans-and-entitlement"
+   },
+   "output": "# Plans, add-ons and what customers can use\n\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n**Plans build on each other.** Plus contains everything in Core, Enterprise contains everything in Plus, and Enterprise Group contains everything in Enterprise. The price book lists only what each plan adds, so follow the \"builds on\" link all the way down. Add-ons can build on other add-ons in the same way. *(CP-11)*\n\n**Who a subscription reaches.** Most products (scope O) serve only the account that pays for them. Group products (scope G) serve the paying account and every account beneath it, at any depth. *(CP-12)*\n\n**Is the subscription active?** It has to have started, and any end date must not have passed. The end date itself still counts. After that, look at the state:\n\n- A, active: counts.\n- G, in grace because a payment is late: still counts. We don't cut people off in grace.\n- C, cancelled: still counts up to and including the end date.\n- S, suspended: does not count at all.\n\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 11.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "02-agreements"
+   },
+   "output": "# Agreements\n\nThere are four kinds of agreement on file. The **master agreement** (sometimes called the MSA or main contract) is the one that carries our promises. Amendments, order forms and pilots hang off or sit beside it.\n\nA master agreement is **in force** on a given day if it has started, its end date has not passed, and it has not been terminated. The end date itself is still covered. The termination date is not. If no end date is recorded, the agreement is open-ended and simply carries on. *(CP-03)*\n\n**Which agreement governs a customer?** First look for the customer's own master agreement in force on the day. If it has one, that is the governing agreement, even when the parent company has a better one. If it doesn't, go up the ownership chain one company at a time and take the first master agreement in force that has group cover. A parent's agreement without group cover does nothing for its subsidiaries, so skip it and keep going up. If you reach the top without finding one, the customer has no governing agreement. *(CP-04)*\n\n**Pilot agreements** never carry commitments. Some of them list a service class because of the template we used. Ignore it. *(CP-05)*\n\n**Order forms** record purchases. They cannot change the commitments in the master agreement, even if a service class is written on them. *(CP-06)*\n\n**Amendments** change the master agreement they sit under, from the amendment's start date onwards. An amendment changes only the terms it mentions, and everything else stays as it was. Where two amendments that have both started change the same term, the one signed later wins. An amendment can also move the master agreement's end date, by giving a new `ends_on` term. *(CP-07)*\n\n**When the paperwork conflicts.** If a customer has two of its own master agreements in force on the same day, we do not guess which one applies. Its governing agreement and everything that flows from it (service class, uptime, response targets, credits) cannot be determined until Legal has sorted it out. The same applies to subsidiaries when the company they get cover from has two agreements with group cover in force. The same goes for a governing agreement with no service class recorded, unless an amendment supplies one: anything that rests on the class cannot be determined. *(CP-10)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 19.8,
+   "kind": "thinking",
+   "text": "This is a lot to hold at once, so I'll sort out the outage first. The event queue went down on 8 July from 08:00 to 13:00, which is 300 minutes and counts as tier 1, so it clears the major threshold. The harder part is working out which features depend on it, so I need to trace the dependency chain upward from sv-queue, starting with sv-sync.\n\nI'm tracing the rest of the dependency chain from sv-queue: sv-notify, sv-audit, and sv-hooks sit above it, and sv-clock and sv-swap depend hard on sv-sync. Working upward, sv-email is hit through sv-notify, and sv-pay goes down via sv-clock. I'll confirm the full set with a recursive query rather than trusting my manual pass.\n\nI'm now working out which tenants count: paying subscriptions active on 8 July, excluding beta features, sandbox tenants, and anyone whose home region isn't us. I also need to roll up the account hierarchy for the G-tier scope and check July's incident minutes per customer, including the hypothetical outage, since there's no sv-queue maintenance in July to net out.\n\nI'm checking the remaining customer-level inputs now: the service classes, the customer hierarchy, and retirements, so I can measure each customer's July uptime against its commitment, with and without the hypothetical outage.\n\nI'm going to check the uptime commitments next, comparing July's downtime against the 300-minute outage to see which customers would fall below their targets.\n\nI'm going to read the customer records, the service classes, and the retirements next, so I can check each customer's July uptime against its commitment.\n\n"
+  },
+  {
+   "at": 19.8,
+   "kind": "text",
+   "text": "The rules cover dependency chains, feature impairment, customer eligibility and entitlement. Next I need the customer-group, service-class and retirement rules."
+  },
+  {
+   "at": 19.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 19.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "03-service-classes"
+   },
+   "output": "# Service classes and uptime\n\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*\n\nSome customers negotiated their own uptime figure, recorded as `uptime_pct` on the master agreement or an amendment. Where there is one, it replaces the figure that comes with the class. This applies to Basic too: a Basic customer with its own figure does have an uptime commitment. *(CP-09)*\n\nA customer with no governing agreement has no uptime commitment and no response targets.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 19.8,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "08-retiring-features"
+   },
+   "output": "# Retiring features\n\nWhen we retire a feature we owe notice to every customer who was entitled to it on the day we announced it. The notice period depends on the service class on the announcement day:\n\n- Assured (S1): at least 180 days\n- Standard (S2): at least 90 days\n- Basic (S3), or no governing agreement: at least 30 days\n\nCount the days from the announcement to the retirement date. If there are fewer than the customer is due, the customer has been given **short notice**.\n\nThere is one exception. If a replacement feature has been named and the customer was already entitled to it on the announcement day, no notice is owed, so it can't be short. *(CP-26)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 22.5,
+   "kind": "thinking",
+   "text": "I'm setting retirement aside since it doesn't bear on uptime. Next I'll gather the customer records from the CRM, filtering on account kind and lifecycle stage, and check the agreement terms. Then I'll compute the impaired features with a recursive CTE.\n\n"
+  },
+  {
+   "at": 22.5,
+   "kind": "text",
+   "text": "Retirement rules don't affect uptime, so I'll set them aside. Next I'll work out which services the outage takes down through the dependency chain, and which features that impairs."
+  },
+  {
+   "at": 22.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE down(s) AS (SELECT 'sv-queue' UNION SELECT d.service_key FROM prod_service_deps d JOIN down ON d.needs_key=down.s WHERE d.mode='hard') SELECT s.s, ps.name, ps.tier FROM down s LEFT JOIN prod_services ps ON ps.service_key=s.s"
+   },
+   "output": "s | name | tier\nsv-queue | Event queue | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-notify | Notification sender | 2\nsv-sync | Shift sync | 1\nsv-email | Email relay | 3\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-clock | Clock-in intake | 1\nsv-swap | Swap broker | 2\nsv-pay | Pay calculator | 1\n(11 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 22.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT fs.feature_key, f.name, f.stage, fs.service_key, fs.role FROM prod_feature_services fs JOIN prod_features f ON f.feature_key=fs.feature_key WHERE fs.role='required' AND fs.service_key IN (WITH RECURSIVE down(s) AS (SELECT 'sv-queue' UNION SELECT d.service_key FROM prod_service_deps d JOIN down ON d.needs_key=down.s WHERE d.mode='hard') SELECT s FROM down) ORDER BY fs.feature_key"
+   },
+   "output": "feature_key | name | stage | service_key | role\naudit-log | Audit log | ga | sv-audit | required\nbreak-tracking | Break tracking | ga | sv-clock | required\nemail-alerts | Email alerts | ga | sv-email | required\ngeo-clock | Location clock-in | ga | sv-clock | required\nhours-cap | Weekly hours cap | ga | sv-clock | required\ninspection-pack | Inspection pack | ga | sv-audit | required\nopen-shifts | Open shift board | ga | sv-swap | required\novertime-rules | Overtime rules | ga | sv-pay | required\npay-export | Pay export | ga | sv-pay | required\npush-alerts | Push alerts | ga | sv-push | required\nshift-publish | Shift publishing | ga | sv-sync | required\nshift-swaps | Shift swaps | ga | sv-swap | required\nsms-alerts | Text alerts | ga | sv-sms | required\nstaff-lending | Cross-company staff lending | ga | sv-swap | required\ntimesheet-approve | Timesheet approval | ga | sv-clock | required\nweb-clock | Web clock-in | ga | sv-clock | required\nwebhooks | Webhooks | ga | sv-hooks | required\n(17 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 25.2,
+   "kind": "thinking",
+   "text": "Checking whether the sv-queue service is itself required by any of the features, since an earlier query turned up nothing. Next I'll map which SKUs include the 17 impaired features and which subscriptions hold those SKUs, including each SKU's builds_on and scope.\n\nNext I'll check how the features reach each subscription: a SKU passes on its own features and those of the SKUs it builds on, so I'll pull the full bill_skus tree and the prod_sku_features rows for the impaired features.\n\n"
+  },
+  {
+   "at": 25.2,
+   "kind": "text",
+   "text": "The outage impairs 17 GA features. Next I need which SKUs carry them, plus the SKU build tree."
+  },
+  {
+   "at": 25.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus ORDER BY sku"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 25.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT sf.sku, sf.feature_key FROM prod_sku_features sf WHERE sf.feature_key IN ('audit-log','break-tracking','email-alerts','geo-clock','hours-cap','inspection-pack','open-shifts','overtime-rules','pay-export','push-alerts','shift-publish','shift-swaps','sms-alerts','staff-lending','timesheet-approve','web-clock','webhooks') ORDER BY sf.sku"
+   },
+   "output": "sku | feature_key\nMP-100 | shift-publish\nMP-100 | web-clock\nMP-100 | email-alerts\nMP-200 | shift-swaps\nMP-200 | open-shifts\nMP-200 | geo-clock\nMP-200 | push-alerts\nMP-200 | sms-alerts\nMP-200 | break-tracking\nMP-200 | timesheet-approve\nMP-300 | audit-log\nMP-350 | staff-lending\nMX-20 | pay-export\nMX-20 | overtime-rules\nMX-30 | hours-cap\nMX-30 | inspection-pack\nMX-40 | webhooks\n(17 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 35.0,
+   "kind": "thinking",
+   "text": "I'm working through which features each SKU unlocks, with each tier building on the one below it. Core covers shift publishing, web clock-in, and email alerts. Plus adds shift swaps, open shifts, geo clock-in, push and SMS alerts, break tracking, and timesheet approval on top of Core. Enterprise then adds the audit log, and I'm now looking at the MP-350 tier.\n\nNow I'm checking which subscriptions grant the impaired features: the MP tiers, plus the MX-20, MX-30 and MX-40 add-ons. MP-350 sits on top of MP-300, so its subscription carries the MP-300 features down the chain as well, and its G scope reaches the account and everything beneath it.\n\nI'm checking the subscription records next: for entitlement I need subscriptions active on the incident's start date, but since billing only keeps the current state, I'll apply today's state instead, counting A and G, C only through its end date, and ignoring S. From there I'll map each customer number to its tenant, limited to the live us environment, and take the customer account IDs from the CRM link.\n\nI'm matching the affected customers to their CRM accounts, which means checking whether the billed account or the subsidiary holds the live US tenant, since the tenant's billing customer might be the parent rather than the subsidiary.\n\nI'm now working out which customer gets affected: each live US tenant maps to a billing customer, and that account's entitlement comes from its own active subscriptions plus any group-scoped subscriptions held by its ancestors in the parent chain. The breach figures then apply per paying account.\n\nI'm going to pull the full CRM account records for the customers on live US tenants, along with their subscriptions, so I can see which accounts are entitled to the impaired features.\n\nI still need to pull the CRM parent chain for each live US tenant's customer, so I can see which accounts are entitled through group-scoped subscriptions.\n\n"
+  },
+  {
+   "at": 35.0,
+   "kind": "text",
+   "text": "SKU chain: Core (MP-100) carries shift-publish, web-clock and email-alerts; Plus, Enterprise and Enterprise Group build on it and add the rest; the MX-20, MX-30 and MX-40 add-ons carry the other impaired features. Next I need the CRM account records behind the live US workspaces, including ownership and customer status."
+  },
+  {
+   "at": 35.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.acct_id, a.name, a.kind, a.lifecycle_cd, a.parent_acct_id, a.country FROM crm_accounts a WHERE a.acct_id IN (SELECT c.crm_ref FROM bill_customers c WHERE c.cust_no IN (SELECT bill_cust_no FROM prod_tenants WHERE home_region='us'))  OR a.acct_id IN (SELECT parent_acct_id FROM crm_accounts WHERE acct_id IN (SELECT c.crm_ref FROM bill_customers c WHERE c.cust_no IN (SELECT bill_cust_no FROM prod_tenants WHERE home_region='us'))) ORDER BY a.acct_id"
+   },
+   "output": "acct_id | name | kind | lifecycle_cd | parent_acct_id | country\nAC-1006 | Ashby Group | customer | L |  | AU\nAC-1007 | Ashby Silver Stores | customer | L | AC-1006 | IE\nAC-1008 | Ashby Thistle Outfitters | customer | L | AC-1007 | US\nAC-1009 | Ashby Willow Markets | customer | L | AC-1006 | US\nAC-1011 | Barrow Group | customer | L |  | US\nAC-1012 | Barrow Eastgate Clinics | customer | L | AC-1011 | US\nAC-1016 | Bramble Group | customer | L |  | AU\nAC-1018 | Bramble Foxley Stores | customer | L | AC-1016 | US\nAC-1020 | Cedar Group | customer | L |  | NL\nAC-1023 | Cedar Lomond Warehousing | customer | L | AC-1020 | US\nAC-1027 | Corbel Group | customer | L |  | US\nAC-1030 | Corbel Silver Markets | customer | L | AC-1027 | GB\nAC-1031 | Corbel Pemberton Grocers | customer | L | AC-1030 | SG\nAC-1036 | Ember Group | customer | L |  | GB\nAC-1037 | Ember Calder Care Homes | customer | W | AC-1036 | CA\nAC-1039 | Fenwick Group | customer | L |  | GB\nAC-1040 | Fenwick Larch Haulage | customer | L | AC-1039 | US\nAC-1042 | Fenwick Saddler Haulage | customer | L | AC-1039 | GB\nAC-1043 | Fenwick Silver Warehousing | customer | L | AC-1042 | US\nAC-1044 | Fenwick Linden Freight | customer | L | AC-1039 | US\nAC-1045 | Garnet Group | customer | L |  | GB\nAC-1046 | Garnet Yarrow Stores | customer | L | AC-1045 | SG\nAC-1047 | Garnet Thistle Outfitters | customer | L | AC-1046 | US\nAC-1048 | Garnet Yarrow Grocers | customer | L | AC-1045 | GB\nAC-1049 | Garnet Linden Markets | customer | L | AC-1048 | US\nAC-1052 | Garnet Kingsmead Outfitters | customer | L | AC-1045 | US\nAC-1053 | Hallam Group | customer | L |  | AU\nAC-1054 | Hallam Upton Outfitters | customer | L | AC-1053 | US\nAC-1058 | Hallam Otter Outfitters | customer | W | AC-1053 | DE\nAC-1059 | Hallam Tarn Outfitters | customer | L | AC-1058 | US\nAC-1060 | Hazel Group | customer | L |  | AU\nAC-1061 | Hazel Alder Kitchens | customer | L | AC-1060 | US\nAC-1063 | Ivybridge Group | customer | L |  | GB\nAC-1066 | Ivybridge Larch Stores | customer | W | AC-1063 | US\nAC-1067 | Ivybridge Linden Markets | customer | L | AC-1063 | CA\nAC-1068 | Kestrel Group | customer | L |  | GB\nAC-1070 | Kestrel Lomond Taverns | customer | L | AC-1068 | GB\nAC-1073 | Larch Rowan Kitchens | customer | W | AC-1071 | AU\nAC-1074 | Larch Redfern Kitchens | customer | L | AC-1073 | US\nAC-1075 | Lomond Group | customer | L |  | GB\nAC-1077 | Lomond Oakhurst Kitchens | customer | W | AC-1075 | US\nAC-1078 | Lomond Stanton Leisure | customer | L | AC-1075 | US\nAC-1079 | Merrow Group | customer | L |  | DE\nAC-1081 | Merrow Tarn Haulage | customer | L | AC-1079 | US\nAC-1082 | Merrow Kestrel Haulage | customer | L | AC-1079 | US\nAC-1083 | Merrow Eastgate Couriers | customer | L | AC-1082 | US\nAC-1088 | Orchard Group | customer | L |  | IE\nAC-1089 | Orchard Sorrel Kitchens | customer | L | AC-1088 | GB\nAC-1094 | Pemberton Group | customer | L |  | US\nAC-1096 | Pemberton Willow Freight | customer | L | AC-1094 | DE\nAC-1097 | Pemberton Copper Couriers | customer | L | AC-1096 | GB\nAC-1107 | Kestrel Stores | customer | L |  | IE\nAC-1111 | Juniper Warehousing | customer | L |  | US\nAC-1119 | Calder Homecare | customer | L |  | CA\nAC-1121 | Corbel Leisure | customer | L |  | CA\nAC-1128 | Ember Warehousing | customer | L |  | US\nAC-1132 | Rowan Leisure | customer | L |  | CA\nAC-1133 | Millbrook Warehousing | customer | W |  | US\nAC-1135 | Larch Markets | customer | L |  | DE\nAC-1137 | Upton Nursing | customer | X |  | US\nAC-1138 | Fenwick Markets | customer | L |  | CA\nAC-1145 | Marlpit Test 1 | internal | L |  | US\nAC-1146 | Marlpit Test 2 | internal | L |  | CA\nAC-1150 | Marlpit Test 6 | internal | L |  | US\n(64 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 35.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT COUNT(*), SUM(home_region IS NULL) FROM prod_tenants; SELECT * FROM prod_tenants WHERE home_region IS NULL OR home_region='' "
+   },
+   "output": "ProgrammingError: You can only execute one statement at a time.",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 39.3,
+   "kind": "thinking",
+   "text": "I'm checking whether any tenants lack a matching CRM reference for their billing customer number. Bramble Group's billing number maps to AC-1016, which is the Australian customer, so that one is fine. I'm also noting that a few tenants have no CRM reference at all, such as the Cedar Taverns trial and Otter Couriers.\n\nI'm moving on to the subscriptions now, since the plan is to pull the live US tenants with their billing numbers and CRM references, then look up the subscriptions tied to those customers and their parent accounts.\n\n"
+  },
+  {
+   "at": 39.3,
+   "kind": "text",
+   "text": "The CRM hierarchy is mostly visible now. Next I'll check the subscription data, the live US workspaces and their billing links, and the July 2026 incidents across all services."
+  },
+  {
+   "at": 39.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.tenant_key, t.bill_cust_no, c.crm_ref, c.currency FROM prod_tenants t LEFT JOIN bill_customers c ON c.cust_no=t.bill_cust_no WHERE t.home_region='us' AND t.env='live' ORDER BY c.crm_ref"
+   },
+   "output": "tenant_key | bill_cust_no | crm_ref | currency\nt-ottercour-120 | 51120 |  | USD\nt-ashbythis-259 | 50259 | AC-1008 | USD\nt-ashbywill-266 | 50266 | AC-1009 | USD\nt-barrowgro-280 | 50280 | AC-1011 | USD\nt-barroweas-287 | 50287 | AC-1012 | USD\nt-bramblegr-315us | 50315 | AC-1016 | AUD\nt-bramblefo-329 | 50329 | AC-1018 | USD\nt-cedarlomo-364 | 50364 | AC-1023 | USD\nt-corbelgro-392 | 50392 | AC-1027 | USD\nt-embercald-462 | 50462 | AC-1037 | USD\nt-fenwickla-483 | 50483 | AC-1040 | USD\nt-fenwicksi-504 | 50504 | AC-1043 | USD\nt-fenwickli-511 | 50511 | AC-1044 | USD\nt-garnetthi-532 | 50532 | AC-1047 | USD\nt-garnetlin-546 | 50546 | AC-1049 | USD\nt-garnetkin-567 | 50567 | AC-1052 | USD\nt-hallamgro-574us | 50574 | AC-1053 | AUD\nt-hallamupt-581 | 50581 | AC-1054 | USD\nt-hallamtar-616 | 50616 | AC-1059 | USD\nt-hazelalde-630 | 50630 | AC-1061 | USD\nt-ivybridge-665 | 50665 | AC-1066 | USD\nt-ivybridge-672 | 50672 | AC-1067 | USD\nt-larchredf-721 | 50721 | AC-1074 | USD\nt-lomondoak-742 | 50742 | AC-1077 | USD\nt-lomondsta-749 | 50749 | AC-1078 | USD\nt-merrowtar-770 | 50770 | AC-1081 | USD\nt-merrowkes-777 | 50777 | AC-1082 | USD\nt-merroweas-784 | 50784 | AC-1083 | USD\nt-orchardso-826us | 50826 | AC-1089 | GBP\nt-pemberton-861 | 50861 | AC-1094 | USD\nt-juniperwa-980 | 50980 | AC-1111 | USD\nt-calderhom-036 | 51036 | AC-1119 | USD\nt-corbellei-050 | 51050 | AC-1121 | USD\nt-emberware-099 | 51099 | AC-1128 | USD\nt-rowanleis-127 | 51127 | AC-1132 | USD\nt-millbrook-134 | 51134 | AC-1133 | USD\nt-uptonnurs-162 | 51162 | AC-1137 | USD\nt-fenwickma-169 | 51169 | AC-1138 | USD\n(38 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 39.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT COUNT(*) FROM bill_subscriptions"
+   },
+   "output": "COUNT(*)\n265\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 39.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT inc_ref, title, service_key, regions, impact, started_at, ended_at, cause_cd FROM sup_incidents WHERE started_at LIKE '2026-07%' OR started_at LIKE '2026-06%' OR started_at LIKE '2026-08%' OR ended_at IS NULL OR ended_at='' ORDER BY started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0302-11 | Search index down | sv-search | eu,us | outage | 2026-03-02T15:25 |  | SUP\nINC-0408-18 | Shift sync down | sv-sync | eu,ap | outage | 2026-04-08T03:10 |  | CAP\nINC-0602-28 | Primary datastore down | sv-store | uk | outage | 2026-06-02T08:50 | 2026-06-02T11:50 | CHG\nINC-0607-29 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-06-07T03:50 | 2026-06-07T09:00 | EXT\nINC-0611-30 | Leave ledger slow | sv-leave | us,ap | degraded | 2026-06-11T10:50 | 2026-06-11T11:25 | SUP\nINC-0620-31 | File exporter display fault | sv-export | uk,us | cosmetic | 2026-06-20T06:40 | 2026-06-20T09:40 | BUG\nINC-0622-32 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-06-22T07:50 | 2026-06-22T09:25 | CHG\nINC-0630-33 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-06-30T15:50 | 2026-06-30T16:40 | BUG\nINC-0704-34 | Translation service display fault | sv-trans | us,ap | cosmetic | 2026-07-04T03:40 | 2026-07-04T04:30 | CHG\nINC-0710-35 | Public API slow | sv-api | uk,us | degraded | 2026-07-10T02:25 | 2026-07-10T03:15 | CAP\nINC-0714-36 | Leave ledger down | sv-leave | eu,ap | outage | 2026-07-14T08:00 | 2026-07-14T08:35 | CAP\nINC-0722-37 | Event queue down | sv-queue | us | outage | 2026-07-22T02:40 | 2026-07-22T04:40 | CHG\nINC-0724-38 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-07-24T13:40 | 2026-07-24T14:50 | BUG\nINC-0802-39 | Document store down | sv-files | eu | outage | 2026-08-02T04:10 | 2026-08-02T11:10 | CHG\nINC-0804-40 | File exporter display fault | sv-export | uk | cosmetic | 2026-08-04T08:25 | 2026-08-04T09:35 | SUP\nINC-0812-41 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-08-12T07:50 | 2026-08-12T08:25 | BUG\nINC-0818-42 | Weather feed down | sv-weather | eu,us | outage | 2026-08-18T05:20 | 2026-08-18T05:55 | EXT\nINC-0822-43 | Request gateway down | sv-gate | uk | outage | 2026-08-22T07:20 | 2026-08-22T07:55 | CHG\nINC-0829-44 | Event queue slow | sv-queue | uk,eu,us,ap | degraded | 2026-08-29T13:50 | 2026-08-29T17:50 | BUG\nINC-0831-45 | Staff directory down | sv-dir | ap | outage | 2026-08-31T05:50 | 2026-08-31T07:00 | BUG\nINC-1101-56 | Weather feed down | sv-weather | uk | outage | 2026-11-01T09:50 |  | CAP\n(21 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 53.9,
+   "kind": "thinking",
+   "text": "I'm going through the July incidents: the sv-trans cosmetic one (INC-0704-34) counts as zero minutes. The sv-api degradation on 0710 ran 50 minutes for us and UK, so I'm halving that to 25 minutes, but I still need to check whether sv-api actually affects customer-facing features before I count it against the baseline. The sv-leave EU incident from 0714 is the last one on the list.\n\nGoing through the rest of the July list: the sv-leave EU incident has no US impact, the sv-queue US outage of 120 minutes was our own change and counts, and the sv-files outage of 70 minutes from a bug counts for US customers too. I still need to check whether sv-files affects any features that matter for the baseline.\n\nI'm now working through the baseline for each customer: pinning down the governing agreement and uptime commitment as of 31 July, and which features each one was entitled to on 8 July. Then I'll compare July uptime with and without the hypothetical 300-minute outage to see who tips into breach.\n\nNow I'm working out which July-22 outage customers would have been pushed over their uptime commitment. With 300 extra minutes on top of the baseline, July uptime drops to about 99.33%, below both the 99.9% and 99.5% commitments, so only customers with a lower commitment would escape breach.\n\nNow I'm checking which features depend on sv-api and sv-files, since sv-files feeds sv-export and that chain determines which customers the document store outage actually touched.\n\nI'm checking the sup_maintenance records for July on sv-files and sv-api as well, since none of the other incidents had any maintenance minutes to subtract. Then I'll total each affected customer's countable minutes against the 300-minute hypothetical outage and see who falls below their commitment.\n\nNow I'm listing the live US tenants and matching each one to its CRM account, since some billing records may be missing the reference needed to check entitlement.\n\nI'm now going through each of the 38 live US tenants and checking what each customer was entitled to on the relevant incident days, which governing agreement applied on 31 July and its uptime commitment, and whether any billing record is missing its CRM reference. Otter Couriers stands out: without its CRM reference I can't tell what it's entitled to, so I'll leave it out if it might have been affected.\n\nI'm now pulling the subscriptions for the relevant customers and their ancestor accounts, filtering to the SKUs that matter for the July entitlement checks.\n\nNext I'll pull the dependency chains for sv-files and sv-api to see which features each one impairs, and then look up the subscriptions for the relevant SKUs.\n\n"
+  },
+  {
+   "at": 53.9,
+   "kind": "text",
+   "text": "July has five incidents to consider: the 22 July Event queue outage (us, 120 min), 24 July document store outage (us, 70 min), 10 July API degradation (us, 50 min at half weight), and a cosmetic translation fault that counts for nothing. I'll work out the feature impact of the file and API incidents as well, and check for July maintenance."
+  },
+  {
+   "at": 53.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE down(s) AS (SELECT 'sv-files' UNION SELECT d.service_key FROM prod_service_deps d JOIN down ON d.needs_key=down.s WHERE d.mode='hard') SELECT 'files' AS inc, fs.feature_key, f.stage FROM prod_feature_services fs JOIN prod_features f ON f.feature_key=fs.feature_key WHERE fs.role='required' AND fs.service_key IN (SELECT s FROM down) UNION ALL WITH RECURSIVE down2(s) AS (SELECT 'sv-api' UNION SELECT d.service_key FROM prod_service_deps d JOIN down2 ON d.needs_key=down2.s WHERE d.mode='hard') SELECT 'api', fs.feature_key, f.stage FROM prod_feature_services fs JOIN prod_features f ON f.feature_key=fs.feature_key WHERE fs.role='required' AND fs.service_key IN (SELECT s FROM down2)"
+   },
+   "output": "OperationalError: near \"WITH\": syntax error",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 53.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_maintenance ORDER BY starts_at"
+   },
+   "output": "mw_ref | service_key | region | notified_on | starts_at | ends_at\nMW-131 | sv-audit | eu | 2025-12-29 | 2026-01-08T22:00 | 2026-01-08T23:30\nMW-101 | sv-geo | eu | 2026-01-09 | 2026-01-16T12:35 | 2026-01-16T14:05\nMW-102 | sv-geo | us | 2026-01-09 | 2026-01-16T12:35 | 2026-01-16T18:45\nMW-125 | sv-rota | ap | 2026-01-19 | 2026-01-23T22:00 | 2026-01-23T23:30\nMW-103 | sv-trans | uk | 2026-02-06 | 2026-02-08T09:20 | 2026-02-08T10:38\nMW-104 | sv-trans | eu | 2026-02-06 | 2026-02-08T09:20 | 2026-02-08T10:38\nMW-105 | sv-trans | us | 2026-02-06 | 2026-02-08T09:20 | 2026-02-08T10:20\nMW-106 | sv-trans | ap | 2026-02-06 | 2026-02-08T09:20 | 2026-02-08T10:50\nMW-107 | sv-search | ap | 2026-02-11 | 2026-02-25T01:55 | 2026-02-25T02:55\nMW-108 | sv-sms | us | 2026-03-11 | 2026-03-18T10:55 | 2026-03-18T15:55\nMW-109 | sv-clock | uk | 2026-03-26 | 2026-04-02T04:35 | 2026-04-02T07:10\nMW-110 | sv-clock | us | 2026-03-26 | 2026-04-02T04:35 | 2026-04-02T05:35\nMW-123 | sv-lake | us | 2026-03-24 | 2026-04-03T22:00 | 2026-04-03T23:30\nMW-111 | sv-api | us | 2026-04-25 | 2026-05-02T13:10 | 2026-05-02T14:40\nMW-130 | sv-rota | eu | 2026-05-07 | 2026-05-17T22:00 | 2026-05-17T23:30\nMW-112 | sv-export | uk | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T13:35\nMW-113 | sv-export | eu | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T14:25\nMW-114 | sv-export | us | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T14:05\nMW-115 | sv-export | ap | 2026-05-18 | 2026-05-21T12:35 | 2026-05-21T13:35\nMW-132 | sv-rules | ap | 2026-05-26 | 2026-06-05T22:00 | 2026-06-05T23:30\nMW-128 | sv-fcast | uk | 2026-06-20 | 2026-06-24T22:00 | 2026-06-24T23:30\nMW-124 | sv-pay | ap | 2026-07-06 | 2026-07-13T22:00 | 2026-07-13T23:30\nMW-134 | sv-swap | uk | 2026-07-07 | 2026-07-17T22:00 | 2026-07-17T23:30\nMW-126 | sv-clock | ap | 2026-07-19 | 2026-07-23T22:00 | 2026-07-23T23:30\nMW-129 | sv-notify | us | 2026-07-26 | 2026-08-05T22:00 | 2026-08-05T23:30\nMW-116 | sv-weather | eu | 2026-08-09 | 2026-08-18T04:50 | 2026-08-18T05:50\nMW-117 | sv-gate | uk | 2026-08-13 | 2026-08-22T06:50 | 2026-08-22T07:50\nMW-136 | sv-swap | eu | 2026-09-05 | 2026-09-09T22:00 | 2026-09-09T23:30\nMW-118 | sv-assist | eu | 2026-08-28 | 2026-09-11T00:30 | 2026-09-11T01:30\nMW-119 | sv-geo | uk | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-120 | sv-geo | eu | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-121 | sv-geo | us | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T11:05\nMW-122 | sv-geo | ap | 2026-09-26 | 2026-10-03T09:35 | 2026-10-03T14:35\nMW-133 | sv-weather | uk | 2026-10-02 | 2026-10-09T22:00 | 2026-10-09T23:30\nMW-127 | sv-gate | eu | 2026-10-18 | 2026-10-28T22:00 | 2026-10-28T23:30\nMW-135 | sv-dir | ap | 2026-11-19 | 2026-11-23T22:00 | 2026-11-23T23:30\n(36 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 53.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_features WHERE stage<>'ga'"
+   },
+   "output": "feature_key | name | module | stage\nrota-assistant | Rota assistant | Planning | beta\nweather-adjust | Weather-adjusted demand | Forecasting | beta\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 56.3,
+   "kind": "thinking",
+   "text": "The earlier query broke on a syntax problem, mixing UNION ALL with a WITH clause, so I'll split it into separate queries. July has no maintenance windows for the sv-files, sv-api, or sv-queue services, which is good. I'll leave out the rota-assistant and weather-adjust beta features.\n\n"
+  },
+  {
+   "at": 56.3,
+   "kind": "text",
+   "text": "The combined query failed on syntax, so I'll rerun the file and API chains separately. The maintenance log has no July windows for these services, so none of the July minutes are excused."
+  },
+  {
+   "at": 56.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE down(s) AS (SELECT 'sv-files' UNION SELECT d.service_key FROM prod_service_deps d JOIN down ON d.needs_key=down.s WHERE d.mode='hard') SELECT fs.feature_key, f.stage, fs.service_key FROM prod_feature_services fs JOIN prod_features f ON f.feature_key=fs.feature_key WHERE fs.role='required' AND fs.service_key IN (SELECT s FROM down)"
+   },
+   "output": "feature_key | stage | service_key\ndoc-vault | ga | sv-files\nbulk-import | ga | sv-files\npay-export | ga | sv-export\nlegacy-csv | ga | sv-export\ninspection-pack | ga | sv-export\nlegacy-feed | ga | sv-export\n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 56.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE down(s) AS (SELECT 'sv-api' UNION SELECT d.service_key FROM prod_service_deps d JOIN down ON d.needs_key=down.s WHERE d.mode='hard') SELECT fs.feature_key, f.stage, fs.service_key FROM prod_feature_services fs JOIN prod_features f ON f.feature_key=fs.feature_key WHERE fs.role='required' AND fs.service_key IN (SELECT s FROM down)"
+   },
+   "output": "feature_key | stage | service_key\nrest-api | ga | sv-api\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 59.6,
+   "kind": "thinking",
+   "text": "I'm confirming that sv-export is down, since sv-files depends on it hard, so it belongs in the down set. The features tied to the files incident are doc-vault, bulk-import, pay-export, legacy-csv, inspection-pack, and legacy-feed. I also see that pay-export shows up under MX-20 as the Pay Export add-on, which the 24 July outage affects too.\n\nI'm checking which SKU provides rest-api, along with the other features from the files incident that still need mapping. The API incident is counted as degraded, which means 25 minutes. Next I'll look up the SKU features for these, then move on to subscriptions.\n\n"
+  },
+  {
+   "at": 59.6,
+   "kind": "text",
+   "text": "The file outage impairs doc-vault, bulk-import, pay-export, legacy-csv, inspection-pack and legacy-feed. The API slowdown impairs rest-api. Next I need the SKUs that carry those features and the subscription records."
+  },
+  {
+   "at": 59.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT sku, feature_key FROM prod_sku_features WHERE feature_key IN ('doc-vault','bulk-import','legacy-csv','legacy-feed','rest-api') ORDER BY sku"
+   },
+   "output": "sku | feature_key\nMP-200 | doc-vault\nMP-300 | bulk-import\nMX-20 | legacy-csv\nMX-40 | rest-api\nMX-40 | legacy-feed\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 59.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.sub_no, s.cust_no, s.sku, s.monthly_fee, s.start_date, s.end_date, s.state, b.crm_ref, b.legal_name FROM bill_subscriptions s LEFT JOIN bill_customers b ON b.cust_no=s.cust_no WHERE s.sku IN (SELECT sku FROM bill_skus WHERE kind IN ('plan','addon') AND sku IN ('MP-100','MP-200','MP-300','MP-350','MX-20','MX-30','MX-40')) ORDER BY b.crm_ref, s.sku"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | crm_ref | legal_name\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G |  | OTTER COURIERS INC\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A |  | CEDAR TAVERNS LTD\n700171 | 50938 | MX-40 | 470.0 | 2023-10-01 |  | A |  | CEDAR TAVERNS LTD\n700001 | 50210 | MP-300 | 9240.0 | 2023-08-01 |  | A | AC-1001 | ALDER GROUP BV\n700003 | 50210 | MX-20 | 210.0 | 2024-07-01 |  | A | AC-1001 | ALDER GROUP BV\n700004 | 50217 | MP-300 | 7380.0 | 2025-11-01 |  | A | AC-1002 | ALDER ASHBY MARKETS INC\n700006 | 50224 | MP-300 | 7490.0 | 2024-05-01 |  | A | AC-1003 | ALDER FAIRLEA MARKETS\n700007 | 50224 | MX-30 | 360.0 | 2023-07-01 |  | A | AC-1003 | ALDER FAIRLEA MARKETS\n700008 | 50224 | MX-40 | 330.0 | 2025-05-01 |  | A | AC-1003 | ALDER FAIRLEA MARKETS\n700009 | 50231 | MP-100 | 1040.0 | 2023-06-01 | 2026-06-30 | C | AC-1004 | ALDER SORREL OUTFITTERS BV\n700010 | 50231 | MP-200 | 1450.0 | 2026-07-01 |  | A | AC-1004 | ALDER SORREL OUTFITTERS BV\n700012 | 50238 | MP-200 | 2560.0 | 2023-01-01 | 2026-06-30 | C | AC-1005 | ALDER SILVER MARKETS INC\n700013 | 50238 | MP-300 | 9320.0 | 2026-07-01 |  | A | AC-1005 | ALDER SILVER MARKETS INC\n700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | AC-1006 | ASHBY GROUP BV\n700016 | 50245 | MX-20 | 810.0 | 2025-01-01 |  | A | AC-1006 | ASHBY GROUP BV\n700018 | 50280 | MP-350 | 19200.0 | 2023-08-01 |  | A | AC-1011 | BARROW GROUP LTD\n700019 | 50280 | MX-30 | 1010.0 | 2025-05-01 |  | A | AC-1011 | BARROW GROUP LTD\n700020 | 50280 | MX-40 | 310.0 | 2026-12-01 | 2026-04-28 | C | AC-1011 | BARROW GROUP LTD\n700022 | 50308 | MX-40 | 850.0 | 2025-09-01 |  | A | AC-1015 | BARROW HERON CARE HOMES INC\n700023 | 50315 | MP-350 | 17630.0 | 2025-10-01 |  | A | AC-1016 | BRAMBLE GROUP\n700025 | 50315 | MX-40 | 660.0 | 2025-09-01 |  | A | AC-1016 | BRAMBLE GROUP\n700028 | 50329 | MX-20 | 270.0 | 2024-02-01 |  | A | AC-1018 | BRAMBLE FOXLEY STORES LTD\n700029 | 50343 | MP-350 | 22370.0 | 2024-01-01 |  | A | AC-1020 | CEDAR GROUP BV\n700031 | 50343 | MX-30 | 430.0 | 2023-02-01 |  | A | AC-1020 | CEDAR GROUP BV\n700034 | 50364 | MX-20 | 320.0 | 2025-07-01 |  | A | AC-1023 | CEDAR LOMOND WAREHOUSING LTD\n700035 | 50364 | MX-30 | 900.0 | 2023-10-01 |  | A | AC-1023 | CEDAR LOMOND WAREHOUSING LTD\n700036 | 50378 | MX-30 | 870.0 | 2024-09-01 |  | A | AC-1025 | CEDAR BARROW COURIERS\n700037 | 50385 | MX-30 | 520.0 | 2024-10-01 |  | A | AC-1026 | CEDAR QUARRY WAREHOUSING BV\n700039 | 50392 | MP-300 | 7080.0 | 2023-12-01 |  | A | AC-1027 | CORBEL GROUP LIMITED\n700040 | 50392 | MX-30 | 460.0 | 2023-06-01 |  | A | AC-1027 | CORBEL GROUP LIMITED\n700041 | 50399 | MP-300 | 4230.0 | 2025-01-01 |  | A | AC-1028 | CORBEL ASHBY STORES LIMITED\n700042 | 50406 | MP-300 | 6890.0 | 2023-06-01 |  | A | AC-1029 | CORBEL STANTON STORES LIMITED\n700043 | 50406 | MX-30 | 280.0 | 2024-04-01 |  | A | AC-1029 | CORBEL STANTON STORES LIMITED\n700044 | 50413 | MP-100 | 710.0 | 2025-11-01 |  | A | AC-1030 | CORBEL SILVER MARKETS\n700046 | 50413 | MX-30 | 530.0 | 2024-09-01 |  | A | AC-1030 | CORBEL SILVER MARKETS\n700047 | 50420 | MP-300 | 9010.0 | 2024-04-01 |  | A | AC-1031 | CORBEL PEMBERTON GROCERS LIMITED\n700048 | 50420 | MX-40 | 610.0 | 2024-03-01 |  | A | AC-1031 | CORBEL PEMBERTON GROCERS LIMITED\n700049 | 50427 | MP-350 | 12370.0 | 2024-08-01 |  | A | AC-1032 | DUNMORE GROUP\n700050 | 50427 | MX-40 | 530.0 | 2024-11-01 |  | A | AC-1032 | DUNMORE GROUP\n700054 | 50448 | MX-40 | 790.0 | 2023-05-01 |  | A | AC-1035 | DUNMORE HALLAM TAVERNS LTD\n700055 | 50455 | MP-350 | 17400.0 | 2025-03-01 |  | A | AC-1036 | EMBER GROUP BV\n700059 | 50476 | MP-350 | 11630.0 | 2024-10-01 |  | A | AC-1039 | FENWICK GROUP INC\n700061 | 50476 | MX-40 | 610.0 | 2025-08-01 |  | G | AC-1039 | FENWICK GROUP INC\n700064 | 50518 | MP-350 | 22400.0 | 2023-03-01 |  | A | AC-1045 | GARNET GROUP\n700065 | 50518 | MX-20 | 640.0 | 2025-03-01 |  | A | AC-1045 | GARNET GROUP\n700066 | 50518 | MX-30 | 600.0 | 2025-06-01 |  | A | AC-1045 | GARNET GROUP\n700069 | 50539 | MX-30 | 400.0 | 2024-01-01 |  | A | AC-1048 | GARNET YARROW GROCERS INC\n700070 | 50574 | MP-300 | 8780.0 | 2025-02-01 |  | A | AC-1053 | HALLAM GROUP BV\n700071 | 50574 | MX-30 | 990.0 | 2023-06-01 |  | A | AC-1053 | HALLAM GROUP BV\n700072 | 50581 | MP-300 | 9090.0 | 2024-03-01 |  | A | AC-1054 | HALLAM UPTON OUTFITTERS LTD\n700073 | 50581 | MX-20 | 740.0 | 2025-03-01 |  | S | AC-1054 | HALLAM UPTON OUTFITTERS LTD\n700075 | 50588 | MP-200 | 3070.0 | 2024-01-01 | 2026-03-31 | C | AC-1055 | HALLAM FENWICK OUTFITTERS BV\n700076 | 50588 | MP-300 | 7350.0 | 2026-04-01 |  | A | AC-1055 | HALLAM FENWICK OUTFITTERS BV\n700078 | 50588 | MX-30 | 760.0 | 2024-08-01 |  | A | AC-1055 | HALLAM FENWICK OUTFITTERS BV\n700079 | 50595 | MP-100 | 690.0 | 2023-06-01 | 2026-09-30 | C | AC-1056 | HALLAM HALLAM OUTFITTERS INC\n700080 | 50595 | MP-200 | 2000.0 | 2026-10-01 |  | A | AC-1056 | HALLAM HALLAM OUTFITTERS INC\n700081 | 50595 | MX-40 | 810.0 | 2025-02-01 |  | A | AC-1056 | HALLAM HALLAM OUTFITTERS INC\n700082 | 50602 | MP-100 | 1090.0 | 2023-03-01 | 2026-05-31 | C | AC-1057 | HALLAM WAINWRIGHT OUTFITTERS INC\n700083 | 50602 | MP-200 | 3360.0 | 2026-06-01 |  | A | AC-1057 | HALLAM WAINWRIGHT OUTFITTERS INC\n700084 | 50609 | MP-100 | 490.0 | 2025-01-01 |  | A | AC-1058 | HALLAM OTTER OUTFITTERS BV\n700086 | 50616 | MP-200 | 3130.0 | 2025-05-01 |  | A | AC-1059 | HALLAM TARN OUTFITTERS INC\n700087 | 50616 | MX-30 | 520.0 | 2024-05-01 | 2026-12-28 | C | AC-1059 | HALLAM TARN OUTFITTERS INC\n700088 | 50623 | MP-100 | 1180.0 | 2024-11-01 |  | A | AC-1060 | HAZEL GROUP BV\n700089 | 50623 | MX-40 | 840.0 | 2024-04-01 |  | G | AC-1060 | HAZEL GROUP BV\n700090 | 50630 | MP-100 | 1140.0 | 2025-10-01 |  | A | AC-1061 | HAZEL ALDER KITCHENS BV\n700091 | 50630 | MX-30 | 940.0 | 2024-11-01 |  | A | AC-1061 | HAZEL ALDER KITCHENS BV\n700092 | 50630 | MX-40 | 990.0 | 2023-04-01 | 2026-07-28 | C | AC-1061 | HAZEL ALDER KITCHENS BV\n700093 | 50637 | MP-200 | 2250.0 | 2025-07-01 |  | A | AC-1062 | HAZEL ALDER HOTELS LTD\n700095 | 50637 | MX-30 | 920.0 | 2025-09-01 |  | A | AC-1062 | HAZEL ALDER HOTELS LTD\n700094 | 50637 | MX-40 | 740.0 | 2025-06-01 |  | G | AC-1062 | HAZEL ALDER HOTELS LTD\n700096 | 50644 | MP-350 | 21790.0 | 2025-04-01 |  | A | AC-1063 | IVYBRIDGE GROUP LIMITED\n700100 | 50651 | MX-20 | 330.0 | 2024-01-01 |  | A | AC-1064 | IVYBRIDGE IVYBRIDGE MARKETS BV\n700101 | 50658 | MX-40 | 420.0 | 2023-07-01 | 2026-09-28 | C | AC-1065 | IVYBRIDGE HARBOUR GROCERS\n700103 | 50665 | MX-20 | 710.0 | 2025-06-01 |  | A | AC-1066 | IVYBRIDGE LARCH STORES BV\n700104 | 50672 | MX-30 | 600.0 | 2023-12-01 |  | A | AC-1067 | IVYBRIDGE LINDEN MARKETS BV\n700105 | 50679 | MP-200 | 2630.0 | 2025-01-01 |  | A | AC-1068 | KESTREL GROUP LTD\n700106 | 50679 | MX-30 | 510.0 | 2025-02-01 |  | A | AC-1068 | KESTREL GROUP LTD\n700107 | 50686 | MP-100 | 1190.0 | 2024-08-01 |  | A | AC-1069 | KESTREL SELBY LEISURE BV\n700108 | 50693 | MP-200 | 2800.0 | 2025-12-01 | 2026-07-31 | C | AC-1070 | KESTREL LOMOND TAVERNS LIMITED\n700109 | 50693 | MP-300 | 7420.0 | 2026-08-01 |  | A | AC-1070 | KESTREL LOMOND TAVERNS LIMITED\n700110 | 50693 | MX-20 | 270.0 | 2023-11-01 |  | A | AC-1070 | KESTREL LOMOND TAVERNS LIMITED\n700111 | 50700 | MP-300 | 9390.0 | 2025-11-01 |  | A | AC-1071 | LARCH GROUP LTD\n700113 | 50707 | MP-100 | 600.0 | 2025-02-01 |  | A | AC-1072 | LARCH SADDLER TAVERNS INC\n700115 | 50714 | MP-100 | 440.0 | 2025-02-01 |  | A | AC-1073 | LARCH ROWAN KITCHENS LTD\n700117 | 50721 | MP-200 | 2920.0 | 2024-06-01 |  | A | AC-1074 | LARCH REDFERN KITCHENS BV\n700118 | 50721 | MX-20 | 490.0 | 2023-04-01 |  | A | AC-1074 | LARCH REDFERN KITCHENS BV\n700119 | 50728 | MP-350 | 9930.0 | 2024-04-01 |  | A | AC-1075 | LOMOND GROUP LTD\n700121 | 50728 | MX-20 | 450.0 | 2024-01-01 |  | A | AC-1075 | LOMOND GROUP LTD\n700120 | 50728 | MX-40 | 390.0 | 2023-07-01 |  | A | AC-1075 | LOMOND GROUP LTD\n700123 | 50749 | MX-40 | 730.0 | 2024-09-01 |  | A | AC-1078 | LOMOND STANTON LEISURE BV\n700124 | 50756 | MP-350 | 10460.0 | 2023-01-01 |  | A | AC-1079 | MERROW GROUP INC\n700126 | 50756 | MX-20 | 800.0 | 2024-03-01 |  | A | AC-1079 | MERROW GROUP INC\n700125 | 50756 | MX-40 | 580.0 | 2023-12-01 |  | A | AC-1079 | MERROW GROUP INC\n700127 | 50763 | MX-20 | 360.0 | 2023-02-01 |  | A | AC-1080 | MERROW ORCHARD WAREHOUSING\n700129 | 50784 | MX-30 | 950.0 | 2025-06-01 |  | A | AC-1083 | MERROW EASTGATE COURIERS BV\n700130 | 50791 | MP-300 | 7590.0 | 2024-07-01 |  | A | AC-1084 | NORBURY GROUP LIMITED\n700132 | 50791 | MX-20 | 650.0 | 2023-02-01 |  | A | AC-1084 | NORBURY GROUP LIMITED\n700133 | 50798 | MP-300 | 4320.0 | 2025-08-01 |  | A | AC-1085 | NORBURY SORREL OUTFITTERS\n700135 | 50805 | MP-200 | 1730.0 | 2024-05-01 |  | G | AC-1086 | NORBURY NORBURY MARKETS LIMITED\n700136 | 50812 | MP-200 | 3590.0 | 2025-03-01 |  | A | AC-1087 | NORBURY BARROW OUTFITTERS LIMITED\n700137 | 50812 | MX-40 | 870.0 | 2025-11-01 |  | A | AC-1087 | NORBURY BARROW OUTFITTERS LIMITED\n700138 | 50819 | MP-350 | 16000.0 | 2024-12-01 |  | A | AC-1088 | ORCHARD GROUP LTD\n700140 | 50819 | MX-20 | 530.0 | 2025-10-01 |  | A | AC-1088 | ORCHARD GROUP LTD\n700142 | 50854 | MX-20 | 340.0 | 2023-06-01 | 2026-06-28 | C | AC-1093 | ORCHARD UPTON KITCHENS LIMITED\n700144 | 50861 | MP-100 | 420.0 | 2025-06-01 |  | A | AC-1094 | PEMBERTON GROUP\n700145 | 50861 | MX-40 | 870.0 | 2025-04-01 |  | A | AC-1094 | PEMBERTON GROUP\n700146 | 50868 | MP-100 | 1120.0 | 2025-06-01 |  | G | AC-1095 | PEMBERTON DOVETAIL WAREHOUSING\n700147 | 50868 | MX-40 | 600.0 | 2023-03-01 |  | A | AC-1095 | PEMBERTON DOVETAIL WAREHOUSING\n700148 | 50875 | MP-200 | 1450.0 | 2023-12-01 |  | A | AC-1096 | PEMBERTON WILLOW FREIGHT LTD\n700149 | 50875 | MX-30 | 920.0 | 2025-09-01 |  | A | AC-1096 | PEMBERTON WILLOW FREIGHT LTD\n700150 | 50882 | MP-200 | 3030.0 | 2023-04-01 |  | G | AC-1097 | PEMBERTON COPPER COURIERS\n700152 | 50889 | MP-200 | 1400.0 | 2023-02-01 |  | A | AC-1098 | IVYBRIDGE HOTELS LTD\n700153 | 50896 | MP-100 | 750.0 | 2023-08-01 |  | A | AC-1099 | TARN CARE HOMES LIMITED\n700154 | 50896 | MX-20 | 770.0 | 2024-05-01 | 2026-02-28 | C | AC-1099 | TARN CARE HOMES LIMITED\n700155 | 50903 | MP-100 | 830.0 | 2025-01-01 |  | A | AC-1100 | YARROW COURIERS LIMITED\n700156 | 50903 | MX-40 | 900.0 | 2023-12-01 |  | G | AC-1100 | YARROW COURIERS LIMITED\n700157 | 50910 | MP-100 | 1000.0 | 2025-07-01 |  | A | AC-1101 | WAINWRIGHT COURIERS LIMITED\n700159 | 50917 | MP-300 | 8260.0 | 2025-05-01 |  | A | AC-1102 | WAINWRIGHT HOTELS LTD\n700160 | 50917 | MX-20 | 890.0 | 2024-10-01 | 2026-02-28 | C | AC-1102 | WAINWRIGHT HOTELS LTD\n700162 | 50917 | MX-30 | 840.0 | 2023-01-01 |  | S | AC-1102 | WAINWRIGHT HOTELS LTD\n700163 | 50924 | MP-100 | 1130.0 | 2023-04-01 |  | A | AC-1103 | MAPLE TAVERNS LTD\n700166 | 50924 | MX-20 | 820.0 | 2025-02-01 |  | A | AC-1103 | MAPLE TAVERNS LTD\n700167 | 50931 | MP-300 | 5890.0 | 2025-03-01 |  | A | AC-1104 | SADDLER TAVERNS LIMITED\n700172 | 50945 | MP-300 | 6550.0 | 2023-02-01 | 2026-05-28 | C | AC-1106 | HAZEL CARE HOMES LTD\n700173 | 50945 | MX-30 | 880.0 | 2023-04-01 | 2026-05-28 | C | AC-1106 | HAZEL CARE HOMES LTD\n700174 | 50945 | MX-40 | 410.0 | 2024-07-01 | 2026-05-28 | C | AC-1106 | HAZEL CARE HOMES LTD\n700176 | 50952 | MP-100 | 970.0 | 2023-03-01 |  | A | AC-1107 | KESTREL STORES\n700178 | 50959 | MP-300 | 7870.0 | 2025-02-01 |  | A | AC-1108 | SORREL TAVERNS LIMITED\n700179 | 50959 | MX-40 | 880.0 | 2024-03-01 |  | A | AC-1108 | SORREL TAVERNS LIMITED\n700180 | 50966 | MP-200 | 1370.0 | 2024-07-01 |  | A | AC-1109 | YARROW WAREHOUSING INC\n700181 | 50973 | MP-100 | 1160.0 | 2024-03-01 |  | A | AC-1110 | GLENMOOR HOMECARE\n700183 | 50973 | MX-20 | 300.0 | 2025-08-01 |  | A | AC-1110 | GLENMOOR HOMECARE\n700182 | 50973 | MX-40 | 810.0 | 2023-03-01 |  | G | AC-1110 | GLENMOOR HOMECARE\n700184 | 50980 | MP-200 | 1570.0 | 2025-01-01 |  | A | AC-1111 | JUNIPER WAREHOUSING LIMITED\n700186 | 50980 | MX-20 | 200.0 | 2023-10-01 | 2026-03-28 | C | AC-1111 | JUNIPER WAREHOUSING LIMITED\n700187 | 50987 | MP-200 | 2700.0 | 2024-09-01 |  | A | AC-1112 | TARN HOTELS\n700188 | 50994 | MP-100 | 1020.0 | 2024-05-01 |  | A | AC-1113 | STANTON LEISURE INC\n700190 | 50994 | MX-20 | 300.0 | 2023-11-01 |  | A | AC-1113 | STANTON LEISURE INC\n700191 | 51001 | MP-100 | 520.0 | 2024-10-01 |  | A | AC-1114 | BRAMBLE GROCERS\n700192 | 51001 | MX-20 | 770.0 | 2025-03-01 |  | A | AC-1114 | BRAMBLE GROCERS\n700193 | 51008 | MP-100 | 500.0 | 2025-01-01 |  | A | AC-1115 | ALDER HAULAGE LIMITED\n700194 | 51008 | MX-40 | 370.0 | 2024-11-01 |  | A | AC-1115 | ALDER HAULAGE LIMITED\n700197 | 51015 | MP-300 | 6320.0 | 2025-06-01 |  | G | AC-1116 | MILLBROOK GROCERS LIMITED\n700198 | 51015 | MX-20 | 720.0 | 2024-03-01 |  | A | AC-1116 | MILLBROOK GROCERS LIMITED\n700199 | 51022 | MP-100 | 520.0 | 2024-04-01 |  | A | AC-1117 | FAIRLEA OUTFITTERS INC\n700200 | 51022 | MX-20 | 260.0 | 2024-11-01 |  | A | AC-1117 | FAIRLEA OUTFITTERS INC\n700201 | 51029 | MP-200 | 2230.0 | 2024-07-01 |  | A | AC-1118 | YARROW STORES INC\n700204 | 51029 | MX-20 | 430.0 | 2023-07-01 |  | A | AC-1118 | YARROW STORES INC\n700202 | 51029 | MX-40 | 740.0 | 2025-07-01 |  | A | AC-1118 | YARROW STORES INC\n700205 | 51036 | MP-100 | 1100.0 | 2024-09-01 | 2026-07-31 | C | AC-1119 | CALDER HOMECARE LTD\n700206 | 51036 | MP-200 | 2090.0 | 2026-08-01 |  | A | AC-1119 | CALDER HOMECARE LTD\n700208 | 51036 | MX-20 | 210.0 | 2025-06-01 |  | A | AC-1119 | CALDER HOMECARE LTD\n700210 | 51043 | MP-300 | 9390.0 | 2024-09-01 |  | S | AC-1120 | OAKHURST CLINICS BV\n700211 | 51050 | MP-300 | 7360.0 | 2024-07-01 |  | A | AC-1121 | CORBEL LEISURE INC\n700213 | 51050 | MX-30 | 620.0 | 2025-08-01 |  | A | AC-1121 | CORBEL LEISURE INC\n700214 | 51057 | MP-200 | 2150.0 | 2025-01-01 | 2026-07-31 | C | AC-1122 | MERROW GROCERS INC\n700215 | 51057 | MP-300 | 5630.0 | 2026-08-01 |  | A | AC-1122 | MERROW GROCERS INC\n700217 | 51064 | MP-200 | 1540.0 | 2024-05-01 |  | G | AC-1123 | CEDAR KITCHENS\n700218 | 51064 | MX-30 | 520.0 | 2024-03-01 |  | A | AC-1123 | CEDAR KITCHENS\n700219 | 51071 | MP-100 | 520.0 | 2023-01-01 |  | A | AC-1124 | GARNET STORES\n700220 | 51078 | MP-300 | 7920.0 | 2023-01-01 |  | A | AC-1125 | DUNMORE KITCHENS\n700222 | 51085 | MP-200 | 2600.0 | 2025-01-01 |  | A | AC-1126 | KESTREL NURSING LIMITED\n700225 | 51092 | MP-100 | 680.0 | 2025-06-01 |  | A | AC-1127 | KESTREL LEISURE BV\n700227 | 51092 | MX-30 | 290.0 | 2023-04-01 |  | A | AC-1127 | KESTREL LEISURE BV\n700226 | 51092 | MX-40 | 300.0 | 2025-06-01 |  | A | AC-1127 | KESTREL LEISURE BV\n700228 | 51099 | MP-100 | 970.0 | 2024-05-01 |  | A | AC-1128 | EMBER WAREHOUSING\n700230 | 51099 | MX-30 | 680.0 | 2023-09-01 |  | A | AC-1128 | EMBER WAREHOUSING\n700229 | 51099 | MX-40 | 710.0 | 2025-07-01 |  | A | AC-1128 | EMBER WAREHOUSING\n700231 | 51106 | MP-100 | 440.0 | 2023-09-01 |  | A | AC-1129 | SILVER WAREHOUSING LTD\n700232 | 51113 | MP-300 | 8630.0 | 2025-10-01 |  | A | AC-1130 | BIRCH HOMECARE BV\n700233 | 51113 | MX-20 | 720.0 | 2023-10-01 |  | A | AC-1130 | BIRCH HOMECARE BV\n700235 | 51127 | MP-100 | 1180.0 | 2023-02-01 |  | A | AC-1132 | ROWAN LEISURE BV\n700236 | 51127 | MX-30 | 500.0 | 2024-10-01 |  | A | AC-1132 | ROWAN LEISURE BV\n700237 | 51134 | MP-100 | 1100.0 | 2024-05-01 |  | A | AC-1133 | MILLBROOK WAREHOUSING LIMITED\n700238 | 51134 | MX-30 | 1050.0 | 2023-12-01 |  | A | AC-1133 | MILLBROOK WAREHOUSING LIMITED\n700239 | 51141 | MP-300 | 4660.0 | 2023-05-01 |  | S | AC-1134 | FENWICK KITCHENS BV\n700240 | 51148 | MP-200 | 2860.0 | 2023-08-01 |  | A | AC-1135 | LARCH MARKETS LTD\n700241 | 51148 | MX-30 | 1050.0 | 2024-07-01 |  | A | AC-1135 | LARCH MARKETS LTD\n700242 | 51155 | MP-100 | 440.0 | 2025-12-01 | 2026-07-31 | C | AC-1136 | ALDER NURSING BV\n700243 | 51155 | MP-200 | 2890.0 | 2026-08-01 |  | A | AC-1136 | ALDER NURSING BV\n700246 | 51162 | MP-200 | 1380.0 | 2023-07-01 | 2026-01-28 | C | AC-1137 | UPTON NURSING\n700249 | 51162 | MX-30 | 1070.0 | 2025-06-01 | 2026-01-28 | C | AC-1137 | UPTON NURSING\n700247 | 51162 | MX-40 | 360.0 | 2024-01-01 | 2026-01-28 | C | AC-1137 | UPTON NURSING\n700250 | 51169 | MP-200 | 3540.0 | 2023-04-01 |  | G | AC-1138 | FENWICK MARKETS INC\n700251 | 51169 | MX-20 | 330.0 | 2023-02-01 |  | A | AC-1138 | FENWICK MARKETS INC\n700252 | 51176 | MP-100 | 550.0 | 2023-05-01 |  | A | AC-1145 | MARLPIT TEST 1 LTD\n700253 | 51176 | MX-20 | 790.0 | 2024-03-01 |  | A | AC-1145 | MARLPIT TEST 1 LTD\n700254 | 51183 | MP-100 | 980.0 | 2024-08-01 |  | A | AC-1146 | MARLPIT TEST 2 LIMITED\n700255 | 51183 | MX-30 | 730.0 | 2024-05-01 |  | A | AC-1146 | MARLPIT TEST 2 LIMITED\n700256 | 51190 | MP-100 | 760.0 | 2023-06-01 |  | A | AC-1147 | MARLPIT TEST 3 LIMITED\n700258 | 51190 | MX-20 | 240.0 | 2023-05-01 | 2026-09-28 | C | AC-1147 | MARLPIT TEST 3 LIMITED\n700259 | 51197 | MP-100 | 430.0 | 2024-03-01 |  | A | AC-1148 | MARLPIT TEST 4 LTD\n700261 | 51197 | MX-20 | 350.0 | 2024-07-01 |  | A | AC-1148 | MARLPIT TEST 4 LTD\n700260 | 51197 | MX-40 | 340.0 | 2023-05-01 |  | A | AC-1148 | MARLPIT TEST 4 LTD\n700262 | 51204 | MP-200 | 2860.0 | 2025-03-01 |  | A | AC-1149 | MARLPIT TEST 5\n700264 | 51204 | MX-20 | 520.0 | 2023-03-01 |  | A | AC-1149 | MARLPIT TEST 5\n700265 | 51211 | MP-300 | 4090.0 | 2025-07-01 |  | A | AC-1150 | MARLPIT TEST 6 BV\n(197 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 78.0,
+   "kind": "thinking",
+   "text": "I'm narrowing the work to the 38 live US tenant customers, checking each for queue-impaired entitlement on 8 July and for the governing agreement and commitment on 31 July. I also need to pull in their own subscriptions plus those inherited from ancestor accounts.\n\nI'm working out which plans carry the impaired features. MP-200 subscriptions in G state are in grace and still count, but only for the account that holds them. Any plan at MP-100 or above, and several MX plans, includes at least one feature that depends on the down services, so most customers with an active plan are likely affected.\n\nNow I'm checking which of the impaired features each customer's plans include, working through the outage and incident windows. Any customer entitled on 22 July already carries the 120-minute incident baseline, so the 8 July outage would bring their total to around 420 minutes. The 24 July and 10 July windows could add further minutes depending on which features they're entitled to then.\n\nI'm checking whether the 8 July outage pushes any customer past their commitment. Two other incidents also feed into their totals: the 22 July event queue issue and the 10 July API degradation. Breach depends on comparing their baseline countable minutes against the 0.1% allowance for S1 at 99.9%, which is about 44 minutes a month.\n\nI'm checking the breach math for S2 customers: 120 minutes from the 22 July incident is under the 223-minute limit, but adding the 300 from 8 July would push them over, and the 8 July outage alone would too.\n\nI'm checking the breach thresholds for the remaining customers: S2 accounts that are entitled to the impaired features on 8 July will cross into breach, while S1 accounts depend on whether they were hit by the 22 July incident. Custom uptime terms, S3 accounts, and anyone without a governing agreement on 31 July will need to be looked up individually.\n\nI'm going to pull the CRM agreements and terms for these 38 tenant customers and their ancestor accounts, since the governing commitment depends on them.\n\nI'm going through the CRM account list and tracing each tenant's parent chain up to the top-level ancestor, so I can see which agreements might govern them.\n\nNow I'm checking the remaining CRM accounts in the list, looking up their parent chains and agreements, including AC-1071 which isn't in the list yet.\n\nNow I'm checking which tenants sit under the Ashby Group, since its MP-350 subscription reaches down to its child accounts, Ashby Thistle among them.\n\nI'm still on the question of whether subsidiaries count as customers for breach purposes. Ashby Thistle gets its MP-350 entitlement from the parent group, so the open point is whether its uptime is computed separately even though only the paying account receives the credit.\n\nI'm settling which accounts count as candidates: the 37 CRM accounts with a live US tenant, leaving out Otter, which has no CRM reference, and AC-1137, which is marked as not a customer. I'm also checking whether any internal accounts need to be excluded from the list.\n\nI'm going through the tenant list one by one, separating out Otter, which I can't determine, and building the candidate set from the live US tenants like AC-1008, AC-1009, AC-1011, and so on up through AC-1043.\n\nI'm tallying the candidate list: 38 live US tenants, minus Otter (no CRM reference) and AC-1137 (marked not a customer), leaves 36 accounts to check for breach.\n\nI'm now pulling the CRM agreements for the candidate accounts and their ancestors, starting with the top-level parents like AC-1006 and AC-1007, so I can compute each account's governing commitment and entitlements.\n\nI'm listing the remaining ancestor accounts to pull, from AC-1011 through AC-1094, so I can fetch their CRM agreements and terms in one query.\n\n"
+  },
+  {
+   "at": 78.0,
+   "kind": "text",
+   "text": "I now have the subscriptions. Next I need the CRM agreements and commitment terms for the US customers and their parent accounts, since the commitment in force on 31 July decides whether a missed-minute total is a breach."
+  },
+  {
+   "at": 78.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT g.agr_id, g.acct_id, g.kind, g.under_agr_id, g.signed_on, g.starts_on, g.ends_on, g.terminated_on FROM crm_agreements g WHERE g.acct_id IN ('AC-1006','AC-1007','AC-1008','AC-1009','AC-1011','AC-1012','AC-1016','AC-1018','AC-1020','AC-1023','AC-1027','AC-1036','AC-1037','AC-1039','AC-1040','AC-1042','AC-1043','AC-1044','AC-1045','AC-1046','AC-1047','AC-1048','AC-1049','AC-1052','AC-1053','AC-1054','AC-1058','AC-1059','AC-1060','AC-1061','AC-1063','AC-1066','AC-1067','AC-1071','AC-1073','AC-1074','AC-1075','AC-1077','AC-1078','AC-1079','AC-1081','AC-1082','AC-1083','AC-1088','AC-1089','AC-1094','AC-1111','AC-1119','AC-1121','AC-1128','AC-1132','AC-1133','AC-1138') ORDER BY g.acct_id, g.starts_on"
+   },
+   "output": "agr_id | acct_id | kind | under_agr_id | signed_on | starts_on | ends_on | terminated_on\nAGR-3004 | AC-1006 | master |  | 2024-04-09 | 2024-05-01 | 2027-04-30 | \nAGR-3092 | AC-1006 | order | AGR-3004 | 2025-03-01 | 2025-03-01 |  | \nAGR-3006 | AC-1011 | master |  | 2023-06-27 | 2023-07-01 | 2027-06-30 | \nAGR-3007 | AC-1012 | master |  | 2024-04-15 | 2024-05-01 | 2027-04-30 | \nAGR-3095 | AC-1012 | order | AGR-3007 | 2025-02-01 | 2025-02-01 |  | \nAGR-3009 | AC-1016 | master |  | 2024-06-13 | 2024-07-01 | 2027-06-30 | \nAGR-3097 | AC-1016 | order | AGR-3009 | 2026-09-01 | 2026-09-01 |  | \nAGR-3011 | AC-1020 | master |  | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15\nAGR-3099 | AC-1020 | amendment | AGR-3011 | 2026-01-06 | 2026-01-11 |  | \nAGR-3100 | AC-1020 | amendment | AGR-3011 | 2026-02-14 | 2026-02-14 |  | \nAGR-3012 | AC-1027 | master |  | 2025-03-21 | 2025-04-01 |  | \nAGR-3101 | AC-1027 | order | AGR-3012 | 2026-08-01 | 2026-08-01 |  | \nAGR-3020 | AC-1036 | master |  | 2023-05-23 | 2023-06-01 | 2027-05-31 | \nAGR-3111 | AC-1036 | order | AGR-3020 | 2026-09-01 | 2026-09-01 |  | \nAGR-3110 | AC-1036 | amendment | AGR-3020 | 2026-11-20 | 2026-11-20 |  | \nAGR-3109 | AC-1036 | amendment | AGR-3020 | 2026-11-17 | 2026-12-01 |  | \nAGR-3021 | AC-1039 | master |  | 2025-02-18 | 2025-03-01 |  | \nAGR-3112 | AC-1039 | amendment | AGR-3021 | 2026-05-13 | 2026-05-13 |  | \nAGR-3113 | AC-1039 | order | AGR-3021 | 2026-06-01 | 2026-06-01 |  | \nAGR-3022 | AC-1042 | master |  | 2023-04-16 | 2023-05-01 | 2027-04-30 | \nAGR-3023 | AC-1045 | master |  | 2025-01-15 | 2025-02-01 | 2028-01-31 | \nAGR-3114 | AC-1045 | order | AGR-3023 | 2026-07-01 | 2026-07-01 |  | \nAGR-3024 | AC-1047 | master |  | 2023-03-07 | 2023-04-01 |  | \nAGR-3115 | AC-1047 | order | AGR-3024 | 2026-11-01 | 2026-11-01 |  | \nAGR-3026 | AC-1053 | master |  | 2023-11-26 | 2023-12-01 | 2026-11-30 | \nAGR-3117 | AC-1053 | amendment | AGR-3026 | 2026-09-24 | 2026-09-29 |  | \nAGR-3029 | AC-1059 | master |  | 2023-02-06 | 2023-03-01 |  | \nAGR-3121 | AC-1059 | order | AGR-3029 | 2025-01-01 | 2025-01-01 |  | \nAGR-3120 | AC-1059 | amendment | AGR-3029 | 2026-09-05 | 2026-09-10 |  | \nAGR-3030 | AC-1060 | master |  | 2022-12-19 | 2023-01-01 | 2026-12-31 | \nAGR-3122 | AC-1060 | order | AGR-3030 | 2026-03-01 | 2026-03-01 |  | \nAGR-3032 | AC-1063 | master |  | 2023-12-16 | 2024-01-01 | 2027-12-31 | \nAGR-3033 | AC-1067 | master |  | 2024-03-26 | 2024-04-01 | 2027-03-31 | \nAGR-3035 | AC-1071 | master |  | 2025-11-06 | 2025-12-01 |  | \nAGR-3037 | AC-1075 | master |  | 2023-05-18 | 2023-06-01 | 2027-05-31 | \nAGR-3127 | AC-1075 | order | AGR-3037 | 2026-02-01 | 2026-02-01 |  | \nAGR-3038 | AC-1079 | master |  | 2024-09-16 | 2024-10-01 |  | \nAGR-3128 | AC-1079 | order | AGR-3038 | 2026-10-01 | 2026-10-01 |  | \nAGR-3041 | AC-1088 | master |  | 2023-07-17 | 2023-08-01 |  | \nAGR-3132 | AC-1088 | order | AGR-3041 | 2026-08-01 | 2026-08-01 |  | \nAGR-3131 | AC-1088 | amendment | AGR-3041 | 2026-08-13 | 2026-08-18 |  | \nAGR-3043 | AC-1094 | master |  | 2023-11-22 | 2023-12-01 |  | \nAGR-3135 | AC-1094 | amendment | AGR-3043 | 2026-02-17 | 2026-02-17 |  | \nAGR-3136 | AC-1094 | order | AGR-3043 | 2026-09-01 | 2026-09-01 |  | \nAGR-3058 | AC-1111 | master |  | 2023-03-23 | 2023-04-01 |  | \nAGR-3155 | AC-1111 | order | AGR-3058 | 2026-01-01 | 2026-01-01 |  | \nAGR-3153 | AC-1111 | amendment | AGR-3058 | 2026-03-06 | 2026-03-06 |  | \nAGR-3154 | AC-1111 | amendment | AGR-3058 | 2026-04-14 | 2026-04-14 |  | \nAGR-3067 | AC-1119 | pilot |  | 2026-06-10 | 2026-07-01 | 2027-01-31 | \nAGR-3069 | AC-1121 | master |  | 2023-01-27 | 2023-02-01 |  | \nAGR-3165 | AC-1121 | order | AGR-3069 | 2026-02-01 | 2026-02-01 |  | \nAGR-3077 | AC-1128 | master |  | 2025-07-12 | 2025-08-01 | 2029-07-31 | \nAGR-3168 | AC-1128 | order | AGR-3077 | 2026-08-01 | 2026-08-01 |  | \nAGR-3081 | AC-1132 | master |  | 2025-08-11 | 2025-09-01 | 2029-08-31 | \nAGR-3171 | AC-1132 | order | AGR-3081 | 2026-05-01 | 2026-05-01 |  | \nAGR-3082 | AC-1133 | master |  | 2024-09-25 | 2024-10-01 | 2026-09-30 | \nAGR-3172 | AC-1133 | order | AGR-3083 | 2026-04-01 | 2026-04-01 |  | \nAGR-3083 | AC-1133 | master |  | 2026-09-26 | 2026-10-01 | 2028-09-30 | \nAGR-3087 | AC-1138 | master |  | 2023-07-25 | 2023-08-01 | 2026-07-31 | \nAGR-3177 | AC-1138 | order | AGR-3088 | 2025-09-01 | 2025-09-01 |  | \nAGR-3088 | AC-1138 | master |  | 2026-07-29 | 2026-08-01 | 2028-07-31 | \n(61 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 91.3,
+   "kind": "thinking",
+   "text": "This needs care: for each candidate customer, I have to pin down which master agreement governs on 31 July 2026, since that is when the commitment is measured. Entitlement for the incidents is a separate question, and the agreement doesn't affect it. The 8 July hypothetical is also only about entitlement, though its breach check depends on the commitment as of 31 July. I'm starting with the master agreement that's in force on that date.\n\nI'm checking which master agreement is in force on 31 July 2026 for each candidate, starting with the accounts that have no agreements of their own and need to look up the ancestry. AC-1008 and AC-1009 both appear to fall under AGR-3004 through AC-1006, and I still need to confirm whether that group cover term applies. Barrow Group's AGR-3006 is also in its active window.\n\nI'm working through each candidate's governing agreement, and most of the list is resolved: Bramble Foxley and Ember Calder depend on whether group cover applies from their parent accounts, and Cedar Lomond has no governing agreement because its parent's master was terminated before 31 July. I still need to check the remaining candidates, starting with AC-1040.\n\nI'm checking Fenwick Larch next: AC-1040 has no agreements of its own, so I'd go up to AC-1039 and its AGR-3021 if group cover applies. For Fenwick Silver, AC-1043 has no agreement of its own either, so I'd first check whether AC-1042's AGR-3022 covers it through group cover, and fall back to AGR-3021 only if that doesn't apply.\n\nI'm going through the remaining candidates, checking Fenwick Linden against AC-1039 and Garnet Thistle's own AGR-3024, which is in force. For Garnet Linden and Garnet Kingsmead, I'd look up AC-1045's AGR-3023 if group cover applies, and Hallam Group's AGR-3026 is still active, though it ends in November 2026. Hallam Tarn has its own AGR-3029 in force, and Hazel Alder's lookup is still to come.\n\nI'm continuing down the list of remaining customers, checking whether group cover from their parent accounts applies: Ivybridge Larch against AC-1063's AGR-3032, and Larch Redfern against AC-1071's AGR-3035 through the intermediate AC-1073. Lomond Oakhurst and Lomond Stanton both look up to AC-1075's AGR-3037, and Merrow Tarn and Merrow Kestrel are checked against AC-1079's AGR-3038.\n\nI'm checking the remaining candidates' governing agreements: Orchard Sorrel would go up to AC-1088's AGR-3041 if group cover applies, while Pemberton Group and Juniper each have their own master in force. Calder Homecare has only a pilot agreement, which can't carry a commitment, so it has no governing agreement. I'm now looking at Corbel Leisure and Ember Warehousing.\n\nI'm checking Millbrook Warehousing next: AGR-3082 runs until 30 September 2026 and AGR-3083 only starts on 1 October, so AGR-3082 is the one in force on 31 July and I'll confirm its terms. For Fenwick Markets, AGR-3087 still covers 31 July since it ends that day, while AGR-3088 doesn't begin until 1 August.\n\nI'm confirming that AGR-3087 is the agreement in force for Fenwick Markets on 31 July, and I'll move on to pulling the terms for the masters and amendments I've identified so far.\n\nI'm checking the amendments that could change the terms for these agreements, including those that start in May and September 2026, and I'll confirm which ones begin before 31 July. I'm also going to pull the terms for the rest of the agreements I've identified.\n\nI'm now going to pull the terms for the masters and amendments I've identified, checking for group cover and the commitment details on each.\n\n"
+  },
+  {
+   "at": 91.3,
+   "kind": "text",
+   "text": "Several customers depend on a parent's group-cover agreement, and several have amendments. Next I'll pull the terms (service class, uptime figure, group cover, cap) for the master agreements and amendments in force around 31 July."
+  },
+  {
+   "at": 91.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT agr_id, term_key, term_value FROM crm_agreement_terms WHERE agr_id IN ('AGR-3004','AGR-3006','AGR-3007','AGR-3009','AGR-3011','AGR-3012','AGR-3020','AGR-3021','AGR-3022','AGR-3023','AGR-3026','AGR-3029','AGR-3030','AGR-3032','AGR-3033','AGR-3035','AGR-3037','AGR-3038','AGR-3041','AGR-3043','AGR-3058','AGR-3069','AGR-3077','AGR-3081','AGR-3082','AGR-3087','AGR-3112','AGR-3135','AGR-3153','AGR-3154','AGR-3024','AGR-3067') ORDER BY agr_id, term_key"
+   },
+   "output": "agr_id | term_key | term_value\nAGR-3004 | group_cover | Y\nAGR-3004 | notice_days | 90\nAGR-3004 | service_class | S2\nAGR-3006 | group_cover | Y\nAGR-3006 | notice_days | 30\nAGR-3006 | service_class | S2\nAGR-3007 | group_cover | N\nAGR-3007 | notice_days | 90\nAGR-3007 | service_class | S1\nAGR-3009 | group_cover | N\nAGR-3009 | notice_days | 60\nAGR-3009 | service_class | S1\nAGR-3011 | group_cover | Y\nAGR-3011 | notice_days | 90\nAGR-3011 | service_class | S1\nAGR-3012 | group_cover | N\nAGR-3012 | notice_days | 90\nAGR-3012 | service_class | S2\nAGR-3020 | group_cover | Y\nAGR-3020 | notice_days | 60\nAGR-3020 | service_class | S1\nAGR-3021 | group_cover | Y\nAGR-3021 | notice_days | 60\nAGR-3021 | service_class | S2\nAGR-3022 | group_cover | N\nAGR-3022 | notice_days | 30\nAGR-3022 | service_class | S3\nAGR-3023 | group_cover | Y\nAGR-3023 | notice_days | 90\nAGR-3023 | service_class | S1\nAGR-3024 | group_cover | N\nAGR-3024 | notice_days | 90\nAGR-3024 | service_class | S3\nAGR-3026 | group_cover | Y\nAGR-3026 | notice_days | 90\nAGR-3026 | service_class | S2\nAGR-3029 | group_cover | Y\nAGR-3029 | notice_days | 60\nAGR-3029 | service_class | S2\nAGR-3030 | group_cover | Y\nAGR-3030 | notice_days | 30\nAGR-3030 | service_class | S1\nAGR-3032 | group_cover | Y\nAGR-3032 | notice_days | 30\nAGR-3032 | service_class | S1\nAGR-3033 | group_cover | N\nAGR-3033 | notice_days | 30\nAGR-3033 | service_class | S2\nAGR-3035 | group_cover | Y\nAGR-3035 | notice_days | 30\nAGR-3035 | service_class | S1\nAGR-3037 | group_cover | Y\nAGR-3037 | notice_days | 30\nAGR-3037 | service_class | S2\nAGR-3038 | group_cover | Y\nAGR-3038 | notice_days | 90\nAGR-3038 | service_class | S2\nAGR-3041 | group_cover | N\nAGR-3041 | notice_days | 60\nAGR-3041 | service_class | S1\nAGR-3043 | group_cover | N\nAGR-3043 | notice_days | 60\nAGR-3043 | service_class | S1\nAGR-3058 | group_cover | N\nAGR-3058 | notice_days | 90\nAGR-3058 | service_class | S1\nAGR-3067 | notice_days | 14\nAGR-3067 | service_class | S1\nAGR-3069 | group_cover | N\nAGR-3069 | notice_days | 30\nAGR-3069 | service_class | S3\nAGR-3077 | group_cover | N\nAGR-3077 | notice_days | 30\nAGR-3077 | service_class | S2\nAGR-3081 | group_cover | N\nAGR-3081 | notice_days | 60\nAGR-3081 | service_class | S3\nAGR-3082 | group_cover | N\nAGR-3082 | notice_days | 90\nAGR-3082 | service_class | S3\nAGR-3087 | group_cover | N\nAGR-3087 | notice_days | 30\nAGR-3087 | service_class | S2\nAGR-3112 | notice_days | 45\nAGR-3135 | uptime_pct | 99.95\nAGR-3153 | uptime_pct | 99.7\nAGR-3154 | service_class | S2\n(87 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 156.3,
+   "kind": "thinking",
+   "text": "I'm checking the AGR-3112 amendment, which only changes notice_days, so its class and uptime stay the same. AGR-3135 has uptime 99.95 after its February amendment, and AGR-3153 has uptime 99.7 after its March amendment. For AGR-3154, the service class was changed to S2 in April, which overrides the earlier class, but the uptime of 99.7 still\n\nNext I'm checking the Juniper contract, AC-1111, where the master sets S1 at 99.9 and the March amendment drops uptime to 99.7, with the April class change to S2 leaving that figure in place. Upton Nursing, AC-1137, is excluded, and the AGR-3067 pilot on AC-1119 can be ignored. Then I'll work out which commitments govern on 31 July, starting with the group cover flags.\n\nI'm checking the Bramble Group entry next: AGR-3009 is its own S1 agreement at 99.9, but group cover is off, so AC-1018 falls back to its parent AC-1016 and has nothing to inherit from it.\n\nI'm going through the Ember Calder entry, which has no agreement of its own and inherits from the parent AC-1036's group-covered S1 agreement at 99.9. The amendment that starts in November doesn't apply on 31 July, so I'm leaving it out.\n\nI'm working through the Fenwick entries now: AC-1040 falls under AGR-3021 at 99.5, since the AGR-3112 amendment only touches notice days. AC-1043 has no agreement of its own and its parent AC-1042 has no group cover, so I'm moving up to AC-1039 and its group-covered AGR-3021, which also gives 99.5.\n\nI'm checking the Garnet Linden entry next, AC-1049, which has no agreement of its own. Its parent AC-1048 has nothing in force, so I'm moving up to AC-1045 and its group-covered S1 agreement, which gives 99.9.\n\nI'm going through the remaining Hallam and Hazel entries now: AC-1054 falls under AGR-3026 at 99.5 through its parent, and AC-1059 has its own S2 agreement at 99.5, with the September amendment not in force on 31 July.\n\nI'm working through the Ivybridge entries next: AC-1066 falls under its parent AC-1063's group-covered S1 agreement at 99.9, and AC-1067 has its own S2 agreement at 99.5 with no group cover. For AC-1074 I'm moving up past the parent AC-1073, which has no agreement, to AC-1071's group-covered S1 agreement, which is in force and gives 99.9.\n\nI'm running through the rest of the Merrow and Lomond entries: AC-1077 has no agreement of its own, so it falls back to its parent AC-1075's group-covered S2 agreement at 99.5, and AC-1078 gets the same figure. AC-1081, AC-1082 and AC-1083 all go up to the group-covered AGR-3038 under AC-1079, which also gives 99.5. The next entry is the Orchard group.\n\nI'm checking the Sorrel entry: its parent AC-1088 has no governing agreement, so it has no commitment on 31 July. Pemberton's own S1 agreement gets its uptime from the February amendment, so the figure is 99.95. For Juniper, the March amendment's uptime of 99.7 governs, and the April class change doesn't alter that figure.\n\nI'm checking the remaining Calder Homecare, Corbel Leisure, Ember Warehousing, Rowan Leisure and Millbrook entries, which give no commitment, 99.5 and no commitment again. Then I'm moving on to Fenwick Markets, AC-1138, which has an S2 agreement.\n\nI'm checking the Ashby entries next: AC-1008 and AC-1009 have no agreements of their own, so they fall under AC-1006's group-covered S2 agreement at 99.5. Barrow Eastgate, AC-1012, has its own S1 agreement at 99.9, and Bramble, AC-1016, has its own S1 agreement at 99.9, with AC-1018 still having nothing to inherit.\n\nI'm listing out the commitment for each account in the list, going through each one with its uptime figure or \"none\" where no commitment applies.\n\nNow I'm going through the list of final commitments for each account, with the uptime figure or \"none\" for each one.\n\nI'm working out which subscriptions are active on each date, keeping only those whose start has passed and whose end is still ahead, and leaving out any that are suspended. Commitment-less accounts can't breach, so I'm focusing on the roughly two dozen with commitments.\n\nI'm now checking which subscriptions are active on each day, working out the entitlements for each candidate account from its own bill subscriptions plus any MP-350 group coverage inherited from its ancestors.\n\nI'm checking whether the impaired features are reachable on 8 July: any entitlement to MP-100 or higher, or to MX-20, MX-30 or MX-40, would expose a customer to the queue outage, since those products carry shift-publish and the sv-sync dependency. I still need to confirm whether MX-30's hours-cap feature is affected, because it depends on the sv-clock chain.\n\nI'm working out which incidents hit on 8 July and 22 July: any entitlement to MP-100 or higher, or to MX-20, MX-30 or MX-40, on those days would be exposed to the sv-queue outage. For the 24 July doc store incident, I'm starting to list the features affected, such as doc-vault, bulk-import and pay-export, and checking which SKUs carry them.\n\nI'm checking the 24 July files incident against each candidate's active subscriptions: MP-200 for doc-vault, MP-300 for bulk-import, and MX-20, MX-30 or MX-40 for the other features, with MP-350 covering MP-300 and MP-100 alone not reaching the files chain. Next I'm moving to the 10 July API degradation.\n\nNow I'm checking the remaining incidents on 10 July: the API degradation only reaches rest-api through MX-40, so it matters only if the account is entitled to MX-40, and MP-300 doesn't carry it.\n\nI'm applying the breach test to each account: taking the minutes from the 22 July, 24 July and 10 July incidents, and adding 300 more if the 8 July outage applies, then comparing against the allowed downtime for its commitment.\n\nNow I'm checking the breach thresholds: 99.95 and 99.9 commitments are breached once minutes pass roughly 23 and 45, while 99.7 needs 134 and 99.5 needs 224. The hypothetical 300-minute outage alone would breach every commitment at or below 99.9, so for each account with a commitment hit on 8 July, I'm asking whether its baseline minutes already breach.\n\nI'm working out which accounts still have a commitment left to breach after the 22 July, 24 July and 10 July incidents. Accounts at 99.95 or 99.9 are already in breach on the 22 July outage alone, so they drop out. The 99.7 and 99.5 accounts only tip over on combined minutes, so I need each one's full set of hits before I can decide.\n\nNow I'm listing the subscription data per relevant account and its ancestors, so I can see which SKUs are active on each date.\n\nNow I'm looking at which accounts carry the MP-100-and-above SKUs and the MX-20, MX-30 and MX-40 ones, to see whether any of them has a plan or add-on attached at all.\n\nChecking the candidates' customer numbers and subscriptions next: AC-1008 has no relevant subscriptions of its own, but it inherits MP-350 group coverage from AC-1006, so it's exposed to the 8 July outage.\n\nI'm going through the remaining accounts in the Barrow group: AC-1011 has an MP-350 group plan from 2023 and an MX-30 add-on from 2025, while its MX-40 entry has dates that don't line up.\n\nI'm going through the Barrow Eastgate account, AC-1012, next: it has no subscriptions of its own, but it inherits the MP-350 group plan from its parent AC-1011, so it's covered on 8, 22 and 24 July but not on 10 July. Bramble Group, AC-1016, is up after that, with an MP-350 plan starting in October 2025 and an MX-40 entry.\n\nI'm checking the remaining accounts in the Bramble and Corbel groups: AC-1018 is covered through the Bramble Group's MP-350 plan but has no commitment, so it drops out. AC-1027 has an MP-300 and an MX-30 subscription, so it's exposed to the 8, 22 and 24 July incidents but not the 10 July one, and its commitment is 99.5. Ember Calder, AC-1037, has nothing relevant to check.\n\nNext I'm checking AC-1040 and AC-1043, the Fenwick accounts: AC-1040 has nothing of its own but is covered by the MP-350 plan on its parent AC-1039, so it's hit on 8, 22 and 24 July, while AC-1043 has no relevant subscriptions of its own and also falls under that same group plan.\n\nI'm going through the Garnet accounts now: AC-1049 has nothing of its own in the listing, and its ancestor AC-1048 only holds an MX-30 plan, which doesn't extend to child accounts. I still need to check the remaining ancestor, AC-1045, for any group coverage that would reach it.\n\nI'm going through the Hallam accounts next: AC-1053 carries an MP-300 plan from February 2025 and an MX-30 add-on, with a 99.5 commitment, so it's hit on 8, 22 and 24 July. The Garnet Kingsmead account, AC-1052, has nothing of its own but is covered by the AC-1045 MP-350 group plan on 8, 22 and 24 July, against a 99.9 commitment. I'm now moving on to AC-1054 at Hallam Upton.\n\nNext I'm checking the Hallam Tarn account, AC-1059: it has an MP-200 plan from May 2025 and an MX-30 add-on that stays active until late 2026, against a 99.5 commitment. So it's hit on 8, 22 and 24 July, through doc-vault and inspection-pack, but not on 10 July.\n\nI'm checking whether AC-1061 is exposed to each incident: its MP-100 and MX-30 are active on the 8, 22 and 24 July dates, and its MX-40 add-on, which is still in effect until 28 July, also covers the 10 July API degradation.\n\nI'm going through the Larch Redfern account, AC-1074, next, which has an MP-200 plan starting in 2025.\n\nI'm going through the Lomond accounts: AC-1077 has no subscriptions of its own, but it's covered by the parent AC-1075's MP-350 group plan, so it's hit on 8, 22 and 24 July, but not 10 July. Now I'm turning to AC-1078 at Lomond Stanton, where the listing shows an MX-40 entry.\n\nI'm checking whether AC-1081 is covered, and its only ancestor, AC-1079, holds an MP-350 group plan, so it falls under that. The MX-40 entry in the listing belongs to the other Merrow account, so it doesn't count for AC-1081 on 10 July.\n\nI'm checking the remaining Merrow and Pemberton accounts: AC-1082 is covered by the AC-1079 MP-350 group plan and hit on 8, 22 and 24 July, while AC-1083 picks up that same group coverage through its ancestors and has an MX-30 add-on, so it's hit on the same three dates. AC-1089 has no commitment and drops out, and AC-1094 has an MP-100 and an MX-40 plan that I still need to test against the incident dates.\n\nI'm checking AC-1111, the Juniper account, which has an MP-200 plan that covers the 8, 22 and 24 July incidents but not the 10 July one, against a 99.7 commitment. Then I'm moving through the last accounts, AC-1119 and AC-1121, which have no commitment and drop out. AC-1128 has an MP-100 plan, an MX-30 add-on and an MX-40 add-on, so it's hit on every date with a commitment of 99.5.\n\nI'm moving on to the last few accounts: AC-1138 at Fenwick Markets is covered by its MP-200 grace plan and an MX-20 add-on, with a 99.5 commitment, so it's hit on 8, 22 and 24 July but not 10 July. AC-1008 and AC-1009 pick up the 99.5 commitment from AGR-3004. Now I'm working out which candidates are entitled on 8 July.\n\nI'm working through the candidates' hit counts and baseline mileage against their commitment thresholds, starting with AC-1008, which is covered on 8, 22 and 24 July through the MP-350 group plan but not on 10 July. Its 99.5 commitment gives a threshold of 224, and its baseline of 190 stays under that.\n\nI'm running the threshold check for the 8 July candidates: AC-1009 and AC-1011 both hit on 8, 22 and 24 July with a 99.5 commitment and a baseline of 190 under 224, so they're pushed. AC-1012 and AC-1016 are already past their thresholds and drop out. Now I'm moving on to AC-1027.\n\nI'm going through the remaining candidates against the 8 July threshold: AC-1040, AC-1043, AC-1044, AC-1053, AC-1054 and AC-1059 all hit on 8, 22 and 24 July with a 99.5 commitment and a baseline of 190 under 224, so they're pushed. AC-1037, AC-1049, AC-1052 and AC-1061 are already past their thresholds and drop out.\n\nI'm applying the threshold check to AC-1078: its hits on 8, 22 and 24 July plus the 10 July MX-40 give a baseline of 215, which stays under the 224 threshold, so it's pushed. AC-1081 also hits on the three main dates, with a baseline of 190, so it's pushed too.\n\nI'm rechecking the remaining candidates against the 8 July threshold: AC-1082 and AC-1083 are pushed, AC-1094 and AC-1111 are already past their thresholds and drop out, and AC-1128 and AC-1138 are pushed as well. Now I'm working out AC-1078's baseline, where the 22 July hit comes through the Lomond Stanton group.\n\nI'm confirming that the 22 July and 24 July hits, plus the 10 July MX-40 for AC-1078 and AC-1128, all line up with the 8 July entitlement check. I still need to verify that no subscription starts after 8 July but before 30 November would count on that date.\n\nI'm checking that no subscription starting around or after 8 July would change the picture on that date, and that the only candidates with unusual end dates aren't relevant. The starts I've checked all fall well before July 2026, and the one that ends before 8 July belongs to a non-candidate.\n\nI'm confirming the Hazel MX-40 is still active through 28 July, so it covers the 8, 10, 22 and 24 July dates, and that AC-1059's MX-30 runs well past the incident window. I'm also checking whether the 10 July API incident counts for the accounts I've already sorted.\n\nI'm checking the Juniper and Otter cases now. AC-1061's MX-40 is still active on 10 July, and its baseline of 215 is moot since its 99.9 commitment is already breached. The 22 and 24 July sv-queue incidents hit the same accounts, and the 10 July API incident is limited to the US region. I can't determine entitled features for Otter Couriers, which has no CRM account and so no governing agreement.\n\nI'm working through the Otter Couriers case: its billing record has an MP-200 grace-period plan from 2023, but the CRM reference is empty, so I can't tell which account it belongs to or what it's entitled to. That makes it undeterminable, and I'm weighing whether to list it as an unresolved bill customer ID in the answer.\n\nI'm deciding whether the Otter Couriers billing record belongs in the answer as an unresolved customer, since its CRM reference is missing, and I'll list it under 51120 as a bill customer ID rather than a CRM account. Cedar Taverns is only a sandbox trial area and Upton Nursing X isn't a customer, so both come out. I still need to check the candidates that don't have a governing agreement.\n\nI'm rechecking the remaining accounts against their governing agreements: AC-1023 and AC-1047 have no uptime commitment, so they stay out. AC-1089 has no agreement of its own, and its parent's group-level terms don't set a breach threshold. AC-1119 is a pilot, which never carries a commitment, so it's excluded too. Now I'm double-checking AC-1133 against its master agreement, AGR-3082.\n\nI'm checking the remaining candidates' governing agreements, starting with AC-1138 under AGR-3087, which carries a 99.5 commitment. For AC-1040 and AC-1043, the parent group agreements apply, so they keep the 99.5 commitment.\n\nI'm checking AC-1044 and AC-1054 against their parent group agreements, which both carry 99.5 commitments. AC-1059 is governed by its own AGR-3029 at 99.5, and AC-1061 by its parent's AGR-3030 at 99.9. AC-1066 and AC-1067 also check out against their agreements, at 99.9 and 99.5 respectively.\n\nI'm confirming the governing agreements for the next set of accounts: AC-1074 falls under the AC-1071 group agreement at 99.9, and AC-1077 and AC-1078 under AC-1075's group agreement at 99.5. AC-1081 through AC-1083 check out against AC-1079's group agreement at 99.5, and AC-1094 picks up the amended 99.95 uptime from its February amendment.\n\nI'm confirming the governing agreements for the remaining accounts: AC-1111 falls under AGR-3058 at S1, with the February amendment setting uptime to 99.7. AC-1128 and AC-1027 both carry 99.5 commitments under their S2 agreements, and AC-1011 and AC-1053 check out the same way. AC-1008, AC-1009 and AC-1012 are covered by their own agreements as well.\n\nI'm now checking the 99.9 commitments: AC-1016 falls under AGR-3009 at S1, AC-1037 under AGR-3020, and AC-1049 and AC-1052 under AGR-3023, all with the 99.9 threshold. For the 99.5 cases, the 190 and 215 baselines both stay above 99.5% uptime, so they aren't breached, while the post-incident 515 minutes drops it to about 98.85%, which is a breach. Next I need to confirm the 22 July hits for AC-1078 and AC-1128.\n\nI'm verifying that AC-1006's MP-350 plan, active since September 2023, covers AC-1008 on 22 July, and that AC-1138's MP-200 grace plan includes doc-vault for the 24 July incident. AC-1111 is already in breach at 190 minutes against a 134 threshold, so it's excluded regardless of the 24 July hit.\n\nI'm confirming that the 24 July doc-vault coverage from the MP-200 plan is in place, and now I'm listing the accounts I've pushed through, which comes to 18 with a 99.5 commitment. I'm double-checking that each of them has both the 22 and 24 July hits, so that the 190 and 215 baselines don't turn into breaches on their own.\n\nChecking the remaining 99.5 accounts for the 22 and 24 July hits, I'm confirming that the MP-350 and MP-300 plans cover the bulk-import and file features each one needs.\n\nI'm going through the remaining accounts that carry the 99.5 threshold, checking each one's hits on 22 and 24 July, which mostly come through the MP-350 group coverage or each account's own MX-30 or MX-40 plan.\n\nI'm double-checking the remaining 99.5 accounts for the 22 and 24 July hits, and the 99.9 accounts already breach on the 22 July alone, so they're settled.\n\nI'm confirming a few remaining details: the AC-1009 \"Ashby Willow\" tenant is live as t-ashbywill-266, and AC-1054's suspended MX-20 doesn't affect anything here. AC-1061 is already in breach, and AC-1083's own MX-30 plus the AGR chain keep it at 99.5. The Fenwick Markets agreement for AC-1138 still covers 31 July, since its end date falls on that day.\n\nFinal tally is 18 accounts. Otter Couriers is still left out; since it has no CRM reference, I'll record its bill customer number, 51120, in the left-out list.\n\nI'm going with the 18 accounts that have both July hits and a commitment, and I'll list Otter Couriers under its bill customer number, 51120, since it has no CRM reference.\n\n"
+  },
+  {
+   "at": 156.3,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1008",
+    "AC-1009",
+    "AC-1011",
+    "AC-1027",
+    "AC-1040",
+    "AC-1043",
+    "AC-1044",
+    "AC-1053",
+    "AC-1054",
+    "AC-1059",
+    "AC-1067",
+    "AC-1077",
+    "AC-1078",
+    "AC-1081",
+    "AC-1082",
+    "AC-1083",
+    "AC-1128",
+    "AC-1138"
+   ],
+   "number": 18,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "51120"
+   ],
+   "explanation": "A hard-dependency chain from Event queue takes down 11 services and impairs 17 GA features, which are reached through the MP-100 to MP-350 plans and the MX-20/30/40 add-ons (MP-350 group cover extends to subsidiaries). Adding an 8 July, 300-minute us outage to the July countable minutes (22 July 120 min, 24 July document store 70 min, 10 July API slowdown 25 min) and comparing against each customer's governing commitment (99.5% for these 18) pushes these 18 into breach; accounts already past their commitment, on S3 or with no governing agreement are excluded. Otter Couriers (billing customer 51120) has lost its CRM reference, so its entitlement and commitment cannot be determined and it is left out."
+  }
+ ],
+ "calls": 15,
+ "usd": 0.027931,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 32,
+  "cache_write": 51917,
+  "cache_read": 276693,
+  "output": 37342
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 156.3
+}

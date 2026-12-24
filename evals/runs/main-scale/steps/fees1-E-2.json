@@ -1,0 +1,315 @@
+{
+ "qid": "fees1",
+ "rep": 2,
+ "grade": {
+  "outcome": "right",
+  "why": "said 214350, correct is 214350.0"
+ },
+ "run_id": "b28b266df51a",
+ "tag": "main-scale/fees1/E/2",
+ "setup": "E",
+ "world": "scale",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Among the customers affected by incident INC-0512-24, take those we bill in GBP. What do their own subscriptions that were active on the day it started add up to in monthly fees?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 214350,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "INC-0512-24 (sv-queue, started 2026-05-12, regions uk/eu/us/ap) impaired 17 committed features. Affected accounts were those entitled on 12 May 2026 to a product including one of those features (benefits_from/product_includes) with a live workspace in an affected region (CP-16/CP-17). Restricting to GBP-billed customers gave 45 accounts; I excluded the one closed (X) account, since only live or winding-down accounts count as customers (CP-01), leaving 44 accounts. Summing the monthly fees of the subscriptions they pay for themselves (usable_subscriptions, states A/G/C, active on 12 May 2026) gives 214,350."
+ },
+ "steps": [
+  {
+   "at": 2.3,
+   "kind": "thinking",
+   "text": "I'm starting by pulling up incident INC-0512-24 and the relevant views. The affected customers are probably the tenants whose service depends on the incident's service in the affected regions, so I need to check the tenant data and the rules that link them.\n\n"
+  },
+  {
+   "at": 2.3,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "incident affected customers"
+   },
+   "output": "## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, counts_at_rate, excused, critical_outage, unclosed\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View major_customer_study\nAlso called: major research incident\nA major customer study is one that is large, graded S1 and not exempt.\nPolicy: RS-08\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\nOther matches: Find major incidents, incident_regions, major_campaign, major_dispute, major_invoice, major_vacancy, major_audit_finding, major_course_booking, major_employment_contract",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 2.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE inc_ref='INC-0512-24'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0512-24 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-05-12T09:00 | 2026-05-12T10:35 | BUG\n(1 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 3.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "benefits_from"
+   },
+   "output": "## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## Guide: Approving a campaign\nAlso called: campaign approval limit\nA line manager may approve a campaign with a budget below 500. Anything from 500 up needs the marketing director.\nPolicy: MA-09\nUses: mkt_campaigns\n\n## Guide: Approving a vacancy\nAlso called: vacancy approval limit\nA line manager may approve a vacancy with a agency fee below 900. Anything from 900 up needs the hiring lead.\nPolicy: RC-09\nUses: hiring_vacancies\n\n## Guide: Approving an invoice\nAlso called: invoice approval limit\nA line manager may approve an invoice with an invoice total below 1,500. Anything from 1,500 up needs the credit controller.\nPolicy: RE-09\nUses: ar_invoices\n\nOther matches: Approving a dispute, Notice for ending a campaign, Notice for ending a dispute, Notice for ending a vacancy, Notice for ending an invoice, Approving a course booking, Approving a customer study, Approving a pay adjustment, Approving a security event",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 3.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "account_workspaces"
+   },
+   "output": "## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25)\nUsed by guides: Find who an incident affected\n\n## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. The direct owner is parent_acct_id in crm_accounts. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\n## View customer_cases\nAlso called: ticket, support case, confirmed severity, reported severity, sandbox case, unanswered case\nSupport cases with the account that raised them. Targets always use sev_confirmed, set by our support team, never sev_reported, which the customer chose. sandbox is 1 when raised from a sandbox workspace: no target, so it can't miss one. first_reply_at is null when there has been no reply, and then the target is missed once its time has passed.\nPolicy: CP-24, CP-25\nColumns: case_no, acct_id, feature_key, sev_confirmed, sev_reported, opened_at, first_reply_at, sandbox\nWorked out from: account_workspaces (CP-16)\nUsed by guides: Check a response target\n\n## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\nOther matches: cover_candidates, Find the governing agreement, Calculate a service credit, Find who an incident affected, Calculate monthly uptime, usable_subscriptions, master_agreements",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 3.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "product_includes"
+   },
+   "output": "## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View service_takes_down\nAlso called: hard dependency, soft dependency, dependency chain, props up\nIf service_key is lost, takes_down goes down too, directly or along the chain of hard dependencies. Includes the service itself. Soft dependencies don't take a service down. Already followed to any depth.\nPolicy: CP-14\nColumns: service_key, takes_down\nLeads to: incident_facts (CP-18, CP-20, CP-28, CP-29), service_impairs (CP-15)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 3.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "incident_regions"
+   },
+   "output": "## View incident_regions\nAlso called: regions hit\nOne row per incident and region it hit.\nPolicy: CP-16\nColumns: inc_ref, region\nUsed by guides: Find who an incident affected\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25)\nUsed by guides: Find who an incident affected\n\n## Guide: Region of a campaign\nAlso called: campaign home region\nCampaigns belong to the region where the work is done, not where the person who opened it sits.\nPolicy: MA-13\nUses: mkt_campaigns\n\nOther matches: Region of a dispute, Region of a vacancy, Region of an invoice, Region of a course booking, Region of a customer study, Region of a data request, Region of a pay adjustment, Region of a referral deal, Region of a security event",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 6.3,
+   "kind": "thinking",
+   "text": "I'm checking the schema for INC-0512-24 and the view definitions, maybe through sqlite_master. I also need to work out how bill_customers links to acct_id via crm_ref, since we bill in GBP, and I'll filter subscriptions to those where own=1.\n\nI'm working out which subscriptions belong to each customer: the ones the customer pays for, active on 2026-05-12, rather than the ones flagged as own. Next I'll gather the data to confirm it.\n\n"
+  },
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT 'imp' src, feature_key, committed FROM incident_impairs WHERE inc_ref='INC-0512-24' UNION ALL SELECT 'reg', region, NULL FROM incident_regions WHERE inc_ref='INC-0512-24' UNION ALL SELECT 'view', name, sql FROM sqlite_master WHERE name IN ('incident_impairs','benefits_from','account_workspaces','incident_regions','product_includes','customers')"
+   },
+   "output": "src | feature_key | committed\nimp | shift-publish | 1\nimp | web-clock | 1\nimp | email-alerts | 1\nimp | shift-swaps | 1\nimp | open-shifts | 1\nimp | geo-clock | 1\nimp | push-alerts | 1\nimp | sms-alerts | 1\nimp | break-tracking | 1\nimp | timesheet-approve | 1\nimp | audit-log | 1\nimp | staff-lending | 1\nimp | pay-export | 1\nimp | overtime-rules | 1\nimp | hours-cap | 1\nimp | inspection-pack | 1\nimp | webhooks | 1\nreg | uk | \nreg | eu | \nreg | us | \nreg | ap | \nview | customers | CREATE VIEW customers AS\nSELECT acct_id, name, sector, country, parent_acct_id, lifecycle_cd FROM crm_accounts WHERE kind = 'customer' AND lifecycle_cd IN ('L', 'W')\nview | benefits_from | CREATE VIEW benefits_from AS\nSELECT acct_id, sub_no, sku, start_date, end_date, 1 AS own FROM usable_subscriptions WHERE acct_id IS NOT NULL\nUNION ALL SELECT a.acct_id, u.sub_no, u.sku, u.start_date, u.end_date, 0 FROM usable_subscriptions u JOIN bill_skus k USING (sku) JOIN accounts_above a ON a.above_acct_id = u.acct_id WHERE k.scope_cd = 'G'\nview | product_includes | CREATE VIEW product_includes AS\nWITH RECURSIVE built(sku, part) AS (SELECT sku, sku FROM bill_skus UNION ALL SELECT built.sku, k.builds_on FROM built JOIN bill_skus k ON k.sku = built.part WHERE k.builds_on IS NOT NULL)\nSELECT DISTINCT built.sku, f.feature_key FROM built JOIN prod_sku_features f ON f.sku = built.part\nview | incident_regions | CREATE VIEW incident_regions AS SELECT i.inc_ref, r.region FROM sup_incidents i JOIN (SELECT 'uk' AS region UNION ALL SELECT 'eu' UNION ALL SELECT 'us' UNION ALL SELECT 'ap') r ON ',' || i.regions || ',' LIKE '%,' || r.region || ',%'\nview | incident_impairs | CREATE VIEW incident_impairs AS SELECT i.inc_ref, s.feature_key, s.committed FROM sup_incidents i JOIN service_impairs s USING (service_key)\nview | account_workspaces | CREATE VIEW account_workspaces AS SELECT b.crm_ref AS acct_id, t.tenant_key, t.home_region, t.env FROM prod_tenants t JOIN bill_customers b ON b.cust_no = t.bill_cust_no\n(27 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 6.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_customers WHERE currency='GBP' OR crm_ref IS NULL"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency\n50238 | ALDER SILVER MARKETS INC | AC-1005 | GBP\n50294 | BARROW WILLOW HOMECARE LTD | AC-1013 | GBP\n50322 | BRAMBLE EASTGATE MARKETS INC | AC-1017 | GBP\n50336 | BRAMBLE SILVER STORES INC | AC-1019 | GBP\n50357 | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | GBP\n50371 | CEDAR CORBEL COURIERS LTD | AC-1024 | GBP\n50406 | CORBEL STANTON STORES LIMITED | AC-1029 | GBP\n50413 | CORBEL SILVER MARKETS | AC-1030 | GBP\n50455 | EMBER GROUP BV | AC-1036 | GBP\n50469 | EMBER THISTLE CARE HOMES INC | AC-1038 | GBP\n50476 | FENWICK GROUP INC | AC-1039 | GBP\n50497 | FENWICK SADDLER HAULAGE BV | AC-1042 | GBP\n50518 | GARNET GROUP | AC-1045 | GBP\n50539 | GARNET YARROW GROCERS INC | AC-1048 | GBP\n50553 | GARNET GLENMOOR GROCERS | AC-1050 | GBP\n50588 | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP\n50644 | IVYBRIDGE GROUP LIMITED | AC-1063 | GBP\n50658 | IVYBRIDGE HARBOUR GROCERS | AC-1065 | GBP\n50679 | KESTREL GROUP LTD | AC-1068 | GBP\n50693 | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | GBP\n50700 | LARCH GROUP LTD | AC-1071 | GBP\n50728 | LOMOND GROUP LTD | AC-1075 | GBP\n50763 | MERROW ORCHARD WAREHOUSING | AC-1080 | GBP\n50791 | NORBURY GROUP LIMITED | AC-1084 | GBP\n50798 | NORBURY SORREL OUTFITTERS | AC-1085 | GBP\n50812 | NORBURY BARROW OUTFITTERS LIMITED | AC-1087 | GBP\n50826 | ORCHARD SORREL KITCHENS BV | AC-1089 | GBP\n50847 | ORCHARD BARROW KITCHENS | AC-1092 | GBP\n50882 | PEMBERTON COPPER COURIERS | AC-1097 | GBP\n50889 | IVYBRIDGE HOTELS LTD | AC-1098 | GBP\n50903 | YARROW COURIERS LIMITED | AC-1100 | GBP\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP\n50917 | WAINWRIGHT HOTELS LTD | AC-1102 | GBP\n50924 | MAPLE TAVERNS LTD | AC-1103 | GBP\n50938 | CEDAR TAVERNS LTD |  | AUD\n50945 | HAZEL CARE HOMES LTD | AC-1106 | GBP\n50973 | GLENMOOR HOMECARE | AC-1110 | GBP\n51008 | ALDER HAULAGE LIMITED | AC-1115 | GBP\n51015 | MILLBROOK GROCERS LIMITED | AC-1116 | GBP\n51043 | OAKHURST CLINICS BV | AC-1120 | GBP\n51064 | CEDAR KITCHENS | AC-1123 | GBP\n51071 | GARNET STORES | AC-1124 | GBP\n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP\n51092 | KESTREL LEISURE BV | AC-1127 | GBP\n51106 | SILVER WAREHOUSING LTD | AC-1129 | GBP\n51113 | BIRCH HOMECARE BV | AC-1130 | GBP\n51120 | OTTER COURIERS INC |  | USD\n51141 | FENWICK KITCHENS BV | AC-1134 | GBP\n51155 | ALDER NURSING BV | AC-1136 | GBP\n51190 | MARLPIT TEST 3 LIMITED | AC-1147 | GBP\n51204 | MARLPIT TEST 5 | AC-1149 | GBP\n(51 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 9.7,
+   "kind": "thinking",
+   "text": "I'm working out which accounts are affected: those with the impaired feature committed and active on 2026-05-12, whose live workspaces sit in the uk, eu, us, or ap regions. I still need to check what values the env column holds, and then map the affected accounts to the GBP customers through the bill_customers crm_ref.\n\nI'm checking how a subscription counts as active on the day: whether the start and end dates bracket it, and what the usable_subscriptions view and the bill_subscriptions state say. I want only the customer's own subscriptions, not group ones, and I still need the env values.\n\n"
+  },
+  {
+   "at": 9.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name, sql FROM sqlite_master WHERE name IN ('usable_subscriptions','accounts_above','service_impairs')"
+   },
+   "output": "name | sql\naccounts_above | CREATE VIEW accounts_above AS\nWITH RECURSIVE up(acct_id, above_acct_id) AS (\n  SELECT acct_id, parent_acct_id FROM crm_accounts WHERE parent_acct_id IS NOT NULL\n  UNION ALL SELECT up.acct_id, a.parent_acct_id FROM up JOIN crm_accounts a ON a.acct_id = up.above_acct_id WHERE a.parent_acct_id IS NOT NULL)\nSELECT * FROM up\nusable_subscriptions | CREATE VIEW usable_subscriptions AS\nSELECT s.sub_no, b.crm_ref AS acct_id, s.sku, s.monthly_fee, b.currency, s.start_date, s.end_date, s.state FROM bill_subscriptions s JOIN bill_customers b USING (cust_no) WHERE s.state IN ('A', 'G', 'C')\nservice_impairs | CREATE VIEW service_impairs AS\nSELECT DISTINCT t.service_key, r.feature_key, f.stage = 'ga' AS committed FROM service_takes_down t JOIN prod_feature_services r ON r.service_key = t.takes_down AND r.role = 'required' JOIN prod_features f USING (feature_key)\n(3 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 9.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT env, home_region, COUNT(*) FROM prod_tenants GROUP BY 1,2"
+   },
+   "output": "env | home_region | COUNT(*)\nlive |  | 3\nlive | ap | 24\nlive | eu | 42\nlive | uk | 48\nlive | us | 38\nsandbox | ap | 8\nsandbox | eu | 8\nsandbox | uk | 8\nsandbox | us | 15\n(9 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.4,
+   "kind": "thinking",
+   "text": "I've confirmed that the incident_impairs records came from the GA-stage service_impairs, and all 17 features show as committed. Next I'm working out which accounts are affected, starting with live workspaces in the uk, eu, us, and ap regions that have a benefits_from record covering the 2026-05-12 date.\n\nI'm checking whether usable subscriptions use the A, G, and C states, and how the start and end dates compare against the day in question, including whether end_date is inclusive. Then I'll look at the GBP customer's own subscriptions, weighing whether to use the usable_subscriptions rule or filter bill_subscriptions by state directly.\n\n"
+  },
+  {
+   "at": 13.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff AS (\n SELECT DISTINCT w.acct_id FROM account_workspaces w\n JOIN benefits_from b ON b.acct_id = w.acct_id\n JOIN product_includes p ON p.sku = b.sku\n JOIN incident_impairs i ON i.feature_key = p.feature_key AND i.inc_ref='INC-0512-24' AND i.committed=1\n WHERE w.env='live' AND w.home_region IN (SELECT region FROM incident_regions WHERE inc_ref='INC-0512-24')\n AND b.start_date <= '2026-05-12' AND (b.end_date IS NULL OR b.end_date >= '2026-05-12')\n)\nSELECT c.cust_no, c.legal_name, c.crm_ref, c.currency, s.sub_no, s.sku, s.monthly_fee, s.start_date, s.end_date, s.state\nFROM aff a JOIN bill_customers c ON c.crm_ref = a.acct_id\nLEFT JOIN bill_subscriptions s ON s.cust_no = c.cust_no\nWHERE c.currency='GBP' ORDER BY c.cust_no, s.sub_no\""
+   },
+   "output": "OperationalError: unrecognized token: \"\"\"",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 15.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff AS (\n SELECT DISTINCT w.acct_id FROM account_workspaces w\n JOIN benefits_from b ON b.acct_id = w.acct_id\n JOIN product_includes p ON p.sku = b.sku\n JOIN incident_impairs i ON i.feature_key = p.feature_key AND i.inc_ref='INC-0512-24' AND i.committed=1\n WHERE w.env='live' AND w.home_region IN (SELECT region FROM incident_regions WHERE inc_ref='INC-0512-24')\n AND b.start_date <= '2026-05-12' AND (b.end_date IS NULL OR b.end_date >= '2026-05-12')\n)\nSELECT c.cust_no, c.legal_name, c.crm_ref, c.currency, s.sub_no, s.sku, s.monthly_fee, s.start_date, s.end_date, s.state\nFROM aff a JOIN bill_customers c ON c.crm_ref = a.acct_id\nLEFT JOIN bill_subscriptions s ON s.cust_no = c.cust_no\nORDER BY c.cust_no, s.sub_no"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | sub_no | sku | monthly_fee | start_date | end_date | state\n50210 | ALDER GROUP BV | AC-1001 | AUD | 700001 | MP-300 | 9240.0 | 2023-08-01 |  | A\n50210 | ALDER GROUP BV | AC-1001 | AUD | 700002 | MX-10 | 1300.0 | 2024-11-01 |  | A\n50210 | ALDER GROUP BV | AC-1001 | AUD | 700003 | MX-20 | 210.0 | 2024-07-01 |  | A\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | EUR | 700004 | MP-300 | 7380.0 | 2025-11-01 |  | A\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | EUR | 700005 | MX-10 | 1250.0 | 2023-05-01 |  | A\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR | 700006 | MP-300 | 7490.0 | 2024-05-01 |  | A\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR | 700007 | MX-30 | 360.0 | 2023-07-01 |  | A\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR | 700008 | MX-40 | 330.0 | 2025-05-01 |  | A\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR | 700009 | MP-100 | 1040.0 | 2023-06-01 | 2026-06-30 | C\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR | 700010 | MP-200 | 1450.0 | 2026-07-01 |  | A\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR | 700011 | MX-10 | 880.0 | 2024-05-01 |  | A\n50238 | ALDER SILVER MARKETS INC | AC-1005 | GBP | 700012 | MP-200 | 2560.0 | 2023-01-01 | 2026-06-30 | C\n50238 | ALDER SILVER MARKETS INC | AC-1005 | GBP | 700013 | MP-300 | 9320.0 | 2026-07-01 |  | A\n50238 | ALDER SILVER MARKETS INC | AC-1005 | GBP | 700014 | MX-10 | 1150.0 | 2024-04-01 |  | A\n50245 | ASHBY GROUP BV | AC-1006 | AUD | 700015 | MP-350 | 15610.0 | 2023-09-01 |  | A\n50245 | ASHBY GROUP BV | AC-1006 | AUD | 700016 | MX-20 | 810.0 | 2025-01-01 |  | A\n50245 | ASHBY GROUP BV | AC-1006 | AUD | 700017 | MX-10 | 780.0 | 2024-09-01 |  | A\n50252 | ASHBY SILVER STORES LTD | AC-1007 | EUR |  |  |  |  |  | \n50259 | ASHBY THISTLE OUTFITTERS BV | AC-1008 | USD |  |  |  |  |  | \n50266 | ASHBY WILLOW MARKETS | AC-1009 | USD |  |  |  |  |  | \n50273 | ASHBY WAINWRIGHT STORES INC | AC-1010 | AUD |  |  |  |  |  | \n50280 | BARROW GROUP LTD | AC-1011 | USD | 700018 | MP-350 | 19200.0 | 2023-08-01 |  | A\n50280 | BARROW GROUP LTD | AC-1011 | USD | 700019 | MX-30 | 1010.0 | 2025-05-01 |  | A\n50280 | BARROW GROUP LTD | AC-1011 | USD | 700020 | MX-40 | 310.0 | 2026-12-01 | 2026-04-28 | C\n50287 | BARROW EASTGATE CLINICS INC | AC-1012 | USD |  |  |  |  |  | \n50294 | BARROW WILLOW HOMECARE LTD | AC-1013 | GBP |  |  |  |  |  | \n50301 | BARROW SADDLER CARE HOMES | AC-1014 | EUR | 700021 | MX-50 | 1060.0 | 2025-01-01 |  | S\n50308 | BARROW HERON CARE HOMES INC | AC-1015 | EUR | 700022 | MX-40 | 850.0 | 2025-09-01 |  | A\n50315 | BRAMBLE GROUP | AC-1016 | AUD | 700023 | MP-350 | 17630.0 | 2025-10-01 |  | A\n50315 | BRAMBLE GROUP | AC-1016 | AUD | 700024 | MX-10 | 840.0 | 2023-11-01 |  | A\n50315 | BRAMBLE GROUP | AC-1016 | AUD | 700025 | MX-40 | 660.0 | 2025-09-01 |  | A\n50315 | BRAMBLE GROUP | AC-1016 | AUD | 700026 | MX-55 | 3780.0 | 2024-08-01 |  | A\n50322 | BRAMBLE EASTGATE MARKETS INC | AC-1017 | GBP |  |  |  |  |  | \n50329 | BRAMBLE FOXLEY STORES LTD | AC-1018 | USD | 700027 | MX-10 | 890.0 | 2023-01-01 |  | A\n50329 | BRAMBLE FOXLEY STORES LTD | AC-1018 | USD | 700028 | MX-20 | 270.0 | 2024-02-01 |  | A\n50336 | BRAMBLE SILVER STORES INC | AC-1019 | GBP |  |  |  |  |  | \n50343 | CEDAR GROUP BV | AC-1020 | EUR | 700029 | MP-350 | 22370.0 | 2024-01-01 |  | A\n50343 | CEDAR GROUP BV | AC-1020 | EUR | 700030 | MX-10 | 580.0 | 2024-08-01 |  | A\n50343 | CEDAR GROUP BV | AC-1020 | EUR | 700031 | MX-30 | 430.0 | 2023-02-01 |  | A\n50350 | CEDAR ASHBY FREIGHT BV | AC-1021 | EUR |  |  |  |  |  | \n50357 | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | GBP | 700032 | MX-50 | 530.0 | 2024-11-01 |  | A\n50357 | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | GBP | 700033 | MX-10 | 320.0 | 2025-07-01 |  | A\n50364 | CEDAR LOMOND WAREHOUSING LTD | AC-1023 | USD | 700034 | MX-20 | 320.0 | 2025-07-01 |  | A\n50364 | CEDAR LOMOND WAREHOUSING LTD | AC-1023 | USD | 700035 | MX-30 | 900.0 | 2023-10-01 |  | A\n50371 | CEDAR CORBEL COURIERS LTD | AC-1024 | GBP |  |  |  |  |  | \n50378 | CEDAR BARROW COURIERS | AC-1025 | EUR | 700036 | MX-30 | 870.0 | 2024-09-01 |  | A\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | EUR | 700037 | MX-30 | 520.0 | 2024-10-01 |  | A\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | EUR | 700038 | MX-10 | 730.0 | 2025-12-01 |  | A\n50392 | CORBEL GROUP LIMITED | AC-1027 | USD | 700039 | MP-300 | 7080.0 | 2023-12-01 |  | A\n50392 | CORBEL GROUP LIMITED | AC-1027 | USD | 700040 | MX-30 | 460.0 | 2023-06-01 |  | A\n50399 | CORBEL ASHBY STORES LIMITED | AC-1028 | AUD | 700041 | MP-300 | 4230.0 | 2025-01-01 |  | A\n50406 | CORBEL STANTON STORES LIMITED | AC-1029 | GBP | 700042 | MP-300 | 6890.0 | 2023-06-01 |  | A\n50406 | CORBEL STANTON STORES LIMITED | AC-1029 | GBP | 700043 | MX-30 | 280.0 | 2024-04-01 |  | A\n50413 | CORBEL SILVER MARKETS | AC-1030 | GBP | 700044 | MP-100 | 710.0 | 2025-11-01 |  | A\n50413 | CORBEL SILVER MARKETS | AC-1030 | GBP | 700045 | MX-10 | 450.0 | 2024-06-01 |  | A\n50413 | CORBEL SILVER MARKETS | AC-1030 | GBP | 700046 | MX-30 | 530.0 | 2024-09-01 |  | A\n50420 | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | AUD | 700047 | MP-300 | 9010.0 | 2024-04-01 |  | A\n50420 | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | AUD | 700048 | MX-40 | 610.0 | 2024-03-01 |  | A\n50427 | DUNMORE GROUP | AC-1032 | EUR | 700049 | MP-350 | 12370.0 | 2024-08-01 |  | A\n50427 | DUNMORE GROUP | AC-1032 | EUR | 700050 | MX-40 | 530.0 | 2024-11-01 |  | A\n50427 | DUNMORE GROUP | AC-1032 | EUR | 700051 | MX-50 | 940.0 | 2024-09-01 |  | A\n50427 | DUNMORE GROUP | AC-1032 | EUR | 700052 | MX-55 | 3870.0 | 2024-06-01 |  | A\n50434 | DUNMORE SORREL TAVERNS LIMITED | AC-1033 | AUD |  |  |  |  |  | \n50441 | DUNMORE ASHBY LEISURE INC | AC-1034 | EUR | 700053 | MX-10 | 750.0 | 2023-02-01 |  | A\n50448 | DUNMORE HALLAM TAVERNS LTD | AC-1035 | EUR | 700054 | MX-40 | 790.0 | 2023-05-01 |  | A\n50455 | EMBER GROUP BV | AC-1036 | GBP | 700055 | MP-350 | 17400.0 | 2025-03-01 |  | A\n50455 | EMBER GROUP BV | AC-1036 | GBP | 700056 | MX-50 | 520.0 | 2025-03-01 |  | A\n50455 | EMBER GROUP BV | AC-1036 | GBP | 700057 | MX-10 | 410.0 | 2024-01-01 |  | A\n50455 | EMBER GROUP BV | AC-1036 | GBP | 700058 | MX-55 | 1660.0 | 2025-05-01 |  | A\n50462 | EMBER CALDER CARE HOMES BV | AC-1037 | USD |  |  |  |  |  | \n50469 | EMBER THISTLE CARE HOMES INC | AC-1038 | GBP |  |  |  |  |  | \n50476 | FENWICK GROUP INC | AC-1039 | GBP | 700059 | MP-350 | 11630.0 | 2024-10-01 |  | A\n50476 | FENWICK GROUP INC | AC-1039 | GBP | 700060 | MX-10 | 920.0 | 2025-08-01 |  | A\n50476 | FENWICK GROUP INC | AC-1039 | GBP | 700061 | MX-40 | 610.0 | 2025-08-01 |  | G\n50476 | FENWICK GROUP INC | AC-1039 | GBP | 700062 | MX-55 | 3540.0 | 2024-11-01 |  | A\n50483 | FENWICK LARCH HAULAGE | AC-1040 | USD |  |  |  |  |  | \n50490 | FENWICK EMBER FREIGHT | AC-1041 | EUR |  |  |  |  |  | \n50497 | FENWICK SADDLER HAULAGE BV | AC-1042 | GBP | 700063 | MX-50 | 840.0 | 2024-08-01 | 2026-09-28 | C\n50504 | FENWICK SILVER WAREHOUSING | AC-1043 | USD |  |  |  |  |  | \n50511 | FENWICK LINDEN FREIGHT | AC-1044 | USD |  |  |  |  |  | \n50518 | GARNET GROUP | AC-1045 | GBP | 700064 | MP-350 | 22400.0 | 2023-03-01 |  | A\n50518 | GARNET GROUP | AC-1045 | GBP | 700065 | MX-20 | 640.0 | 2025-03-01 |  | A\n50518 | GARNET GROUP | AC-1045 | GBP | 700066 | MX-30 | 600.0 | 2025-06-01 |  | A\n50518 | GARNET GROUP | AC-1045 | GBP | 700067 | MX-55 | 3070.0 | 2023-11-01 |  | A\n50525 | GARNET YARROW STORES BV | AC-1046 | AUD |  |  |  |  |  | \n50532 | GARNET THISTLE OUTFITTERS LIMITED | AC-1047 | USD |  |  |  |  |  | \n50539 | GARNET YARROW GROCERS INC | AC-1048 | GBP | 700068 | MX-50 | 1140.0 | 2024-01-01 | 2026-10-28 | C\n50539 | GARNET YARROW GROCERS INC | AC-1048 | GBP | 700069 | MX-30 | 400.0 | 2024-01-01 |  | A\n50546 | GARNET LINDEN MARKETS LIMITED | AC-1049 | USD |  |  |  |  |  | \n50553 | GARNET GLENMOOR GROCERS | AC-1050 | GBP |  |  |  |  |  | \n50560 | GARNET HALLAM GROCERS LTD | AC-1051 | EUR |  |  |  |  |  | \n50567 | GARNET KINGSMEAD OUTFITTERS | AC-1052 | USD |  |  |  |  |  | \n50574 | HALLAM GROUP BV | AC-1053 | AUD | 700070 | MP-300 | 8780.0 | 2025-02-01 |  | A\n50574 | HALLAM GROUP BV | AC-1053 | AUD | 700071 | MX-30 | 990.0 | 2023-06-01 |  | A\n50581 | HALLAM UPTON OUTFITTERS LTD | AC-1054 | USD | 700072 | MP-300 | 9090.0 | 2024-03-01 |  | A\n50581 | HALLAM UPTON OUTFITTERS LTD | AC-1054 | USD | 700073 | MX-20 | 740.0 | 2025-03-01 |  | S\n50581 | HALLAM UPTON OUTFITTERS LTD | AC-1054 | USD | 700074 | MX-10 | 650.0 | 2023-01-01 |  | A\n50588 | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP | 700075 | MP-200 | 3070.0 | 2024-01-01 | 2026-03-31 | C\n50588 | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP | 700076 | MP-300 | 7350.0 | 2026-04-01 |  | A\n50588 | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP | 700077 | MX-50 | 990.0 | 2023-03-01 | 2026-03-28 | C\n50588 | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP | 700078 | MX-30 | 760.0 | 2024-08-01 |  | A\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR | 700079 | MP-100 | 690.0 | 2023-06-01 | 2026-09-30 | C\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR | 700080 | MP-200 | 2000.0 | 2026-10-01 |  | A\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR | 700081 | MX-40 | 810.0 | 2025-02-01 |  | A\n50602 | HALLAM WAINWRIGHT OUTFITTERS INC | AC-1057 | AUD | 700082 | MP-100 | 1090.0 | 2023-03-01 | 2026-05-31 | C\n50602 | HALLAM WAINWRIGHT OUTFITTERS INC | AC-1057 | AUD | 700083 | MP-200 | 3360.0 | 2026-06-01 |  | A\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | EUR | 700084 | MP-100 | 490.0 | 2025-01-01 |  | A\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | EUR | 700085 | MX-50 | 870.0 | 2023-06-01 |  | A\n50616 | HALLAM TARN OUTFITTERS INC | AC-1059 | USD | 700086 | MP-200 | 3130.0 | 2025-05-01 |  | A\n50616 | HALLAM TARN OUTFITTERS INC | AC-1059 | USD | 700087 | MX-30 | 520.0 | 2024-05-01 | 2026-12-28 | C\n50623 | HAZEL GROUP BV | AC-1060 | AUD | 700088 | MP-100 | 1180.0 | 2024-11-01 |  | A\n50623 | HAZEL GROUP BV | AC-1060 | AUD | 700089 | MX-40 | 840.0 | 2024-04-01 |  | G\n50630 | HAZEL ALDER KITCHENS BV | AC-1061 | USD | 700090 | MP-100 | 1140.0 | 2025-10-01 |  | A\n50630 | HAZEL ALDER KITCHENS BV | AC-1061 | USD | 700091 | MX-30 | 940.0 | 2024-11-01 |  | A\n50630 | HAZEL ALDER KITCHENS BV | AC-1061 | USD | 700092 | MX-40 | 990.0 | 2023-04-01 | 2026-07-28 | C\n50637 | HAZEL ALDER HOTELS LTD | AC-1062 | AUD | 700093 | MP-200 | 2250.0 | 2025-07-01 |  | A\n50637 | HAZEL ALDER HOTELS LTD | AC-1062 | AUD | 700094 | MX-40 | 740.0 | 2025-06-01 |  | G\n50637 | HAZEL ALDER HOTELS LTD | AC-1062 | AUD | 700095 | MX-30 | 920.0 | 2025-09-01 |  | A\n50644 | IVYBRIDGE GROUP LIMITED | AC-1063 | GBP | 700096 | MP-350 | 21790.0 | 2025-04-01 |  | A\n50644 | IVYBRIDGE GROUP LIMITED | AC-1063 | GBP | 700097 | MX-10 | 1260.0 | 2024-12-01 |  | A\n50644 | IVYBRIDGE GROUP LIMITED | AC-1063 | GBP | 700098 | MX-50 | 390.0 | 2025-09-01 |  | A\n50644 | IVYBRIDGE GROUP LIMITED | AC-1063 | GBP | 700099 | MX-55 | 3850.0 | 2023-03-01 |  | A\n50651 | IVYBRIDGE IVYBRIDGE MARKETS BV | AC-1064 | EUR | 700100 | MX-20 | 330.0 | 2024-01-01 |  | A\n50658 | IVYBRIDGE HARBOUR GROCERS | AC-1065 | GBP | 700101 | MX-40 | 420.0 | 2023-07-01 | 2026-09-28 | C\n50658 | IVYBRIDGE HARBOUR GROCERS | AC-1065 | GBP | 700102 | MX-50 | 1170.0 | 2024-07-01 |  | A\n50665 | IVYBRIDGE LARCH STORES BV | AC-1066 | USD | 700103 | MX-20 | 710.0 | 2025-06-01 |  | A\n50672 | IVYBRIDGE LINDEN MARKETS BV | AC-1067 | USD | 700104 | MX-30 | 600.0 | 2023-12-01 |  | A\n50679 | KESTREL GROUP LTD | AC-1068 | GBP | 700105 | MP-200 | 2630.0 | 2025-01-01 |  | A\n50679 | KESTREL GROUP LTD | AC-1068 | GBP | 700106 | MX-30 | 510.0 | 2025-02-01 |  | A\n50686 | KESTREL SELBY LEISURE BV | AC-1069 | EUR | 700107 | MP-100 | 1190.0 | 2024-08-01 |  | A\n50693 | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | GBP | 700108 | MP-200 | 2800.0 | 2025-12-01 | 2026-07-31 | C\n50693 | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | GBP | 700109 | MP-300 | 7420.0 | 2026-08-01 |  | A\n50693 | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | GBP | 700110 | MX-20 | 270.0 | 2023-11-01 |  | A\n50700 | LARCH GROUP LTD | AC-1071 | GBP | 700111 | MP-300 | 9390.0 | 2025-11-01 |  | A\n50700 | LARCH GROUP LTD | AC-1071 | GBP | 700112 | MX-50 | 710.0 | 2024-09-01 |  | A\n50707 | LARCH SADDLER TAVERNS INC | AC-1072 | AUD | 700113 | MP-100 | 600.0 | 2025-02-01 |  | A\n50707 | LARCH SADDLER TAVERNS INC | AC-1072 | AUD | 700114 | MX-50 | 930.0 | 2024-11-01 |  | A\n50714 | LARCH ROWAN KITCHENS LTD | AC-1073 | AUD | 700115 | MP-100 | 440.0 | 2025-02-01 |  | A\n50714 | LARCH ROWAN KITCHENS LTD | AC-1073 | AUD | 700116 | MX-10 | 1230.0 | 2024-11-01 |  | G\n50721 | LARCH REDFERN KITCHENS BV | AC-1074 | USD | 700117 | MP-200 | 2920.0 | 2024-06-01 |  | A\n50721 | LARCH REDFERN KITCHENS BV | AC-1074 | USD | 700118 | MX-20 | 490.0 | 2023-04-01 |  | A\n50728 | LOMOND GROUP LTD | AC-1075 | GBP | 700119 | MP-350 | 9930.0 | 2024-04-01 |  | A\n50728 | LOMOND GROUP LTD | AC-1075 | GBP | 700120 | MX-40 | 390.0 | 2023-07-01 |  | A\n50728 | LOMOND GROUP LTD | AC-1075 | GBP | 700121 | MX-20 | 450.0 | 2024-01-01 |  | A\n50728 | LOMOND GROUP LTD | AC-1075 | GBP | 700122 | MX-55 | 2960.0 | 2024-12-01 |  | A\n50735 | LOMOND LARCH HOTELS INC | AC-1076 | EUR |  |  |  |  |  | \n50742 | LOMOND OAKHURST KITCHENS LTD | AC-1077 | USD |  |  |  |  |  | \n50749 | LOMOND STANTON LEISURE BV | AC-1078 | USD | 700123 | MX-40 | 730.0 | 2024-09-01 |  | A\n50756 | MERROW GROUP INC | AC-1079 | EUR | 700124 | MP-350 | 10460.0 | 2023-01-01 |  | A\n50756 | MERROW GROUP INC | AC-1079 | EUR | 700125 | MX-40 | 580.0 | 2023-12-01 |  | A\n50756 | MERROW GROUP INC | AC-1079 | EUR | 700126 | MX-20 | 800.0 | 2024-03-01 |  | A\n50763 | MERROW ORCHARD WAREHOUSING | AC-1080 | GBP | 700127 | MX-20 | 360.0 | 2023-02-01 |  | A\n50770 | MERROW TARN HAULAGE INC | AC-1081 | USD |  |  |  |  |  | \n50777 | MERROW KESTREL HAULAGE LTD | AC-1082 | USD |  |  |  |  |  | \n50784 | MERROW EASTGATE COURIERS BV | AC-1083 | USD | 700128 | MX-10 | 1040.0 | 2023-10-01 |  | A\n50784 | MERROW EASTGATE COURIERS BV | AC-1083 | USD | 700129 | MX-30 | 950.0 | 2025-06-01 |  | A\n50791 | NORBURY GROUP LIMITED | AC-1084 | GBP | 700130 | MP-300 | 7590.0 | 2024-07-01 |  | A\n50791 | NORBURY GROUP LIMITED | AC-1084 | GBP | 700131 | MX-10 | 510.0 | 2025-11-01 |  | A\n50791 | NORBURY GROUP LIMITED | AC-1084 | GBP | 700132 | MX-20 | 650.0 | 2023-02-01 |  | A\n50798 | NORBURY SORREL OUTFITTERS | AC-1085 | GBP | 700133 | MP-300 | 4320.0 | 2025-08-01 |  | A\n50798 | NORBURY SORREL OUTFITTERS | AC-1085 | GBP | 700134 | MX-10 | 1090.0 | 2024-09-01 |  | S\n50805 | NORBURY NORBURY MARKETS LIMITED | AC-1086 | EUR | 700135 | MP-200 | 1730.0 | 2024-05-01 |  | G\n50812 | NORBURY BARROW OUTFITTERS LIMITED | AC-1087 | GBP | 700136 | MP-200 | 3590.0 | 2025-03-01 |  | A\n50812 | NORBURY BARROW OUTFITTERS LIMITED | AC-1087 | GBP | 700137 | MX-40 | 870.0 | 2025-11-01 |  | A\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | 700138 | MP-350 | 16000.0 | 2024-12-01 |  | A\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | 700139 | MX-10 | 690.0 | 2025-06-01 | 2026-02-28 | C\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | 700140 | MX-20 | 530.0 | 2025-10-01 |  | A\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | 700141 | MX-55 | 3470.0 | 2024-12-01 |  | A\n50826 | ORCHARD SORREL KITCHENS BV | AC-1089 | GBP |  |  |  |  |  | \n50833 | ORCHARD QUARRY LEISURE LTD | AC-1090 | EUR |  |  |  |  |  | \n50840 | ORCHARD CORBEL LEISURE LTD | AC-1091 | EUR |  |  |  |  |  | \n50847 | ORCHARD BARROW KITCHENS | AC-1092 | GBP |  |  |  |  |  | \n50854 | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | AUD | 700142 | MX-20 | 340.0 | 2023-06-01 | 2026-06-28 | C\n50854 | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | AUD | 700143 | MX-50 | 780.0 | 2024-04-01 |  | A\n50861 | PEMBERTON GROUP | AC-1094 | USD | 700144 | MP-100 | 420.0 | 2025-06-01 |  | A\n50861 | PEMBERTON GROUP | AC-1094 | USD | 700145 | MX-40 | 870.0 | 2025-04-01 |  | A\n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR | 700146 | MP-100 | 1120.0 | 2025-06-01 |  | G\n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR | 700147 | MX-40 | 600.0 | 2023-03-01 |  | A\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR | 700148 | MP-200 | 1450.0 | 2023-12-01 |  | A\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR | 700149 | MX-30 | 920.0 | 2025-09-01 |  | A\n50882 | PEMBERTON COPPER COURIERS | AC-1097 | GBP | 700150 | MP-200 | 3030.0 | 2023-04-01 |  | G\n50882 | PEMBERTON COPPER COURIERS | AC-1097 | GBP | 700151 | MX-10 | 1410.0 | 2024-03-01 |  | A\n50889 | IVYBRIDGE HOTELS LTD | AC-1098 | GBP | 700152 | MP-200 | 1400.0 | 2023-02-01 |  | A\n50896 | TARN CARE HOMES LIMITED | AC-1099 | AUD | 700153 | MP-100 | 750.0 | 2023-08-01 |  | A\n50896 | TARN CARE HOMES LIMITED | AC-1099 | AUD | 700154 | MX-20 | 770.0 | 2024-05-01 | 2026-02-28 | C\n50903 | YARROW COURIERS LIMITED | AC-1100 | GBP | 700155 | MP-100 | 830.0 | 2025-01-01 |  | A\n50903 | YARROW COURIERS LIMITED | AC-1100 | GBP | 700156 | MX-40 | 900.0 | 2023-12-01 |  | G\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP | 700157 | MP-100 | 1000.0 | 2025-07-01 |  | A\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP | 700158 | MX-10 | 1130.0 | 2025-05-01 |  | A\n50917 | WAINWRIGHT HOTELS LTD | AC-1102 | GBP | 700159 | MP-300 | 8260.0 | 2025-05-01 |  | A\n50917 | WAINWRIGHT HOTELS LTD | AC-1102 | GBP | 700160 | MX-20 | 890.0 | 2024-10-01 | 2026-02-28 | C\n50917 | WAINWRIGHT HOTELS LTD | AC-1102 | GBP | 700161 | MX-50 | 300.0 | 2023-08-01 |  | A\n50917 | WAINWRIGHT HOTELS LTD | AC-1102 | GBP | 700162 | MX-30 | 840.0 | 2023-01-01 |  | S\n50924 | MAPLE TAVERNS LTD | AC-1103 | GBP | 700163 | MP-100 | 1130.0 | 2023-04-01 |  | A\n50924 | MAPLE TAVERNS LTD | AC-1103 | GBP | 700164 | MX-10 | 600.0 | 2024-09-01 |  | A\n50924 | MAPLE TAVERNS LTD | AC-1103 | GBP | 700165 | MX-50 | 360.0 | 2023-01-01 |  | A\n50924 | MAPLE TAVERNS LTD | AC-1103 | GBP | 700166 | MX-20 | 820.0 | 2025-02-01 |  | A\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR | 700167 | MP-300 | 5890.0 | 2025-03-01 |  | A\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR | 700168 | MX-10 | 450.0 | 2025-04-01 |  | A\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR | 700169 | MX-50 | 1160.0 | 2025-08-01 |  | A\n(only the first 200 rows are shown)",
+   "failed": false,
+   "ms": 11
+  },
+  {
+   "at": 19.4,
+   "kind": "thinking",
+   "text": "The row count is coming out too high, which suggests the join is pulling in nearly every account. The event queue outage would explain a wide blast radius, but I still need the totals rather than the raw list. I also haven't filtered subscriptions to those active on 2026-05-12, so future-dated starts are getting counted. I'll aggregate directly with that date filter applied.\n\nI need to know which subscription states count as active, so I'll look up what the state codes mean before running the aggregate query.\n\n"
+  },
+  {
+   "at": 19.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "subscription active"
+   },
+   "output": "## View usable_subscriptions\nAlso called: active subscription, grace, cancelled, suspended\nSubscriptions that are active (A), in grace (G) or cancelled (C), so not suspended (S). One is active on a day when it is listed here, start_date <= day, and day <= end_date if there is one. Only the latest state is kept, so apply it to any date. acct_id is the account that pays: use it for monthly fees.\nPolicy: CP-13\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: benefits_from (CP-12)\nUsed by guides: Calculate a service credit\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\n## View active_campaign\nAlso called: open campaign\nA campaign is active when its state is A or G. State C means closed and S means suspended, and neither is active.\nPolicy: MA-01\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## View active_dispute\nAlso called: open dispute\nA dispute is active when its state is A or G. State C means closed and S means suspended, and neither is active.\nPolicy: LE-01\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\nOther matches: active_invoice, active_vacancy, active_audit_finding, active_course_booking, active_customer_study, active_data_request, active_employment_contract, active_equipment_loan, active_event_booking",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 19.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff AS (\n SELECT DISTINCT w.acct_id FROM account_workspaces w\n JOIN benefits_from b ON b.acct_id = w.acct_id\n JOIN product_includes p ON p.sku = b.sku\n JOIN incident_impairs i ON i.feature_key = p.feature_key AND i.inc_ref='INC-0512-24' AND i.committed=1\n WHERE w.env='live' AND w.home_region IN (SELECT region FROM incident_regions WHERE inc_ref='INC-0512-24')\n AND b.start_date <= '2026-05-12' AND (b.end_date IS NULL OR b.end_date >= '2026-05-12')\n)\nSELECT COUNT(*) n_aff_gbp, SUM(s.monthly_fee) total, COUNT(s.sub_no) n_subs FROM aff a JOIN bill_customers c ON c.crm_ref = a.acct_id\nLEFT JOIN bill_subscriptions s ON s.cust_no = c.cust_no AND s.start_date <= '2026-05-12' AND (s.end_date IS NULL OR s.end_date >= '2026-05-12')\nWHERE c.currency='GBP'\""
+   },
+   "output": "OperationalError: unrecognized token: \"\"\"",
+   "failed": true,
+   "ms": 0
+  },
+  {
+   "at": 23.4,
+   "kind": "thinking",
+   "text": "I'm chasing down an odd error and think the cause is a stray double quote at the end of my `'GBP\"` currency filter, so I'll fix that. I'm also checking subscription states: the usable set excludes S, and active on a given day means states A, G, or C, though I'm weighing how to handle a subscription that's currently cancelled.\n\nI'm checking which subscriptions count on the given day: states A, G, and C qualify, including a cancelled one whose end date is still after that day, while start dates after the day are excluded. I'm summing the monthly fees for subscriptions where the payer's account matches the customer's CRM reference, with grace-state subscriptions included.\n\n"
+  },
+  {
+   "at": 23.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff AS (\n SELECT DISTINCT w.acct_id FROM account_workspaces w\n JOIN benefits_from b ON b.acct_id = w.acct_id\n JOIN product_includes p ON p.sku = b.sku\n JOIN incident_impairs i ON i.feature_key = p.feature_key AND i.inc_ref='INC-0512-24' AND i.committed=1\n WHERE w.env='live' AND w.home_region IN (SELECT region FROM incident_regions WHERE inc_ref='INC-0512-24')\n AND b.start_date <= '2026-05-12' AND (b.end_date IS NULL OR b.end_date >= '2026-05-12')\n)\nSELECT c.crm_ref, c.cust_no, s.sub_no, s.sku, s.monthly_fee, s.start_date, s.end_date, s.state\nFROM aff a JOIN bill_customers c ON c.crm_ref = a.acct_id AND c.currency='GBP'\nLEFT JOIN usable_subscriptions s ON s.acct_id = c.crm_ref AND s.start_date <= '2026-05-12' AND (s.end_date IS NULL OR s.end_date >= '2026-05-12')\nORDER BY c.crm_ref, s.sub_no\""
+   },
+   "output": "OperationalError: unrecognized token: \"\"\"",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 26.1,
+   "kind": "thinking",
+   "text": "I'm checking the query for a stray trailing quote, and I think the parameter ends with an extra `\"` after `ORDER BY c.crm_ref, s.sub_no`, so I'll remove it.\n\n"
+  },
+  {
+   "at": 26.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff AS (\n SELECT DISTINCT w.acct_id FROM account_workspaces w\n JOIN benefits_from b ON b.acct_id = w.acct_id\n JOIN product_includes p ON p.sku = b.sku\n JOIN incident_impairs i ON i.feature_key = p.feature_key AND i.inc_ref='INC-0512-24' AND i.committed=1\n WHERE w.env='live' AND w.home_region IN (SELECT region FROM incident_regions WHERE inc_ref='INC-0512-24')\n AND b.start_date <= '2026-05-12' AND (b.end_date IS NULL OR b.end_date >= '2026-05-12')\n)\nSELECT c.crm_ref, c.cust_no, s.sub_no, s.sku, s.monthly_fee, s.start_date, s.end_date, s.state\nFROM aff a JOIN bill_customers c ON c.crm_ref = a.acct_id AND c.currency='GBP'\nLEFT JOIN usable_subscriptions s ON s.acct_id = c.crm_ref AND s.start_date <= '2026-05-12' AND (s.end_date IS NULL OR s.end_date >= '2026-05-12')\nORDER BY c.crm_ref, s.sub_no"
+   },
+   "output": "crm_ref | cust_no | sub_no | sku | monthly_fee | start_date | end_date | state\nAC-1005 | 50238 | 700012 | MP-200 | 2560.0 | 2023-01-01 | 2026-06-30 | C\nAC-1005 | 50238 | 700014 | MX-10 | 1150.0 | 2024-04-01 |  | A\nAC-1013 | 50294 |  |  |  |  |  | \nAC-1017 | 50322 |  |  |  |  |  | \nAC-1019 | 50336 |  |  |  |  |  | \nAC-1022 | 50357 | 700032 | MX-50 | 530.0 | 2024-11-01 |  | A\nAC-1022 | 50357 | 700033 | MX-10 | 320.0 | 2025-07-01 |  | A\nAC-1024 | 50371 |  |  |  |  |  | \nAC-1029 | 50406 | 700042 | MP-300 | 6890.0 | 2023-06-01 |  | A\nAC-1029 | 50406 | 700043 | MX-30 | 280.0 | 2024-04-01 |  | A\nAC-1030 | 50413 | 700044 | MP-100 | 710.0 | 2025-11-01 |  | A\nAC-1030 | 50413 | 700045 | MX-10 | 450.0 | 2024-06-01 |  | A\nAC-1030 | 50413 | 700046 | MX-30 | 530.0 | 2024-09-01 |  | A\nAC-1036 | 50455 | 700055 | MP-350 | 17400.0 | 2025-03-01 |  | A\nAC-1036 | 50455 | 700056 | MX-50 | 520.0 | 2025-03-01 |  | A\nAC-1036 | 50455 | 700057 | MX-10 | 410.0 | 2024-01-01 |  | A\nAC-1036 | 50455 | 700058 | MX-55 | 1660.0 | 2025-05-01 |  | A\nAC-1038 | 50469 |  |  |  |  |  | \nAC-1039 | 50476 | 700059 | MP-350 | 11630.0 | 2024-10-01 |  | A\nAC-1039 | 50476 | 700060 | MX-10 | 920.0 | 2025-08-01 |  | A\nAC-1039 | 50476 | 700061 | MX-40 | 610.0 | 2025-08-01 |  | G\nAC-1039 | 50476 | 700062 | MX-55 | 3540.0 | 2024-11-01 |  | A\nAC-1042 | 50497 | 700063 | MX-50 | 840.0 | 2024-08-01 | 2026-09-28 | C\nAC-1045 | 50518 | 700064 | MP-350 | 22400.0 | 2023-03-01 |  | A\nAC-1045 | 50518 | 700065 | MX-20 | 640.0 | 2025-03-01 |  | A\nAC-1045 | 50518 | 700066 | MX-30 | 600.0 | 2025-06-01 |  | A\nAC-1045 | 50518 | 700067 | MX-55 | 3070.0 | 2023-11-01 |  | A\nAC-1048 | 50539 | 700068 | MX-50 | 1140.0 | 2024-01-01 | 2026-10-28 | C\nAC-1048 | 50539 | 700069 | MX-30 | 400.0 | 2024-01-01 |  | A\nAC-1050 | 50553 |  |  |  |  |  | \nAC-1055 | 50588 | 700076 | MP-300 | 7350.0 | 2026-04-01 |  | A\nAC-1055 | 50588 | 700078 | MX-30 | 760.0 | 2024-08-01 |  | A\nAC-1063 | 50644 | 700096 | MP-350 | 21790.0 | 2025-04-01 |  | A\nAC-1063 | 50644 | 700097 | MX-10 | 1260.0 | 2024-12-01 |  | A\nAC-1063 | 50644 | 700098 | MX-50 | 390.0 | 2025-09-01 |  | A\nAC-1063 | 50644 | 700099 | MX-55 | 3850.0 | 2023-03-01 |  | A\nAC-1065 | 50658 | 700101 | MX-40 | 420.0 | 2023-07-01 | 2026-09-28 | C\nAC-1065 | 50658 | 700102 | MX-50 | 1170.0 | 2024-07-01 |  | A\nAC-1068 | 50679 | 700105 | MP-200 | 2630.0 | 2025-01-01 |  | A\nAC-1068 | 50679 | 700106 | MX-30 | 510.0 | 2025-02-01 |  | A\nAC-1070 | 50693 | 700108 | MP-200 | 2800.0 | 2025-12-01 | 2026-07-31 | C\nAC-1070 | 50693 | 700110 | MX-20 | 270.0 | 2023-11-01 |  | A\nAC-1071 | 50700 | 700111 | MP-300 | 9390.0 | 2025-11-01 |  | A\nAC-1071 | 50700 | 700112 | MX-50 | 710.0 | 2024-09-01 |  | A\nAC-1075 | 50728 | 700119 | MP-350 | 9930.0 | 2024-04-01 |  | A\nAC-1075 | 50728 | 700120 | MX-40 | 390.0 | 2023-07-01 |  | A\nAC-1075 | 50728 | 700121 | MX-20 | 450.0 | 2024-01-01 |  | A\nAC-1075 | 50728 | 700122 | MX-55 | 2960.0 | 2024-12-01 |  | A\nAC-1080 | 50763 | 700127 | MX-20 | 360.0 | 2023-02-01 |  | A\nAC-1084 | 50791 | 700130 | MP-300 | 7590.0 | 2024-07-01 |  | A\nAC-1084 | 50791 | 700131 | MX-10 | 510.0 | 2025-11-01 |  | A\nAC-1084 | 50791 | 700132 | MX-20 | 650.0 | 2023-02-01 |  | A\nAC-1085 | 50798 | 700133 | MP-300 | 4320.0 | 2025-08-01 |  | A\nAC-1087 | 50812 | 700136 | MP-200 | 3590.0 | 2025-03-01 |  | A\nAC-1087 | 50812 | 700137 | MX-40 | 870.0 | 2025-11-01 |  | A\nAC-1089 | 50826 |  |  |  |  |  | \nAC-1092 | 50847 |  |  |  |  |  | \nAC-1097 | 50882 | 700150 | MP-200 | 3030.0 | 2023-04-01 |  | G\nAC-1097 | 50882 | 700151 | MX-10 | 1410.0 | 2024-03-01 |  | A\nAC-1098 | 50889 | 700152 | MP-200 | 1400.0 | 2023-02-01 |  | A\nAC-1100 | 50903 | 700155 | MP-100 | 830.0 | 2025-01-01 |  | A\nAC-1100 | 50903 | 700156 | MX-40 | 900.0 | 2023-12-01 |  | G\nAC-1101 | 50910 | 700157 | MP-100 | 1000.0 | 2025-07-01 |  | A\nAC-1101 | 50910 | 700158 | MX-10 | 1130.0 | 2025-05-01 |  | A\nAC-1102 | 50917 | 700159 | MP-300 | 8260.0 | 2025-05-01 |  | A\nAC-1102 | 50917 | 700161 | MX-50 | 300.0 | 2023-08-01 |  | A\nAC-1103 | 50924 | 700163 | MP-100 | 1130.0 | 2023-04-01 |  | A\nAC-1103 | 50924 | 700164 | MX-10 | 600.0 | 2024-09-01 |  | A\nAC-1103 | 50924 | 700165 | MX-50 | 360.0 | 2023-01-01 |  | A\nAC-1103 | 50924 | 700166 | MX-20 | 820.0 | 2025-02-01 |  | A\nAC-1106 | 50945 | 700172 | MP-300 | 6550.0 | 2023-02-01 | 2026-05-28 | C\nAC-1106 | 50945 | 700173 | MX-30 | 880.0 | 2023-04-01 | 2026-05-28 | C\nAC-1106 | 50945 | 700174 | MX-40 | 410.0 | 2024-07-01 | 2026-05-28 | C\nAC-1106 | 50945 | 700175 | MX-50 | 940.0 | 2023-11-01 | 2026-05-28 | C\nAC-1110 | 50973 | 700181 | MP-100 | 1160.0 | 2024-03-01 |  | A\nAC-1110 | 50973 | 700182 | MX-40 | 810.0 | 2023-03-01 |  | G\nAC-1110 | 50973 | 700183 | MX-20 | 300.0 | 2025-08-01 |  | A\nAC-1115 | 51008 | 700193 | MP-100 | 500.0 | 2025-01-01 |  | A\nAC-1115 | 51008 | 700194 | MX-40 | 370.0 | 2024-11-01 |  | A\nAC-1115 | 51008 | 700195 | MX-10 | 410.0 | 2024-04-01 |  | A\nAC-1116 | 51015 | 700197 | MP-300 | 6320.0 | 2025-06-01 |  | G\nAC-1116 | 51015 | 700198 | MX-20 | 720.0 | 2024-03-01 |  | A\nAC-1123 | 51064 | 700217 | MP-200 | 1540.0 | 2024-05-01 |  | G\nAC-1123 | 51064 | 700218 | MX-30 | 520.0 | 2024-03-01 |  | A\nAC-1124 | 51071 | 700219 | MP-100 | 520.0 | 2023-01-01 |  | A\nAC-1126 | 51085 | 700222 | MP-200 | 2600.0 | 2025-01-01 |  | A\nAC-1126 | 51085 | 700223 | MX-10 | 1330.0 | 2023-05-01 |  | A\nAC-1126 | 51085 | 700224 | MX-50 | 460.0 | 2025-10-01 |  | A\nAC-1127 | 51092 | 700225 | MP-100 | 680.0 | 2025-06-01 |  | A\nAC-1127 | 51092 | 700226 | MX-40 | 300.0 | 2025-06-01 |  | A\nAC-1127 | 51092 | 700227 | MX-30 | 290.0 | 2023-04-01 |  | A\nAC-1129 | 51106 | 700231 | MP-100 | 440.0 | 2023-09-01 |  | A\nAC-1130 | 51113 | 700232 | MP-300 | 8630.0 | 2025-10-01 |  | A\nAC-1130 | 51113 | 700233 | MX-20 | 720.0 | 2023-10-01 |  | A\nAC-1136 | 51155 | 700242 | MP-100 | 440.0 | 2025-12-01 | 2026-07-31 | C\n(95 rows)",
+   "failed": false,
+   "ms": 10
+  },
+  {
+   "at": 30.6,
+   "kind": "thinking",
+   "text": "I'm confirming the affected-customers list should include accounts whose benefits_from covers the committed features, since group-scope subscriptions still grant the entitlement. The subscription total counts only the subscriptions tied to each customer's own crm_ref as payer. I'm also wondering whether to limit the list to accounts with customer lifecycle status (L or W), as the \"Find who an incident affected\" guide suggests.\n\nI'm checking whether any affected GBP accounts fall outside the customers view by lifecycle status, and confirming there are no GBP accounts with a null crm_ref. Then I'll compute the subscription totals with one aggregate query instead of summing by hand.\n\n"
+  },
+  {
+   "at": 30.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff AS (\n SELECT DISTINCT w.acct_id FROM account_workspaces w\n JOIN benefits_from b ON b.acct_id = w.acct_id\n JOIN product_includes p ON p.sku = b.sku\n JOIN incident_impairs i ON i.feature_key = p.feature_key AND i.inc_ref='INC-0512-24' AND i.committed=1\n WHERE w.env='live' AND w.home_region IN (SELECT region FROM incident_regions WHERE inc_ref='INC-0512-24')\n AND b.start_date <= '2026-05-12' AND (b.end_date IS NULL OR b.end_date >= '2026-05-12')\n)\nSELECT COUNT(DISTINCT c.crm_ref) n_accts, SUM(s.monthly_fee) total, COUNT(s.sub_no) n_subs, group_concat(DISTINCT ca.lifecycle_cd) lc, SUM(ca.acct_id IS NULL) missing_crm\nFROM aff a JOIN bill_customers c ON c.crm_ref = a.acct_id AND c.currency='GBP'\nLEFT JOIN crm_accounts ca ON ca.acct_id = c.crm_ref\nLEFT JOIN usable_subscriptions s ON s.acct_id = c.crm_ref AND s.start_date <= '2026-05-12' AND (s.end_date IS NULL OR s.end_date >= '2026-05-12')\""
+   },
+   "output": "OperationalError: unrecognized token: \"\"\"",
+   "failed": true,
+   "ms": 0
+  },
+  {
+   "at": 33.0,
+   "kind": "thinking",
+   "text": "I keep tacking a trailing quote onto my string, so this time I'll make sure the string ends without one.\n\n"
+  },
+  {
+   "at": 33.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff AS (\n SELECT DISTINCT w.acct_id FROM account_workspaces w\n JOIN benefits_from b ON b.acct_id = w.acct_id\n JOIN product_includes p ON p.sku = b.sku\n JOIN incident_impairs i ON i.feature_key = p.feature_key AND i.inc_ref='INC-0512-24' AND i.committed=1\n WHERE w.env='live' AND w.home_region IN (SELECT region FROM incident_regions WHERE inc_ref='INC-0512-24')\n AND b.start_date <= '2026-05-12' AND (b.end_date IS NULL OR b.end_date >= '2026-05-12')\n)\nSELECT COUNT(DISTINCT c.crm_ref) n_accts, SUM(s.monthly_fee) total, COUNT(s.sub_no) n_subs, group_concat(DISTINCT ca.lifecycle_cd) lc, SUM(ca.acct_id IS NULL) missing_crm\nFROM aff a JOIN bill_customers c ON c.crm_ref = a.acct_id AND c.currency='GBP'\nLEFT JOIN crm_accounts ca ON ca.acct_id = c.crm_ref\nLEFT JOIN usable_subscriptions s ON s.acct_id = c.crm_ref AND s.start_date <= '2026-05-12' AND (s.end_date IS NULL OR s.end_date >= '2026-05-12')"
+   },
+   "output": "n_accts | total | n_subs | lc | missing_crm\n45 | 223130.0 | 87 | L,W,X | 0\n(1 rows)",
+   "failed": false,
+   "ms": 11
+  },
+  {
+   "at": 36.9,
+   "kind": "thinking",
+   "text": "I'm counting the closed accounts in the affected set, and the guide's \"customers\" view leaves them out. The question asks about customers affected by the incident, so I'm checking whether the guide's \"affected\" definition carries any lifecycle condition, and it doesn't. Going by the glossary, the guide says prospects, closed accounts, and partners aren't customers, so I'm treating \"customers\" as the view's definition.\n\nI'm weighing whether closed accounts should come out of the affected set, since the glossary says they aren't customers. I'll check which accounts are closed and whether any still have live workspaces, then compute the count without them.\n\n"
+  },
+  {
+   "at": 36.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH aff AS (\n SELECT DISTINCT w.acct_id FROM account_workspaces w\n JOIN benefits_from b ON b.acct_id = w.acct_id\n JOIN product_includes p ON p.sku = b.sku\n JOIN incident_impairs i ON i.feature_key = p.feature_key AND i.inc_ref='INC-0512-24' AND i.committed=1\n WHERE w.env='live' AND w.home_region IN (SELECT region FROM incident_regions WHERE inc_ref='INC-0512-24')\n AND b.start_date <= '2026-05-12' AND (b.end_date IS NULL OR b.end_date >= '2026-05-12')\n)\nSELECT ca.lifecycle_cd, COUNT(DISTINCT c.crm_ref) n_accts, SUM(s.monthly_fee) total, COUNT(s.sub_no) n_subs\nFROM aff a JOIN bill_customers c ON c.crm_ref = a.acct_id AND c.currency='GBP'\nJOIN crm_accounts ca ON ca.acct_id = c.crm_ref\nLEFT JOIN usable_subscriptions s ON s.acct_id = c.crm_ref AND s.start_date <= '2026-05-12' AND (s.end_date IS NULL OR s.end_date >= '2026-05-12')\nGROUP BY ca.lifecycle_cd"
+   },
+   "output": "lifecycle_cd | n_accts | total | n_subs\nL | 42 | 214350.0 | 83\nW | 2 |  | 0\nX | 1 | 8780.0 | 4\n(3 rows)",
+   "failed": false,
+   "ms": 12
+  },
+  {
+   "at": 40.2,
+   "kind": "thinking",
+   "text": "Excluding X leaves 214,350 across L and W, since W contributes nothing and the only X account is 8780 with 4 subscriptions, and 223,130 minus 8,780 does give 214,350. Now I'm wondering whether closed accounts should be dropped too, given that the glossary defines \"customers\" as L or W and the affected-customer guide uses that same definition, which would put the closed X account outside the count.\n\nI'm checking the remaining cases against the closed-account question and the subscription record, and I'll exclude the X account and note that choice. The customer lookup maps to the view, so I'm treating 214,350 as the answer, with the 700012 state C subscription ending 2026-06-30 still counted.\n\n"
+  },
+  {
+   "at": 40.2,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 214350,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "INC-0512-24 (sv-queue, started 2026-05-12, regions uk/eu/us/ap) impaired 17 committed features. Affected accounts were those entitled on 12 May 2026 to a product including one of those features (benefits_from/product_includes) with a live workspace in an affected region (CP-16/CP-17). Restricting to GBP-billed customers gave 45 accounts; I excluded the one closed (X) account, since only live or winding-down accounts count as customers (CP-01), leaving 44 accounts. Summing the monthly fees of the subscriptions they pay for themselves (usable_subscriptions, states A/G/C, active on 12 May 2026) gives 214,350."
+  }
+ ],
+ "calls": 13,
+ "usd": 0.010494,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 28,
+  "cache_write": 32145,
+  "cache_read": 247146,
+  "output": 8003
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 40.2
+}

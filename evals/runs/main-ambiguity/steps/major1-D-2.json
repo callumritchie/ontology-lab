@@ -1,0 +1,616 @@
+{
+ "qid": "major1",
+ "rep": 2,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "6f50394b1429",
+ "tag": "main-ambiguity/major1/D/2",
+ "setup": "D",
+ "world": "ambiguity",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "This is for the Support Operations team, so use Support Operations's definitions. Which customers were affected by 3 or more of the major incidents that started in June 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1001",
+   "AC-1005",
+   "AC-1006",
+   "AC-1008",
+   "AC-1009",
+   "AC-1010",
+   "AC-1011",
+   "AC-1012",
+   "AC-1013",
+   "AC-1016",
+   "AC-1017",
+   "AC-1018",
+   "AC-1019",
+   "AC-1022",
+   "AC-1023",
+   "AC-1024",
+   "AC-1027",
+   "AC-1028",
+   "AC-1029",
+   "AC-1030",
+   "AC-1031",
+   "AC-1033",
+   "AC-1036",
+   "AC-1037",
+   "AC-1038",
+   "AC-1039",
+   "AC-1040",
+   "AC-1042",
+   "AC-1043",
+   "AC-1044",
+   "AC-1045",
+   "AC-1046",
+   "AC-1047",
+   "AC-1048",
+   "AC-1049",
+   "AC-1050",
+   "AC-1051",
+   "AC-1052",
+   "AC-1053",
+   "AC-1054",
+   "AC-1055",
+   "AC-1057",
+   "AC-1059",
+   "AC-1060",
+   "AC-1061",
+   "AC-1062",
+   "AC-1063",
+   "AC-1065",
+   "AC-1066",
+   "AC-1067",
+   "AC-1068",
+   "AC-1069",
+   "AC-1070",
+   "AC-1071",
+   "AC-1072",
+   "AC-1073",
+   "AC-1074",
+   "AC-1075",
+   "AC-1077",
+   "AC-1078",
+   "AC-1080",
+   "AC-1081",
+   "AC-1082",
+   "AC-1083",
+   "AC-1084",
+   "AC-1085",
+   "AC-1087",
+   "AC-1089",
+   "AC-1092",
+   "AC-1093",
+   "AC-1094",
+   "AC-1097",
+   "AC-1098",
+   "AC-1099",
+   "AC-1100",
+   "AC-1101",
+   "AC-1102",
+   "AC-1103",
+   "AC-1108",
+   "AC-1110",
+   "AC-1111",
+   "AC-1114",
+   "AC-1115",
+   "AC-1116",
+   "AC-1119",
+   "AC-1120",
+   "AC-1121",
+   "AC-1123",
+   "AC-1124",
+   "AC-1126",
+   "AC-1127",
+   "AC-1128",
+   "AC-1129",
+   "AC-1130",
+   "AC-1132",
+   "AC-1133",
+   "AC-1134",
+   "AC-1136",
+   "AC-1138"
+  ],
+  "number": 99,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "Cedar Taverns (billing customer 50938, no CRM link; presumed AC-1105)",
+   "Otter Couriers (billing customer 51120, no CRM link; presumed AC-1131)"
+  ],
+  "explanation": "Under Support Operations' definitions, the four June 2026 major incidents are INC-0602-28, INC-0607-29, INC-0611-30 and INC-0622-32: each is an outage or slowdown of at least 30 minutes that takes down a tier 1 service directly or through the dependency chain (INC-0630-33 is tier 2 with no tier 1 impact, and INC-0620-31 is cosmetic). An affected customer is any Customer (live or winding down CRM account) with a live workspace in one of an incident's regions, whatever it is entitled to. 99 accounts were affected by at least three of these four incidents. I cross-checked the ontology's results against the billing and tenant tables. Two live billing customers, Cedar Taverns and Otter Couriers, also qualify on workspaces but have no CRM reference in the billing records, so I could not confirm their account IDs and left them out. Hazel Care Homes (AC-1106) and Upton Nursing (AC-1137) are excluded because their CRM lifecycle is closed (X)."
+ },
+ "steps": [
+  {
+   "at": 1.8,
+   "kind": "thinking",
+   "text": "I'm going to look up \"major incident\" in the ontology first, then check the support operations definitions.\n\n"
+  },
+  {
+   "at": 1.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "major incident"
+   },
+   "output": "## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\n## mp:SupportMajorIncident: Major incident (Support Operations)\nAlso called: Support Operations major incident, major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nProperties from it: none declared\nWorked out from: mp:CriticalService, mp:endedAt, mp:impact, mp:startedAt, mp:takesDown (CP-14)\n\n## mp:CriticalOutage: Critical outage\nAn outage that takes down a critical service, directly or through the chain. Not every one is a major incident: that also depends on how long it lasted. See procedure FindMajorIncidents.\nPolicy: CP-28\nIs a kind of: mp:Outage\nProperties from it: none declared\nLeads to: mp:Outage (CP-18)\nWorked out from: mp:CriticalService, mp:Outage (CP-18), mp:takesDown (CP-14)\nUsed by procedures: mp:FindMajorIncidents\n\n## mp:Incident: Incident\nKinds of it: mp:CosmeticFault, mp:ExcusedIncident, mp:Outage, mp:Slowdown, mp:UnclosedIncident\nProperties from it: mp:failed, mp:impairs, mp:takesDown\nProperties pointing to it: mp:supportAffectedBy (TM-04)\nLeads to: mp:UnclosedIncident (CP-29), mp:supportAffectedBy (TM-04)\nWorked out from: mp:CosmeticFault (CP-18), mp:ExcusedIncident (CP-20), mp:Outage (CP-18), mp:Slowdown (CP-18), mp:UnclosedIncident (CP-29)\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\nOther matches: mp:ExcusedIncident, mp:FindAffectedCustomers, mp:CalculateUptime, mp:failed, mp:BetaFeature, mp:CommittedFeature, mp:UnplacedWorkspace, mp:SandboxWorkspace, mp:ProtectedWindow",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 1.8,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "incident affected customer"
+   },
+   "output": "## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:ProductAffectedCustomer: Affected customer (Product)\nAlso called: Product affected customer, affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\nmp:area: Team definitions\n\n## mp:supportAffectedBy: Affected customer (Support Operations)\nAlso called: Support Operations affected customer, affected customer\nTo Support Operations, this means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-04\nLinks: mp:Customer -> mp:Incident\nExample: <account/AC-1001> mp:supportAffectedBy <incident/INC-0122-04>\nWorked out from: mp:Customer (CP-01), mp:Incident, mp:LiveWorkspace, mp:hasWorkspace, mp:homeRegion, mp:inRegion\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\nOther matches: mp:ExcusedIncident, mp:SupportMajorIncident, mp:Incident, mp:FindMajorIncidents, mp:ProductUptime, mp:LiveCustomer, mp:WindingDownCustomer, mp:Customer, mp:AccountManagementCustomer",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.7,
+   "kind": "thinking",
+   "text": "I'm defining what counts as a Support Ops major incident: an outage or slowdown lasting at least 30 minutes that takes down a tier 1 service, directly or through its dependencies, and the affected customers are live workspaces whose home region is in the incident's regions. Next I'll look at the sup_incidents data for June 2026.\n\n"
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT i.*, s.name, s.tier FROM sup_incidents i LEFT JOIN prod_services s ON s.service_key=i.service_key WHERE i.started_at LIKE '2026-06%' ORDER BY i.started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd | name | tier\nINC-0602-28 | Primary datastore down | sv-store | uk | outage | 2026-06-02T08:50 | 2026-06-02T11:50 | CHG | Primary datastore | 1\nINC-0607-29 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-06-07T03:50 | 2026-06-07T09:00 | EXT | Shift sync | 1\nINC-0611-30 | Leave ledger slow | sv-leave | us,ap | degraded | 2026-06-11T10:50 | 2026-06-11T11:25 | SUP | Leave ledger | 2\nINC-0620-31 | File exporter display fault | sv-export | uk,us | cosmetic | 2026-06-20T06:40 | 2026-06-20T09:40 | BUG | File exporter | 2\nINC-0622-32 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-06-22T07:50 | 2026-06-22T09:25 | CHG | Event queue | 1\nINC-0630-33 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-06-30T15:50 | 2026-06-30T16:40 | BUG | Document store | 2\n(6 rows)",
+   "failed": false,
+   "ms": 27
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 8.5,
+   "kind": "thinking",
+   "text": "I need to figure out which June incidents take down a tier 1 service, either directly or through a dependency chain. I'll look up how takesDown is defined in the ontology and what the hard versus soft chain rules are, then start filtering the candidates by duration.\n\nI'm checking the remaining June candidates against the tier 1 dependency chains. The sv-sync, sv-store and sv-queue outages are direct hits. The sv-leave slowdown matters only if sv-pay, which depends on it hard, counts as taken down. For sv-files, I need to trace whether sv-export, sv-lake and sv-dash pick up the failure.\n\nI'm working through the chain rule for sv-files: it may reach sv-dash through sv-export and sv-lake, so I need to check whether soft links count in CP-14 before deciding.\n\n"
+  },
+  {
+   "at": 8.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "takesDown"
+   },
+   "output": "## mp:takesDown: takes down\nEvery service hit, directly or through the chain.\nPolicy: CP-14\nLinks: mp:Incident -> mp:Service\nExample: <incident/INC-0122-04> mp:takesDown <service/sv-pay>\nLeads to: mp:CriticalOutage (CP-28), mp:SupportMajorIncident (TM-05), mp:impairs (CP-15)\nWorked out from: mp:failed, mp:propsUp\n\n## mp:prefers: prefers\nAlso called: soft dependency\nLosing the other service does not take this one down.\nLinks: mp:Service -> mp:Service\nExample: <service/sv-search> mp:prefers <service/sv-dir>\n\n## mp:CriticalOutage: Critical outage\nAn outage that takes down a critical service, directly or through the chain. Not every one is a major incident: that also depends on how long it lasted. See procedure FindMajorIncidents.\nPolicy: CP-28\nIs a kind of: mp:Outage\nProperties from it: none declared\nLeads to: mp:Outage (CP-18)\nWorked out from: mp:CriticalService, mp:Outage (CP-18), mp:takesDown (CP-14)\nUsed by procedures: mp:FindMajorIncidents\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:SupportMajorIncident: Major incident (Support Operations)\nAlso called: Support Operations major incident, major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nProperties from it: none declared\nWorked out from: mp:CriticalService, mp:endedAt, mp:impact, mp:startedAt, mp:takesDown (CP-14)\n\nOther matches: mp:lifecycle, mp:propsUp, mp:Customer, mp:FindGoverningAgreement, mp:CalculateCredit, mp:CalculateUptime, mp:AccountManagementCustomer",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 8.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "Slowdown"
+   },
+   "output": "## mp:Slowdown: Slowdown\nAlso called: degraded\nCounts at half its length, after taking off maintenance.\nPolicy: CP-18\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:impact\nUsed by procedures: mp:CalculateUptime\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\n## mp:ProductUptime: Uptime (Product)\nAlso called: Product uptime, uptime\nTo Product, this means the shared calculation, with Product's affected customers, except that every cause counts, maintenance is never taken off, and a slowdown counts in full. A cosmetic fault still counts for nothing. The regions compared are those of all the customer's workspaces, sandbox included. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-08\nmp:area: Team definitions\n\n## mp:SupportMajorIncident: Major incident (Support Operations)\nAlso called: Support Operations major incident, major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nProperties from it: none declared\nWorked out from: mp:CriticalService, mp:endedAt, mp:impact, mp:startedAt, mp:takesDown (CP-14)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.5,
+   "kind": "thinking",
+   "text": "I'm checking the graph for which relations, takesDown and propsUp, apply here. I'll query for incidents, plus the supportMajorIncident and supportAffectedBy links.\n\n"
+  },
+  {
+   "at": 11.6,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?svc WHERE { ?inc mp:takesDown ?svc . FILTER(STRSTARTS(STR(?inc),\"http\") ) } LIMIT 200"
+   },
+   "output": "inc | svc\n<incident/INC-0122-04> | <service/sv-pay>\n<incident/INC-0512-24> | <service/sv-pay>\n<incident/INC-0602-28> | <service/sv-pay>\n<incident/INC-0602-28> | <service/sv-api>\n<incident/INC-0602-28> | <service/sv-assist>\n<incident/INC-0622-32> | <service/sv-pay>\n<incident/INC-0722-37> | <service/sv-pay>\n<incident/INC-0829-44> | <service/sv-pay>\n<incident/INC-0909-46> | <service/sv-pay>\n<incident/INC-0909-46> | <service/sv-api>\n<incident/INC-0909-46> | <service/sv-assist>\n<incident/INC-1014-53> | <service/sv-pay>\n<incident/INC-1112-58> | <service/sv-pay>\n<incident/INC-1122-60> | <service/sv-pay>\n<incident/INC-0122-04> | <service/sv-email>\n<incident/INC-0122-04> | <service/sv-sms>\n<incident/INC-0122-04> | <service/sv-push>\n<incident/INC-0122-04> | <service/sv-swap>\n<incident/INC-0122-04> | <service/sv-clock>\n<incident/INC-0312-13> | <service/sv-pay>\n<incident/INC-0408-18> | <service/sv-pay>\n<incident/INC-0415-19> | <service/sv-api>\n<incident/INC-0427-21> | <service/sv-pay>\n<incident/INC-0512-24> | <service/sv-email>\n<incident/INC-0512-24> | <service/sv-sms>\n<incident/INC-0512-24> | <service/sv-push>\n<incident/INC-0512-24> | <service/sv-swap>\n<incident/INC-0512-24> | <service/sv-clock>\n<incident/INC-0515-25> | <service/sv-api>\n<incident/INC-0527-27> | <service/sv-pay>\n<incident/INC-0602-28> | <service/sv-rules>\n<incident/INC-0602-28> | <service/sv-leave>\n<incident/INC-0602-28> | <service/sv-rota>\n<incident/INC-0602-28> | <service/sv-gate>\n<incident/INC-0607-29> | <service/sv-pay>\n<incident/INC-0622-32> | <service/sv-email>\n<incident/INC-0622-32> | <service/sv-sms>\n<incident/INC-0622-32> | <service/sv-push>\n<incident/INC-0622-32> | <service/sv-swap>\n<incident/INC-0622-32> | <service/sv-clock>\n<incident/INC-0722-37> | <service/sv-email>\n<incident/INC-0722-37> | <service/sv-sms>\n<incident/INC-0722-37> | <service/sv-push>\n<incident/INC-0722-37> | <service/sv-swap>\n<incident/INC-0722-37> | <service/sv-clock>\n<incident/INC-0829-44> | <service/sv-email>\n<incident/INC-0829-44> | <service/sv-sms>\n<incident/INC-0829-44> | <service/sv-push>\n<incident/INC-0829-44> | <service/sv-swap>\n<incident/INC-0829-44> | <service/sv-clock>\n<incident/INC-0831-45> | <service/sv-assist>\n<incident/INC-0831-45> | <service/sv-pay>\n<incident/INC-0909-46> | <service/sv-rules>\n<incident/INC-0909-46> | <service/sv-leave>\n<incident/INC-0909-46> | <service/sv-rota>\n<incident/INC-0909-46> | <service/sv-gate>\n<incident/INC-1008-52> | <service/sv-api>\n<incident/INC-1014-53> | <service/sv-email>\n<incident/INC-1014-53> | <service/sv-sms>\n<incident/INC-1014-53> | <service/sv-push>\n<incident/INC-1014-53> | <service/sv-swap>\n<incident/INC-1014-53> | <service/sv-clock>\n<incident/INC-1105-57> | <service/sv-pay>\n<incident/INC-1112-58> | <service/sv-email>\n<incident/INC-1112-58> | <service/sv-sms>\n<incident/INC-1112-58> | <service/sv-push>\n<incident/INC-1112-58> | <service/sv-swap>\n<incident/INC-1112-58> | <service/sv-clock>\n<incident/INC-1122-60> | <service/sv-email>\n<incident/INC-1122-60> | <service/sv-sms>\n<incident/INC-1122-60> | <service/sv-push>\n<incident/INC-1122-60> | <service/sv-swap>\n<incident/INC-1122-60> | <service/sv-clock>\n<incident/INC-0122-04> | <service/sv-sync>\n<incident/INC-0122-04> | <service/sv-notify>\n<incident/INC-0122-04> | <service/sv-audit>\n<incident/INC-0122-04> | <service/sv-hooks>\n<incident/INC-0130-05> | <service/sv-export>\n<incident/INC-0220-09> | <service/sv-pay>\n<incident/INC-0312-13> | <service/sv-clock>\n<incident/INC-0312-13> | <service/sv-swap>\n<incident/INC-0402-17> | <service/sv-pay>\n<incident/INC-0408-18> | <service/sv-clock>\n<incident/INC-0408-18> | <service/sv-swap>\n<incident/INC-0415-19> | <service/sv-gate>\n<incident/INC-0418-20> | <service/sv-pay>\n<incident/INC-0427-21> | <service/sv-clock>\n<incident/INC-0427-21> | <service/sv-swap>\n<incident/INC-0512-24> | <service/sv-sync>\n<incident/INC-0512-24> | <service/sv-notify>\n<incident/INC-0512-24> | <service/sv-audit>\n<incident/INC-0512-24> | <service/sv-hooks>\n<incident/INC-0515-25> | <service/sv-gate>\n<incident/INC-0527-27> | <service/sv-clock>\n<incident/INC-0527-27> | <service/sv-swap>\n<incident/INC-0602-28> | <service/sv-ident>\n<incident/INC-0602-28> | <service/sv-dir>\n<incident/INC-0607-29> | <service/sv-clock>\n<incident/INC-0607-29> | <service/sv-swap>\n<incident/INC-0611-30> | <service/sv-pay>\n<incident/INC-0622-32> | <service/sv-sync>\n<incident/INC-0622-32> | <service/sv-notify>\n<incident/INC-0622-32> | <service/sv-audit>\n<incident/INC-0622-32> | <service/sv-hooks>\n<incident/INC-0630-33> | <service/sv-export>\n<incident/INC-0714-36> | <service/sv-pay>\n<incident/INC-0722-37> | <service/sv-sync>\n<incident/INC-0722-37> | <service/sv-notify>\n<incident/INC-0722-37> | <service/sv-audit>\n<incident/INC-0722-37> | <service/sv-hooks>\n<incident/INC-0724-38> | <service/sv-export>\n<incident/INC-0802-39> | <service/sv-export>\n<incident/INC-0822-43> | <service/sv-api>\n<incident/INC-0829-44> | <service/sv-sync>\n<incident/INC-0829-44> | <service/sv-notify>\n<incident/INC-0829-44> | <service/sv-audit>\n<incident/INC-0829-44> | <service/sv-hooks>\n<incident/INC-0831-45> | <service/sv-rota>\n<incident/INC-0831-45> | <service/sv-leave>\n<incident/INC-0831-45> | <service/sv-rules>\n<incident/INC-0909-46> | <service/sv-ident>\n<incident/INC-0909-46> | <service/sv-dir>\n<incident/INC-0922-49> | <service/sv-pay>\n<incident/INC-0928-50> | <service/sv-push>\n<incident/INC-0928-50> | <service/sv-sms>\n<incident/INC-0928-50> | <service/sv-email>\n<incident/INC-1008-52> | <service/sv-gate>\n<incident/INC-1014-53> | <service/sv-sync>\n<incident/INC-1014-53> | <service/sv-notify>\n<incident/INC-1014-53> | <service/sv-audit>\n<incident/INC-1014-53> | <service/sv-hooks>\n<incident/INC-1019-54> | <service/sv-push>\n<incident/INC-1019-54> | <service/sv-sms>\n<incident/INC-1019-54> | <service/sv-email>\n<incident/INC-1105-57> | <service/sv-clock>\n<incident/INC-1105-57> | <service/sv-swap>\n<incident/INC-1112-58> | <service/sv-sync>\n<incident/INC-1112-58> | <service/sv-notify>\n<incident/INC-1112-58> | <service/sv-audit>\n<incident/INC-1112-58> | <service/sv-hooks>\n<incident/INC-1122-60> | <service/sv-sync>\n<incident/INC-1122-60> | <service/sv-notify>\n<incident/INC-1122-60> | <service/sv-audit>\n<incident/INC-1122-60> | <service/sv-hooks>\n<incident/INC-0108-01> | <service/sv-pay>\n<incident/INC-0113-02> | <service/sv-pay>\n<incident/INC-0116-03> | <service/sv-geo>\n<incident/INC-0122-04> | <service/sv-queue>\n<incident/INC-0130-05> | <service/sv-files>\n<incident/INC-0203-06> | <service/sv-pay>\n<incident/INC-0208-07> | <service/sv-trans>\n<incident/INC-0215-08> | <service/sv-assist>\n<incident/INC-0220-09> | <service/sv-leave>\n<incident/INC-0225-10> | <service/sv-search>\n<incident/INC-0302-11> | <service/sv-search>\n<incident/INC-0307-12> | <service/sv-search>\n<incident/INC-0312-13> | <service/sv-sync>\n<incident/INC-0318-14> | <service/sv-sms>\n<incident/INC-0325-15> | <service/sv-pay>\n<incident/INC-0330-16> | <service/sv-export>\n<incident/INC-0402-17> | <service/sv-clock>\n<incident/INC-0408-18> | <service/sv-sync>\n<incident/INC-0415-19> | <service/sv-ident>\n<incident/INC-0418-20> | <service/sv-clock>\n<incident/INC-0427-21> | <service/sv-sync>\n<incident/INC-0502-22> | <service/sv-api>\n<incident/INC-0505-23> | <service/sv-weather>\n<incident/INC-0512-24> | <service/sv-queue>\n<incident/INC-0515-25> | <service/sv-ident>\n<incident/INC-0521-26> | <service/sv-export>\n<incident/INC-0527-27> | <service/sv-sync>\n<incident/INC-0602-28> | <service/sv-store>\n<incident/INC-0607-29> | <service/sv-sync>\n<incident/INC-0611-30> | <service/sv-leave>\n<incident/INC-0620-31> | <service/sv-export>\n<incident/INC-0622-32> | <service/sv-queue>\n<incident/INC-0630-33> | <service/sv-files>\n<incident/INC-0704-34> | <service/sv-trans>\n<incident/INC-0710-35> | <service/sv-api>\n<incident/INC-0714-36> | <service/sv-leave>\n<incident/INC-0722-37> | <service/sv-queue>\n<incident/INC-0724-38> | <service/sv-files>\n<incident/INC-0802-39> | <service/sv-files>\n<incident/INC-0804-40> | <service/sv-export>\n<incident/INC-0812-41> | <service/sv-export>\n<incident/INC-0818-42> | <service/sv-weather>\n<incident/INC-0822-43> | <service/sv-gate>\n<incident/INC-0829-44> | <service/sv-queue>\n<incident/INC-0831-45> | <service/sv-dir>\n<incident/INC-0909-46> | <service/sv-store>\n<incident/INC-0911-47> | <service/sv-assist>\n<incident/INC-0917-48> | <service/sv-export>\n<incident/INC-0922-49> | <service/sv-clock>\n<incident/INC-0928-50> | <service/sv-notify>\n<incident/INC-1003-51> | <service/sv-geo>\n<incident/INC-1008-52> | <service/sv-ident>\n<incident/INC-1014-53> | <service/sv-queue>\n<incident/INC-1019-54> | <service/sv-notify>\n<incident/INC-1026-55> | <service/sv-geo>\n<incident/INC-1101-56> | <service/sv-weather>\n(200 rows)",
+   "failed": false,
+   "ms": 1077
+  },
+  {
+   "at": 11.6,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?cust WHERE { ?cust mp:supportAffectedBy ?inc } LIMIT 200"
+   },
+   "output": "inc | cust\n<incident/INC-0122-04> | <account/AC-1001>\n<incident/INC-0130-05> | <account/AC-1001>\n<incident/INC-0203-06> | <account/AC-1001>\n<incident/INC-0208-07> | <account/AC-1001>\n<incident/INC-0215-08> | <account/AC-1001>\n<incident/INC-0220-09> | <account/AC-1001>\n<incident/INC-0225-10> | <account/AC-1001>\n<incident/INC-0330-16> | <account/AC-1001>\n<incident/INC-0408-18> | <account/AC-1001>\n<incident/INC-0415-19> | <account/AC-1001>\n<incident/INC-0418-20> | <account/AC-1001>\n<incident/INC-0427-21> | <account/AC-1001>\n<incident/INC-0505-23> | <account/AC-1001>\n<incident/INC-0512-24> | <account/AC-1001>\n<incident/INC-0515-25> | <account/AC-1001>\n<incident/INC-0521-26> | <account/AC-1001>\n<incident/INC-0607-29> | <account/AC-1001>\n<incident/INC-0611-30> | <account/AC-1001>\n<incident/INC-0622-32> | <account/AC-1001>\n<incident/INC-0630-33> | <account/AC-1001>\n<incident/INC-0704-34> | <account/AC-1001>\n<incident/INC-0714-36> | <account/AC-1001>\n<incident/INC-0724-38> | <account/AC-1001>\n<incident/INC-0812-41> | <account/AC-1001>\n<incident/INC-0829-44> | <account/AC-1001>\n<incident/INC-0831-45> | <account/AC-1001>\n<incident/INC-0917-48> | <account/AC-1001>\n<incident/INC-0928-50> | <account/AC-1001>\n<incident/INC-1003-51> | <account/AC-1001>\n<incident/INC-1008-52> | <account/AC-1001>\n<incident/INC-1019-54> | <account/AC-1001>\n<incident/INC-1105-57> | <account/AC-1001>\n<incident/INC-1112-58> | <account/AC-1001>\n<incident/INC-1116-59> | <account/AC-1001>\n<incident/INC-1122-60> | <account/AC-1001>\n<incident/INC-0116-03> | <account/AC-1003>\n<incident/INC-0122-04> | <account/AC-1003>\n<incident/INC-0130-05> | <account/AC-1003>\n<incident/INC-0203-06> | <account/AC-1003>\n<incident/INC-0208-07> | <account/AC-1003>\n<incident/INC-0220-09> | <account/AC-1003>\n<incident/INC-0302-11> | <account/AC-1003>\n<incident/INC-0307-12> | <account/AC-1003>\n<incident/INC-0325-15> | <account/AC-1003>\n<incident/INC-0408-18> | <account/AC-1003>\n<incident/INC-0415-19> | <account/AC-1003>\n<incident/INC-0418-20> | <account/AC-1003>\n<incident/INC-0427-21> | <account/AC-1003>\n<incident/INC-0512-24> | <account/AC-1003>\n<incident/INC-0521-26> | <account/AC-1003>\n<incident/INC-0607-29> | <account/AC-1003>\n<incident/INC-0622-32> | <account/AC-1003>\n<incident/INC-0630-33> | <account/AC-1003>\n<incident/INC-0714-36> | <account/AC-1003>\n<incident/INC-0724-38> | <account/AC-1003>\n<incident/INC-0802-39> | <account/AC-1003>\n<incident/INC-0812-41> | <account/AC-1003>\n<incident/INC-0818-42> | <account/AC-1003>\n<incident/INC-0829-44> | <account/AC-1003>\n<incident/INC-0911-47> | <account/AC-1003>\n<incident/INC-0917-48> | <account/AC-1003>\n<incident/INC-0928-50> | <account/AC-1003>\n<incident/INC-1003-51> | <account/AC-1003>\n<incident/INC-1008-52> | <account/AC-1003>\n<incident/INC-1105-57> | <account/AC-1003>\n<incident/INC-1112-58> | <account/AC-1003>\n<incident/INC-1116-59> | <account/AC-1003>\n<incident/INC-0116-03> | <account/AC-1004>\n<incident/INC-0122-04> | <account/AC-1004>\n<incident/INC-0130-05> | <account/AC-1004>\n<incident/INC-0203-06> | <account/AC-1004>\n<incident/INC-0208-07> | <account/AC-1004>\n<incident/INC-0220-09> | <account/AC-1004>\n<incident/INC-0302-11> | <account/AC-1004>\n<incident/INC-0307-12> | <account/AC-1004>\n<incident/INC-0325-15> | <account/AC-1004>\n<incident/INC-0408-18> | <account/AC-1004>\n<incident/INC-0415-19> | <account/AC-1004>\n<incident/INC-0418-20> | <account/AC-1004>\n<incident/INC-0427-21> | <account/AC-1004>\n<incident/INC-0512-24> | <account/AC-1004>\n<incident/INC-0521-26> | <account/AC-1004>\n<incident/INC-0607-29> | <account/AC-1004>\n<incident/INC-0622-32> | <account/AC-1004>\n<incident/INC-0630-33> | <account/AC-1004>\n<incident/INC-0714-36> | <account/AC-1004>\n<incident/INC-0724-38> | <account/AC-1004>\n<incident/INC-0802-39> | <account/AC-1004>\n<incident/INC-0812-41> | <account/AC-1004>\n<incident/INC-0818-42> | <account/AC-1004>\n<incident/INC-0829-44> | <account/AC-1004>\n<incident/INC-0911-47> | <account/AC-1004>\n<incident/INC-0917-48> | <account/AC-1004>\n<incident/INC-0928-50> | <account/AC-1004>\n<incident/INC-1003-51> | <account/AC-1004>\n<incident/INC-1008-52> | <account/AC-1004>\n<incident/INC-1105-57> | <account/AC-1004>\n<incident/INC-1112-58> | <account/AC-1004>\n<incident/INC-1116-59> | <account/AC-1004>\n<incident/INC-0108-01> | <account/AC-1005>\n<incident/INC-0113-02> | <account/AC-1005>\n<incident/INC-0122-04> | <account/AC-1005>\n<incident/INC-0130-05> | <account/AC-1005>\n<incident/INC-0203-06> | <account/AC-1005>\n<incident/INC-0208-07> | <account/AC-1005>\n<incident/INC-0220-09> | <account/AC-1005>\n<incident/INC-0312-13> | <account/AC-1005>\n<incident/INC-0402-17> | <account/AC-1005>\n<incident/INC-0415-19> | <account/AC-1005>\n<incident/INC-0418-20> | <account/AC-1005>\n<incident/INC-0427-21> | <account/AC-1005>\n<incident/INC-0512-24> | <account/AC-1005>\n<incident/INC-0521-26> | <account/AC-1005>\n<incident/INC-0527-27> | <account/AC-1005>\n<incident/INC-0602-28> | <account/AC-1005>\n<incident/INC-0607-29> | <account/AC-1005>\n<incident/INC-0620-31> | <account/AC-1005>\n<incident/INC-0622-32> | <account/AC-1005>\n<incident/INC-0630-33> | <account/AC-1005>\n<incident/INC-0710-35> | <account/AC-1005>\n<incident/INC-0724-38> | <account/AC-1005>\n<incident/INC-0804-40> | <account/AC-1005>\n<incident/INC-0812-41> | <account/AC-1005>\n<incident/INC-0822-43> | <account/AC-1005>\n<incident/INC-0829-44> | <account/AC-1005>\n<incident/INC-0909-46> | <account/AC-1005>\n<incident/INC-0917-48> | <account/AC-1005>\n<incident/INC-0922-49> | <account/AC-1005>\n<incident/INC-0928-50> | <account/AC-1005>\n<incident/INC-1003-51> | <account/AC-1005>\n<incident/INC-1008-52> | <account/AC-1005>\n<incident/INC-1026-55> | <account/AC-1005>\n<incident/INC-1101-56> | <account/AC-1005>\n<incident/INC-1105-57> | <account/AC-1005>\n<incident/INC-1112-58> | <account/AC-1005>\n<incident/INC-1116-59> | <account/AC-1005>\n<incident/INC-0122-04> | <account/AC-1006>\n<incident/INC-0130-05> | <account/AC-1006>\n<incident/INC-0203-06> | <account/AC-1006>\n<incident/INC-0208-07> | <account/AC-1006>\n<incident/INC-0215-08> | <account/AC-1006>\n<incident/INC-0220-09> | <account/AC-1006>\n<incident/INC-0225-10> | <account/AC-1006>\n<incident/INC-0330-16> | <account/AC-1006>\n<incident/INC-0408-18> | <account/AC-1006>\n<incident/INC-0415-19> | <account/AC-1006>\n<incident/INC-0418-20> | <account/AC-1006>\n<incident/INC-0427-21> | <account/AC-1006>\n<incident/INC-0505-23> | <account/AC-1006>\n<incident/INC-0512-24> | <account/AC-1006>\n<incident/INC-0515-25> | <account/AC-1006>\n<incident/INC-0521-26> | <account/AC-1006>\n<incident/INC-0607-29> | <account/AC-1006>\n<incident/INC-0611-30> | <account/AC-1006>\n<incident/INC-0622-32> | <account/AC-1006>\n<incident/INC-0630-33> | <account/AC-1006>\n<incident/INC-0704-34> | <account/AC-1006>\n<incident/INC-0714-36> | <account/AC-1006>\n<incident/INC-0724-38> | <account/AC-1006>\n<incident/INC-0812-41> | <account/AC-1006>\n<incident/INC-0829-44> | <account/AC-1006>\n<incident/INC-0831-45> | <account/AC-1006>\n<incident/INC-0917-48> | <account/AC-1006>\n<incident/INC-0928-50> | <account/AC-1006>\n<incident/INC-1003-51> | <account/AC-1006>\n<incident/INC-1008-52> | <account/AC-1006>\n<incident/INC-1019-54> | <account/AC-1006>\n<incident/INC-1105-57> | <account/AC-1006>\n<incident/INC-1112-58> | <account/AC-1006>\n<incident/INC-1116-59> | <account/AC-1006>\n<incident/INC-1122-60> | <account/AC-1006>\n<incident/INC-0116-03> | <account/AC-1007>\n<incident/INC-0122-04> | <account/AC-1007>\n<incident/INC-0130-05> | <account/AC-1007>\n<incident/INC-0203-06> | <account/AC-1007>\n<incident/INC-0208-07> | <account/AC-1007>\n<incident/INC-0220-09> | <account/AC-1007>\n<incident/INC-0302-11> | <account/AC-1007>\n<incident/INC-0307-12> | <account/AC-1007>\n<incident/INC-0325-15> | <account/AC-1007>\n<incident/INC-0408-18> | <account/AC-1007>\n<incident/INC-0415-19> | <account/AC-1007>\n<incident/INC-0418-20> | <account/AC-1007>\n<incident/INC-0427-21> | <account/AC-1007>\n<incident/INC-0512-24> | <account/AC-1007>\n<incident/INC-0521-26> | <account/AC-1007>\n<incident/INC-0607-29> | <account/AC-1007>\n<incident/INC-0622-32> | <account/AC-1007>\n<incident/INC-0630-33> | <account/AC-1007>\n<incident/INC-0714-36> | <account/AC-1007>\n<incident/INC-0724-38> | <account/AC-1007>\n<incident/INC-0802-39> | <account/AC-1007>\n<incident/INC-0812-41> | <account/AC-1007>\n<incident/INC-0818-42> | <account/AC-1007>\n<incident/INC-0829-44> | <account/AC-1007>\n<incident/INC-0911-47> | <account/AC-1007>\n<incident/INC-0917-48> | <account/AC-1007>\n<incident/INC-0928-50> | <account/AC-1007>\n<incident/INC-1003-51> | <account/AC-1007>\n<incident/INC-1008-52> | <account/AC-1007>\n(200 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 11.6,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc WHERE { ?inc a mp:SupportMajorIncident } LIMIT 200"
+   },
+   "output": "inc\n<incident/INC-0714-36>\n<incident/INC-0611-30>\n<incident/INC-0710-35>\n<incident/INC-0502-22>\n<incident/INC-0325-15>\n<incident/INC-0203-06>\n<incident/INC-1112-58>\n<incident/INC-0829-44>\n<incident/INC-0722-37>\n<incident/INC-0622-32>\n<incident/INC-0512-24>\n<incident/INC-0122-04>\n<incident/INC-0602-28>\n<incident/INC-0922-49>\n<incident/INC-0418-20>\n<incident/INC-0402-17>\n<incident/INC-0607-29>\n<incident/INC-0427-21>\n<incident/INC-0312-13>\n<incident/INC-0831-45>\n<incident/INC-0822-43>\n<incident/INC-1008-52>\n<incident/INC-0515-25>\n<incident/INC-0415-19>\n(24 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 16.7,
+   "kind": "thinking",
+   "text": "I'm going to pull the per-incident data directly, since the graph's supportAffectedBy list got cut off at 200 rows. The June major incidents so far are INC-0602-28, INC-0607-29, INC-0611-30, and INC-0622-32, and INC-0630-33 isn't on that list. I'm checking whether sv-export's chain reaches a tier 1 through sv-files.\n\nI'm working through whether the chain from sv-export reaches a tier 1 service, and concluding it doesn't, so the graph is right that INC-0630-33 isn't major. I'm also confirming INC-0611-30 counts as major because it takes down sv-pay for 35 minutes of degradation. Next I'm listing the regions each of the four major incidents touched, so I can count affected customers.\n\nI'm going to check each of the four major incidents separately, since the bulk query is capped at 200 rows and cut off the results. For each one I'll look at which customers' live workspaces sit in the affected regions, so I can count how many of the four hit each customer and see who reaches three or more.\n\n"
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?cust ?inc WHERE { ?cust mp:supportAffectedBy ?inc . VALUES ?inc { <incident/INC-0602-28> <incident/INC-0607-29> <incident/INC-0611-30> <incident/INC-0622-32> <incident/INC-0630-33> <incident/INC-0620-31> } } ORDER BY ?cust ?inc"
+   },
+   "output": "cust | inc\n<account/AC-1001> | <incident/INC-0607-29>\n<account/AC-1001> | <incident/INC-0611-30>\n<account/AC-1001> | <incident/INC-0622-32>\n<account/AC-1001> | <incident/INC-0630-33>\n<account/AC-1002> | <incident/INC-0607-29>\n<account/AC-1002> | <incident/INC-0622-32>\n<account/AC-1002> | <incident/INC-0630-33>\n<account/AC-1003> | <incident/INC-0607-29>\n<account/AC-1003> | <incident/INC-0622-32>\n<account/AC-1003> | <incident/INC-0630-33>\n<account/AC-1004> | <incident/INC-0607-29>\n<account/AC-1004> | <incident/INC-0622-32>\n<account/AC-1004> | <incident/INC-0630-33>\n<account/AC-1005> | <incident/INC-0602-28>\n<account/AC-1005> | <incident/INC-0607-29>\n<account/AC-1005> | <incident/INC-0620-31>\n<account/AC-1005> | <incident/INC-0622-32>\n<account/AC-1005> | <incident/INC-0630-33>\n<account/AC-1006> | <incident/INC-0607-29>\n<account/AC-1006> | <incident/INC-0611-30>\n<account/AC-1006> | <incident/INC-0622-32>\n<account/AC-1006> | <incident/INC-0630-33>\n<account/AC-1007> | <incident/INC-0607-29>\n<account/AC-1007> | <incident/INC-0622-32>\n<account/AC-1007> | <incident/INC-0630-33>\n<account/AC-1008> | <incident/INC-0607-29>\n<account/AC-1008> | <incident/INC-0611-30>\n<account/AC-1008> | <incident/INC-0620-31>\n<account/AC-1008> | <incident/INC-0622-32>\n<account/AC-1008> | <incident/INC-0630-33>\n<account/AC-1009> | <incident/INC-0607-29>\n<account/AC-1009> | <incident/INC-0611-30>\n<account/AC-1009> | <incident/INC-0620-31>\n<account/AC-1009> | <incident/INC-0622-32>\n<account/AC-1009> | <incident/INC-0630-33>\n<account/AC-1010> | <incident/INC-0607-29>\n<account/AC-1010> | <incident/INC-0611-30>\n<account/AC-1010> | <incident/INC-0622-32>\n<account/AC-1010> | <incident/INC-0630-33>\n<account/AC-1011> | <incident/INC-0607-29>\n<account/AC-1011> | <incident/INC-0611-30>\n<account/AC-1011> | <incident/INC-0620-31>\n<account/AC-1011> | <incident/INC-0622-32>\n<account/AC-1011> | <incident/INC-0630-33>\n<account/AC-1012> | <incident/INC-0607-29>\n<account/AC-1012> | <incident/INC-0611-30>\n<account/AC-1012> | <incident/INC-0620-31>\n<account/AC-1012> | <incident/INC-0622-32>\n<account/AC-1012> | <incident/INC-0630-33>\n<account/AC-1013> | <incident/INC-0602-28>\n<account/AC-1013> | <incident/INC-0607-29>\n<account/AC-1013> | <incident/INC-0620-31>\n<account/AC-1013> | <incident/INC-0622-32>\n<account/AC-1013> | <incident/INC-0630-33>\n<account/AC-1014> | <incident/INC-0607-29>\n<account/AC-1014> | <incident/INC-0622-32>\n<account/AC-1014> | <incident/INC-0630-33>\n<account/AC-1015> | <incident/INC-0607-29>\n<account/AC-1015> | <incident/INC-0622-32>\n<account/AC-1015> | <incident/INC-0630-33>\n<account/AC-1016> | <incident/INC-0607-29>\n<account/AC-1016> | <incident/INC-0611-30>\n<account/AC-1016> | <incident/INC-0620-31>\n<account/AC-1016> | <incident/INC-0622-32>\n<account/AC-1016> | <incident/INC-0630-33>\n<account/AC-1017> | <incident/INC-0602-28>\n<account/AC-1017> | <incident/INC-0607-29>\n<account/AC-1017> | <incident/INC-0620-31>\n<account/AC-1017> | <incident/INC-0622-32>\n<account/AC-1017> | <incident/INC-0630-33>\n<account/AC-1018> | <incident/INC-0607-29>\n<account/AC-1018> | <incident/INC-0611-30>\n<account/AC-1018> | <incident/INC-0620-31>\n<account/AC-1018> | <incident/INC-0622-32>\n<account/AC-1018> | <incident/INC-0630-33>\n<account/AC-1019> | <incident/INC-0602-28>\n<account/AC-1019> | <incident/INC-0607-29>\n<account/AC-1019> | <incident/INC-0620-31>\n<account/AC-1019> | <incident/INC-0622-32>\n<account/AC-1019> | <incident/INC-0630-33>\n<account/AC-1020> | <incident/INC-0607-29>\n<account/AC-1020> | <incident/INC-0622-32>\n<account/AC-1020> | <incident/INC-0630-33>\n<account/AC-1021> | <incident/INC-0607-29>\n<account/AC-1021> | <incident/INC-0622-32>\n<account/AC-1021> | <incident/INC-0630-33>\n<account/AC-1022> | <incident/INC-0602-28>\n<account/AC-1022> | <incident/INC-0607-29>\n<account/AC-1022> | <incident/INC-0620-31>\n<account/AC-1022> | <incident/INC-0622-32>\n<account/AC-1022> | <incident/INC-0630-33>\n<account/AC-1023> | <incident/INC-0607-29>\n<account/AC-1023> | <incident/INC-0611-30>\n<account/AC-1023> | <incident/INC-0620-31>\n<account/AC-1023> | <incident/INC-0622-32>\n<account/AC-1023> | <incident/INC-0630-33>\n<account/AC-1024> | <incident/INC-0602-28>\n<account/AC-1024> | <incident/INC-0607-29>\n<account/AC-1024> | <incident/INC-0620-31>\n<account/AC-1024> | <incident/INC-0622-32>\n<account/AC-1024> | <incident/INC-0630-33>\n<account/AC-1025> | <incident/INC-0607-29>\n<account/AC-1025> | <incident/INC-0622-32>\n<account/AC-1025> | <incident/INC-0630-33>\n<account/AC-1026> | <incident/INC-0607-29>\n<account/AC-1026> | <incident/INC-0622-32>\n<account/AC-1026> | <incident/INC-0630-33>\n<account/AC-1027> | <incident/INC-0607-29>\n<account/AC-1027> | <incident/INC-0611-30>\n<account/AC-1027> | <incident/INC-0620-31>\n<account/AC-1027> | <incident/INC-0622-32>\n<account/AC-1027> | <incident/INC-0630-33>\n<account/AC-1028> | <incident/INC-0607-29>\n<account/AC-1028> | <incident/INC-0611-30>\n<account/AC-1028> | <incident/INC-0622-32>\n<account/AC-1028> | <incident/INC-0630-33>\n<account/AC-1029> | <incident/INC-0602-28>\n<account/AC-1029> | <incident/INC-0607-29>\n<account/AC-1029> | <incident/INC-0620-31>\n<account/AC-1029> | <incident/INC-0622-32>\n<account/AC-1029> | <incident/INC-0630-33>\n<account/AC-1030> | <incident/INC-0602-28>\n<account/AC-1030> | <incident/INC-0607-29>\n<account/AC-1030> | <incident/INC-0620-31>\n<account/AC-1030> | <incident/INC-0622-32>\n<account/AC-1030> | <incident/INC-0630-33>\n<account/AC-1031> | <incident/INC-0607-29>\n<account/AC-1031> | <incident/INC-0611-30>\n<account/AC-1031> | <incident/INC-0622-32>\n<account/AC-1031> | <incident/INC-0630-33>\n<account/AC-1032> | <incident/INC-0607-29>\n<account/AC-1032> | <incident/INC-0622-32>\n<account/AC-1032> | <incident/INC-0630-33>\n<account/AC-1033> | <incident/INC-0607-29>\n<account/AC-1033> | <incident/INC-0611-30>\n<account/AC-1033> | <incident/INC-0622-32>\n<account/AC-1033> | <incident/INC-0630-33>\n<account/AC-1034> | <incident/INC-0607-29>\n<account/AC-1034> | <incident/INC-0622-32>\n<account/AC-1034> | <incident/INC-0630-33>\n<account/AC-1035> | <incident/INC-0607-29>\n<account/AC-1035> | <incident/INC-0622-32>\n<account/AC-1035> | <incident/INC-0630-33>\n<account/AC-1036> | <incident/INC-0602-28>\n<account/AC-1036> | <incident/INC-0607-29>\n<account/AC-1036> | <incident/INC-0620-31>\n<account/AC-1036> | <incident/INC-0622-32>\n<account/AC-1036> | <incident/INC-0630-33>\n<account/AC-1037> | <incident/INC-0607-29>\n<account/AC-1037> | <incident/INC-0611-30>\n<account/AC-1037> | <incident/INC-0620-31>\n<account/AC-1037> | <incident/INC-0622-32>\n<account/AC-1037> | <incident/INC-0630-33>\n<account/AC-1038> | <incident/INC-0602-28>\n<account/AC-1038> | <incident/INC-0607-29>\n<account/AC-1038> | <incident/INC-0620-31>\n<account/AC-1038> | <incident/INC-0622-32>\n<account/AC-1038> | <incident/INC-0630-33>\n<account/AC-1039> | <incident/INC-0602-28>\n<account/AC-1039> | <incident/INC-0607-29>\n<account/AC-1039> | <incident/INC-0620-31>\n<account/AC-1039> | <incident/INC-0622-32>\n<account/AC-1039> | <incident/INC-0630-33>\n<account/AC-1040> | <incident/INC-0607-29>\n<account/AC-1040> | <incident/INC-0611-30>\n<account/AC-1040> | <incident/INC-0620-31>\n<account/AC-1040> | <incident/INC-0622-32>\n<account/AC-1040> | <incident/INC-0630-33>\n<account/AC-1041> | <incident/INC-0607-29>\n<account/AC-1041> | <incident/INC-0622-32>\n<account/AC-1041> | <incident/INC-0630-33>\n<account/AC-1042> | <incident/INC-0602-28>\n<account/AC-1042> | <incident/INC-0607-29>\n<account/AC-1042> | <incident/INC-0620-31>\n<account/AC-1042> | <incident/INC-0622-32>\n<account/AC-1042> | <incident/INC-0630-33>\n<account/AC-1043> | <incident/INC-0607-29>\n<account/AC-1043> | <incident/INC-0611-30>\n<account/AC-1043> | <incident/INC-0620-31>\n<account/AC-1043> | <incident/INC-0622-32>\n<account/AC-1043> | <incident/INC-0630-33>\n<account/AC-1044> | <incident/INC-0607-29>\n<account/AC-1044> | <incident/INC-0611-30>\n<account/AC-1044> | <incident/INC-0620-31>\n<account/AC-1044> | <incident/INC-0622-32>\n<account/AC-1044> | <incident/INC-0630-33>\n<account/AC-1045> | <incident/INC-0602-28>\n<account/AC-1045> | <incident/INC-0607-29>\n<account/AC-1045> | <incident/INC-0620-31>\n<account/AC-1045> | <incident/INC-0622-32>\n<account/AC-1045> | <incident/INC-0630-33>\n<account/AC-1046> | <incident/INC-0607-29>\n<account/AC-1046> | <incident/INC-0611-30>\n<account/AC-1046> | <incident/INC-0622-32>\n<account/AC-1046> | <incident/INC-0630-33>\n<account/AC-1047> | <incident/INC-0607-29>\n<account/AC-1047> | <incident/INC-0611-30>\n<account/AC-1047> | <incident/INC-0620-31>\n<account/AC-1047> | <incident/INC-0622-32>\n<account/AC-1047> | <incident/INC-0630-33>\n(only the first 200 rows are shown)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 16.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "LiveWorkspace"
+   },
+   "output": "## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace, mp:supportAffectedBy (TM-04)\nWorked out from: mp:environment\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:AccountManagementCustomer (TM-10), mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:SandboxWorkspace: Sandbox workspace\nAlso called: test workspace, trial workspace\nNever counts for incident impact or response targets.\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:SandboxCase (CP-25), mp:Workspace\nWorked out from: mp:environment\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:hasWorkspace: has workspace\nLinks: mp:Account -> mp:Workspace\nReverse: mp:workspaceOf\nExample: <account/AC-1001> mp:hasWorkspace <workspace/t-aldergrou-210>\nLeads to: mp:supportAffectedBy (TM-04), mp:workspaceOf\nWorked out from: mp:billedAs, mp:workspaceOf, mp:workspaceOn\nUsed by procedures: mp:FindAffectedCustomers\n\nOther matches: mp:workspaceOf, mp:workspaceOn, mp:UnplacedWorkspace, mp:FindAffectedCustomers, mp:lifecycle, mp:CalculateUptime, mp:supportAffectedBy, mp:ProductAffectedCustomer, mp:Customer",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 19.0,
+   "kind": "thinking",
+   "text": "The support graph's supportAffectedBy relation may be incomplete, though it comes from ontology inference. Computing the counts directly seems better, so I'll run a SPARQL GROUP BY over the four incidents to get one row per customer.\n\n"
+  },
+  {
+   "at": 19.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?cust (COUNT(DISTINCT ?inc) AS ?n) (GROUP_CONCAT(DISTINCT ?inc; separator=\",\") AS ?incs) WHERE { ?cust mp:supportAffectedBy ?inc . VALUES ?inc { <incident/INC-0602-28> <incident/INC-0607-29> <incident/INC-0611-30> <incident/INC-0622-32> } } GROUP BY ?cust HAVING (COUNT(DISTINCT ?inc) >= 3) ORDER BY ?cust"
+   },
+   "output": "cust | n | incs\n<account/AC-1001> | 3 | \n<account/AC-1005> | 3 | \n<account/AC-1006> | 3 | \n<account/AC-1008> | 3 | \n<account/AC-1009> | 3 | \n<account/AC-1010> | 3 | \n<account/AC-1011> | 3 | \n<account/AC-1012> | 3 | \n<account/AC-1013> | 3 | \n<account/AC-1016> | 3 | \n<account/AC-1017> | 3 | \n<account/AC-1018> | 3 | \n<account/AC-1019> | 3 | \n<account/AC-1022> | 3 | \n<account/AC-1023> | 3 | \n<account/AC-1024> | 3 | \n<account/AC-1027> | 3 | \n<account/AC-1028> | 3 | \n<account/AC-1029> | 3 | \n<account/AC-1030> | 3 | \n<account/AC-1031> | 3 | \n<account/AC-1033> | 3 | \n<account/AC-1036> | 3 | \n<account/AC-1037> | 3 | \n<account/AC-1038> | 3 | \n<account/AC-1039> | 3 | \n<account/AC-1040> | 3 | \n<account/AC-1042> | 3 | \n<account/AC-1043> | 3 | \n<account/AC-1044> | 3 | \n<account/AC-1045> | 3 | \n<account/AC-1046> | 3 | \n<account/AC-1047> | 3 | \n<account/AC-1048> | 4 | \n<account/AC-1049> | 3 | \n<account/AC-1050> | 3 | \n<account/AC-1051> | 3 | \n<account/AC-1052> | 3 | \n<account/AC-1053> | 3 | \n<account/AC-1054> | 3 | \n<account/AC-1055> | 3 | \n<account/AC-1057> | 3 | \n<account/AC-1059> | 3 | \n<account/AC-1060> | 3 | \n<account/AC-1061> | 3 | \n<account/AC-1062> | 3 | \n<account/AC-1063> | 3 | \n<account/AC-1065> | 3 | \n<account/AC-1066> | 3 | \n<account/AC-1067> | 3 | \n<account/AC-1068> | 3 | \n<account/AC-1069> | 3 | \n<account/AC-1070> | 3 | \n<account/AC-1071> | 3 | \n<account/AC-1072> | 3 | \n<account/AC-1073> | 3 | \n<account/AC-1074> | 3 | \n<account/AC-1075> | 3 | \n<account/AC-1077> | 3 | \n<account/AC-1078> | 3 | \n<account/AC-1080> | 4 | \n<account/AC-1081> | 3 | \n<account/AC-1082> | 3 | \n<account/AC-1083> | 3 | \n<account/AC-1084> | 3 | \n<account/AC-1085> | 3 | \n<account/AC-1087> | 3 | \n<account/AC-1089> | 4 | \n<account/AC-1092> | 3 | \n<account/AC-1093> | 3 | \n<account/AC-1094> | 3 | \n<account/AC-1097> | 3 | \n<account/AC-1098> | 3 | \n<account/AC-1099> | 3 | \n<account/AC-1100> | 3 | \n<account/AC-1101> | 3 | \n<account/AC-1102> | 3 | \n<account/AC-1103> | 3 | \n<account/AC-1108> | 3 | \n<account/AC-1110> | 3 | \n<account/AC-1111> | 4 | \n<account/AC-1114> | 3 | \n<account/AC-1115> | 3 | \n<account/AC-1116> | 3 | \n<account/AC-1119> | 3 | \n<account/AC-1120> | 3 | \n<account/AC-1121> | 3 | \n<account/AC-1123> | 3 | \n<account/AC-1124> | 3 | \n<account/AC-1126> | 3 | \n<account/AC-1127> | 3 | \n<account/AC-1128> | 3 | \n<account/AC-1129> | 3 | \n<account/AC-1130> | 3 | \n<account/AC-1132> | 3 | \n<account/AC-1133> | 3 | \n<account/AC-1134> | 3 | \n<account/AC-1136> | 4 | \n<account/AC-1138> | 3 | \n(99 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 19.1,
+   "kind": "tool",
+   "tool": "check_records",
+   "input": {
+    "ids": [
+     "INC-0602-28",
+     "INC-0607-29",
+     "INC-0611-30",
+     "INC-0622-32",
+     "INC-0630-33",
+     "INC-0620-31"
+    ]
+   },
+   "output": "INC-0602-28: no problems found\nINC-0607-29: no problems found\nINC-0611-30: no problems found\nINC-0622-32: no problems found\nINC-0630-33: no problems found\nINC-0620-31: no problems found",
+   "failed": false,
+   "ms": 14
+  },
+  {
+   "at": 22.0,
+   "kind": "thinking",
+   "text": "I'm checking the customer count, which looks like 99 or more, and confirming the 99 rows shown aren't truncated. I also want to verify whether the supportAffectedBy relation holds up, since it's inferred from each workspace's home region, so I'll cross-check it against the tenant data.\n\nI'm tracing the mapping from tenant to bill customer number to CRM account, and I'll check the ontology's live-environment assumption with a query. I also need to confirm the regions of the four incidents and whether INC-0611-30 meets the major-incident threshold, since sv-leave's 35 minutes of degradation passes 30 and it takes down tier1 sv-pay.\n\n"
+  },
+  {
+   "at": 22.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.crm_ref, COUNT(DISTINCT CASE WHEN i.inc_ref='INC-0602-28' THEN 1 END) ... FROM bill_customers c LIMIT 1"
+   },
+   "output": "OperationalError: near \".\": syntax error",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 22.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.env, t.home_region, COUNT(*) n FROM prod_tenants t GROUP BY 1,2"
+   },
+   "output": "env | home_region | n\nlive |  | 3\nlive | ap | 24\nlive | eu | 42\nlive | uk | 48\nlive | us | 38\nsandbox | ap | 8\nsandbox | eu | 8\nsandbox | uk | 8\nsandbox | us | 15\n(9 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 24.5,
+   "kind": "thinking",
+   "text": "Some live tenants have no home_region set, so they may be unplaced workspaces rather than affected ones. Next I'll cross-check with SQL, counting per customer how many of the four incidents match a live tenant in the same region, using a CASE expression.\n\n"
+  },
+  {
+   "at": 24.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH inc(ref, reg) AS (VALUES ('INC-0602-28','uk'),('INC-0607-29','uk'),('INC-0607-29','eu'),('INC-0607-29','us'),('INC-0607-29','ap'),('INC-0611-30','us'),('INC-0611-30','ap'),('INC-0622-32','uk'),('INC-0622-32','eu'),('INC-0622-32','us'),('INC-0622-32','ap')),\ncust AS (SELECT DISTINCT t.bill_cust_no, t.home_region reg FROM prod_tenants t WHERE t.env='live' AND t.home_region<>'' AND t.bill_cust_no IS NOT NULL),\nhits AS (SELECT DISTINCT c.bill_cust_no, i.ref FROM cust c JOIN inc i ON i.reg=c.reg)\nSELECT b.crm_ref, COUNT(*) n, (SELECT COUNT(*) FROM bill_customers) total FROM hits h JOIN bill_customers b ON b.cust_no=h.bill_cust_no GROUP BY b.crm_ref HAVING COUNT(*)>=3 ORDER BY b.crm_ref"
+   },
+   "output": "crm_ref | n | total\n | 6 | 144\nAC-1001 | 3 | 144\nAC-1005 | 3 | 144\nAC-1006 | 3 | 144\nAC-1008 | 3 | 144\nAC-1009 | 3 | 144\nAC-1010 | 3 | 144\nAC-1011 | 3 | 144\nAC-1012 | 3 | 144\nAC-1013 | 3 | 144\nAC-1016 | 3 | 144\nAC-1017 | 3 | 144\nAC-1018 | 3 | 144\nAC-1019 | 3 | 144\nAC-1022 | 3 | 144\nAC-1023 | 3 | 144\nAC-1024 | 3 | 144\nAC-1027 | 3 | 144\nAC-1028 | 3 | 144\nAC-1029 | 3 | 144\nAC-1030 | 3 | 144\nAC-1031 | 3 | 144\nAC-1033 | 3 | 144\nAC-1036 | 3 | 144\nAC-1037 | 3 | 144\nAC-1038 | 3 | 144\nAC-1039 | 3 | 144\nAC-1040 | 3 | 144\nAC-1042 | 3 | 144\nAC-1043 | 3 | 144\nAC-1044 | 3 | 144\nAC-1045 | 3 | 144\nAC-1046 | 3 | 144\nAC-1047 | 3 | 144\nAC-1048 | 4 | 144\nAC-1049 | 3 | 144\nAC-1050 | 3 | 144\nAC-1051 | 3 | 144\nAC-1052 | 3 | 144\nAC-1053 | 3 | 144\nAC-1054 | 3 | 144\nAC-1055 | 3 | 144\nAC-1057 | 3 | 144\nAC-1059 | 3 | 144\nAC-1060 | 3 | 144\nAC-1061 | 3 | 144\nAC-1062 | 3 | 144\nAC-1063 | 3 | 144\nAC-1065 | 3 | 144\nAC-1066 | 3 | 144\nAC-1067 | 3 | 144\nAC-1068 | 3 | 144\nAC-1069 | 3 | 144\nAC-1070 | 3 | 144\nAC-1071 | 3 | 144\nAC-1072 | 3 | 144\nAC-1073 | 3 | 144\nAC-1074 | 3 | 144\nAC-1075 | 3 | 144\nAC-1077 | 3 | 144\nAC-1078 | 3 | 144\nAC-1080 | 4 | 144\nAC-1081 | 3 | 144\nAC-1082 | 3 | 144\nAC-1083 | 3 | 144\nAC-1084 | 3 | 144\nAC-1085 | 3 | 144\nAC-1087 | 3 | 144\nAC-1089 | 4 | 144\nAC-1092 | 3 | 144\nAC-1093 | 3 | 144\nAC-1094 | 3 | 144\nAC-1097 | 3 | 144\nAC-1098 | 3 | 144\nAC-1099 | 3 | 144\nAC-1100 | 3 | 144\nAC-1101 | 3 | 144\nAC-1102 | 3 | 144\nAC-1103 | 3 | 144\nAC-1106 | 3 | 144\nAC-1108 | 3 | 144\nAC-1110 | 3 | 144\nAC-1111 | 4 | 144\nAC-1114 | 3 | 144\nAC-1115 | 3 | 144\nAC-1116 | 3 | 144\nAC-1119 | 3 | 144\nAC-1120 | 3 | 144\nAC-1121 | 3 | 144\nAC-1123 | 3 | 144\nAC-1124 | 3 | 144\nAC-1126 | 3 | 144\nAC-1127 | 3 | 144\nAC-1128 | 3 | 144\nAC-1129 | 3 | 144\nAC-1130 | 3 | 144\nAC-1132 | 3 | 144\nAC-1133 | 3 | 144\nAC-1134 | 3 | 144\nAC-1136 | 4 | 144\nAC-1137 | 3 | 144\nAC-1138 | 3 | 144\n(102 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 30.6,
+   "kind": "thinking",
+   "text": "I'm noticing a mismatch: the SQL output includes AC-1137 and AC-1106 but skips a run of other AC IDs, so I should check whether the bill_cust_no to crm_ref mapping is the cause. I also need to account for the six hits with a blank crm_ref, which may be customers with no CRM link, and then compare against the graph's list.\n\nI'm checking the graph's AC-IDs against the SQL output, and most of the shared IDs match at two hits each. AC-1106 shows up in the SQL results but not in the graph's grouped list, and the graph list may not be complete, so I need to confirm that before I call it a real difference.\n\nI'm comparing the remaining graph IDs against the SQL output, and the only extras on the SQL side are AC-1106 and AC-1137. That leaves the question of whether the graph's grouped list is complete or whether the mapping through bill_customers is dropping them.\n\nI'm finding that the SQL join through bill_customers may be the source of the mismatch, since the crm_ref mapping could be wrong. I still need to account for the six hits with a blank crm_ref. I'll check AC-1106 and AC-1137 directly by looking at their tenants and workspaces in the graph.\n\n"
+  },
+  {
+   "at": 30.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT b.cust_no, b.legal_name, b.crm_ref, t.tenant_key, t.label, t.home_region, t.env FROM bill_customers b LEFT JOIN prod_tenants t ON t.bill_cust_no=b.cust_no WHERE b.crm_ref IN ('AC-1106','AC-1137','AC-1048','AC-1001') OR b.crm_ref IS NULL OR b.crm_ref=''"
+   },
+   "output": "cust_no | legal_name | crm_ref | tenant_key | label | home_region | env\n50210 | ALDER GROUP BV | AC-1001 | t-aldergrou-210 | Alder Group | ap | live\n50539 | GARNET YARROW GROCERS INC | AC-1048 | t-garnetyar-539 | Garnet Yarrow Grocers | uk | live\n50539 | GARNET YARROW GROCERS INC | AC-1048 | t-garnetyar-539ap | Garnet Yarrow Grocers (AP) | ap | live\n50938 | CEDAR TAVERNS LTD |  | t-cedartave-938 | Cedar Taverns | ap | live\n50938 | CEDAR TAVERNS LTD |  | t-cedartave-938x | Cedar Taverns trial area | us | sandbox\n50945 | HAZEL CARE HOMES LTD | AC-1106 | t-hazelcare-945 | Hazel Care Homes | uk | live\n51120 | OTTER COURIERS INC |  | t-ottercour-120 | Otter Couriers | us | live\n51120 | OTTER COURIERS INC |  | t-ottercour-120x | Otter Couriers trial area | uk | sandbox\n51162 | UPTON NURSING | AC-1137 | t-uptonnurs-162 | Upton Nursing | us | live\n(9 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 30.6,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?ws ?reg ?env WHERE { ?acc mp:hasWorkspace ?ws . VALUES ?acc { <account/AC-1106> <account/AC-1137> <account/AC-1048> } OPTIONAL { ?ws mp:homeRegion ?reg } OPTIONAL { ?ws mp:environment ?env } }"
+   },
+   "output": "ws | reg | env\n<workspace/t-hazelcare-945> | <region/uk> | live\n<workspace/t-uptonnurs-162> | <region/us> | live\n<workspace/t-garnetyar-539ap> | <region/ap> | live\n<workspace/t-garnetyar-539> | <region/uk> | live\n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 34.5,
+   "kind": "thinking",
+   "text": "Hazel Care (AC-1106, uk live) and Upton (AC-1137, us live) both look like they should be affected under the rules, yet the graph didn't flag them. Hazel has three uk incidents (0602, 0607, 0622), so I'll check its supportAffectedBy in the graph directly. I also need to look at Cedar Taverns and Otter, which have no crm_ entries.\n\nI still need to sort out the customers with blank CRM references, since Cedar Taverns and Otter appear to be affected but have no account IDs to report. I'm also checking whether the blank-reference group is larger than those two and how many incidents each one has.\n\n"
+  },
+  {
+   "at": 34.5,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc WHERE { <account/AC-1106> mp:supportAffectedBy ?inc . }"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 34.5,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acc ?ws ?reg WHERE { ?acc mp:hasWorkspace ?ws . ?ws mp:homeRegion ?reg . VALUES ?acc { <account/AC-1106> <account/AC-1137> } }"
+   },
+   "output": "acc | ws | reg\n<account/AC-1106> | <workspace/t-hazelcare-945> | <region/uk>\n<account/AC-1137> | <workspace/t-uptonnurs-162> | <region/us>\n(2 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 34.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.acct_id, a.name, a.kind, a.lifecycle_cd FROM crm_accounts a WHERE a.acct_id IN ('AC-1001','AC-1106','AC-1137','AC-1048') OR a.name LIKE '%Cedar%' OR a.name LIKE '%Otter%'"
+   },
+   "output": "acct_id | name | kind | lifecycle_cd\nAC-1001 | Alder Group | customer | L\nAC-1020 | Cedar Group | customer | L\nAC-1021 | Cedar Ashby Freight | customer | L\nAC-1022 | Cedar Ember Warehousing | customer | L\nAC-1023 | Cedar Lomond Warehousing | customer | L\nAC-1024 | Cedar Corbel Couriers | customer | L\nAC-1025 | Cedar Barrow Couriers | customer | L\nAC-1026 | Cedar Quarry Warehousing | customer | L\nAC-1048 | Garnet Yarrow Grocers | customer | L\nAC-1058 | Hallam Otter Outfitters | customer | W\nAC-1105 | Cedar Taverns | customer | L\nAC-1106 | Hazel Care Homes | customer | X\nAC-1123 | Cedar Kitchens | customer | L\nAC-1131 | Otter Couriers | customer | L\nAC-1137 | Upton Nursing | customer | X\n(15 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 36.9,
+   "kind": "thinking",
+   "text": "I'm noticing that AC-1106 and AC-1137 are marked with lifecycle code X, and AC-1058 is W, which may explain why the graph skipped them. Cedar Taverns (AC-1105) and Otter Couriers (AC-1131) are L but have no crm_ref in bill_customers, so they aren't linked to CRM. I want to check what code X means in the ontology.\n\nI'll check how the ontology defines the \"Customer\" lifecycle, and I'll also look up the concept for lifecycle.\n\n"
+  },
+  {
+   "at": 36.9,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "lifecycle"
+   },
+   "output": "## mp:lifecycle: lifecycle code\nL live, W winding down, P prospect, X closed.\nLinks: mp:Account -> value\nExample: <account/AC-1154> mp:lifecycle P\nLeads to: mp:ClosedAccount, mp:LiveCustomer, mp:Prospect, mp:WindingDownCustomer\n\n## mp:FinanceCustomer: Customer (Finance)\nAlso called: Finance customer, customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nProperties from it: none declared\nWorked out from: mp:FinanceActiveSubscription (TM-02), mp:endedOn, mp:holds, mp:startedOn",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 36.9,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "mp:Customer"
+   },
+   "output": "## mp:Customer: Customer\nAlso called: client\nAn account marked as a customer that is live or winding down. Prospects, closed accounts, partners and internal test accounts are not customers.\nPolicy: CP-01\nIs a kind of: mp:Account\nProperties from it: mp:supportAffectedBy\nLeads to: mp:Account, mp:supportAffectedBy (TM-04)\nWorked out from: mp:LiveCustomer, mp:WindingDownCustomer\n\n## mp:AccountManagementCustomer: Customer (Account Management)\nAlso called: Account Management customer, customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nProperties from it: none declared\nWorked out from: mp:LiveCustomer\n\n## mp:FinanceCustomer: Customer (Finance)\nAlso called: Finance customer, customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nProperties from it: none declared\nWorked out from: mp:FinanceActiveSubscription (TM-02), mp:endedOn, mp:holds, mp:startedOn\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:AccountManagementCustomer (TM-10), mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\nOther matches: mp:ProductAffectedCustomer, mp:supportAffectedBy, mp:BillingRecord, https://marlpit.example/ontology, mp:FindAffectedCustomers, mp:ProductBreach, mp:Service, mp:Account, mp:ProductUptime",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 40.8,
+   "kind": "thinking",
+   "text": "I'm checking that the Support Ops definition of an affected customer matches the CP-01 Customer rule: live or winding-down, kind customer. AC-1106 and AC-1137 are closed, so they drop out, which explains why the graph leaves them off. Next I'll confirm the 99 grouped accounts are all live or winding-down customers, and I'm starting to look at AC-1058.\n\nI'm checking whether Hallam Otter Outfitters (AC-1058) is missing from the graph list, and it is, so it probably has no live workspace. Next I'm looking at the two customers with blank crm_ref values, Cedar Taverns (AC-1105) and Otter Couriers (AC-1131). Both have three live incidents by my count, so I want to see whether the graph links their workspaces.\n\n"
+  },
+  {
+   "at": 40.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acc ?ws ?reg ?env WHERE { VALUES ?acc { <account/AC-1105> <account/AC-1131> <account/AC-1058> } ?acc mp:hasWorkspace ?ws . OPTIONAL { ?ws mp:homeRegion ?reg } OPTIONAL { ?ws mp:environment ?env } }"
+   },
+   "output": "acc | ws | reg | env\n<account/AC-1058> | <workspace/t-hallamott-609x> | <region/uk> | sandbox\n<account/AC-1058> | <workspace/t-hallamott-609> | <region/eu> | live\n(2 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 40.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?cust ?inc WHERE { ?cust mp:supportAffectedBy ?inc . VALUES ?cust { <account/AC-1105> <account/AC-1131> <account/AC-1058> } }"
+   },
+   "output": "cust | inc\n<account/AC-1058> | <incident/INC-0116-03>\n<account/AC-1058> | <incident/INC-0122-04>\n<account/AC-1058> | <incident/INC-0130-05>\n<account/AC-1058> | <incident/INC-0203-06>\n<account/AC-1058> | <incident/INC-0208-07>\n<account/AC-1058> | <incident/INC-0220-09>\n<account/AC-1058> | <incident/INC-0302-11>\n<account/AC-1058> | <incident/INC-0307-12>\n<account/AC-1058> | <incident/INC-0325-15>\n<account/AC-1058> | <incident/INC-0408-18>\n<account/AC-1058> | <incident/INC-0415-19>\n<account/AC-1058> | <incident/INC-0418-20>\n<account/AC-1058> | <incident/INC-0427-21>\n<account/AC-1058> | <incident/INC-0512-24>\n<account/AC-1058> | <incident/INC-0521-26>\n<account/AC-1058> | <incident/INC-0607-29>\n<account/AC-1058> | <incident/INC-0622-32>\n<account/AC-1058> | <incident/INC-0630-33>\n<account/AC-1058> | <incident/INC-0714-36>\n<account/AC-1058> | <incident/INC-0724-38>\n<account/AC-1058> | <incident/INC-0802-39>\n<account/AC-1058> | <incident/INC-0812-41>\n<account/AC-1058> | <incident/INC-0818-42>\n<account/AC-1058> | <incident/INC-0829-44>\n<account/AC-1058> | <incident/INC-0911-47>\n<account/AC-1058> | <incident/INC-0917-48>\n<account/AC-1058> | <incident/INC-0928-50>\n<account/AC-1058> | <incident/INC-1003-51>\n<account/AC-1058> | <incident/INC-1008-52>\n<account/AC-1058> | <incident/INC-1105-57>\n<account/AC-1058> | <incident/INC-1112-58>\n<account/AC-1058> | <incident/INC-1116-59>\n(32 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 54.1,
+   "kind": "thinking",
+   "text": "AC-1058 is a winding-down customer with a live EU workspace, and its June incidents include two major ones in EU (0607 and 0622), so it gets excluded, which matches the graph's result. Cedar Taverns and Otter Couriers aren't linked to any workspaces in the graph.\n\nI'm weighing whether Cedar Taverns and Otter Couriers can be matched to their CRM accounts by name, since their billing records have no crm_ref. A name match looks strong, but the rules say not to guess, and without the link I can't confirm their account IDs. I'm leaning toward listing them as affected but undetermined.\n\nI'm checking Cedar Taverns (cust 50938) and Otter Couriers (51120) against the incident data, and both come out at three major incidents in regions where their workspaces are live, so both qualify. The SQL count of six blank-crm hits matches that, and I'm also confirming that the graph's 99 accounts line up with the SQL list once the two excluded accounts are removed.\n\nI'm checking the remaining incident thresholds and confirming that AC-1001 and AC-1048 come out at three or more major incidents, which matches the SQL count. I'm also double-checking that winding-down customers are included in the graph's result. The final list comes to 99 account IDs, with Cedar Taverns and Otter Couriers left out because their billing records have no CRM link, though the name match is still tempting.\n\nI'm settling on leaving Cedar Taverns and Otter Couriers out and reporting them separately, since their names match but the billing records have no CRM link to confirm the account IDs. Now I'm compiling the 99 account IDs from the graph output, starting with the first batch: AC-1001 through AC-1027.\n\nStill listing the account IDs, carrying on through the remaining batch from AC-1028 to AC-1075...\n\nStill compiling the account IDs, working through the rest of the batch from AC-1077 to AC-1138.\n\nCounting the list in batches of ten, I'm checking that the account IDs add up to 60 so far and that they match the graph's count.\n\nNow I'm checking the remaining account IDs in batches of ten, from AC-1080 through AC-1138, and confirming the total comes to 99.\n\n"
+  },
+  {
+   "at": 54.1,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1001",
+    "AC-1005",
+    "AC-1006",
+    "AC-1008",
+    "AC-1009",
+    "AC-1010",
+    "AC-1011",
+    "AC-1012",
+    "AC-1013",
+    "AC-1016",
+    "AC-1017",
+    "AC-1018",
+    "AC-1019",
+    "AC-1022",
+    "AC-1023",
+    "AC-1024",
+    "AC-1027",
+    "AC-1028",
+    "AC-1029",
+    "AC-1030",
+    "AC-1031",
+    "AC-1033",
+    "AC-1036",
+    "AC-1037",
+    "AC-1038",
+    "AC-1039",
+    "AC-1040",
+    "AC-1042",
+    "AC-1043",
+    "AC-1044",
+    "AC-1045",
+    "AC-1046",
+    "AC-1047",
+    "AC-1048",
+    "AC-1049",
+    "AC-1050",
+    "AC-1051",
+    "AC-1052",
+    "AC-1053",
+    "AC-1054",
+    "AC-1055",
+    "AC-1057",
+    "AC-1059",
+    "AC-1060",
+    "AC-1061",
+    "AC-1062",
+    "AC-1063",
+    "AC-1065",
+    "AC-1066",
+    "AC-1067",
+    "AC-1068",
+    "AC-1069",
+    "AC-1070",
+    "AC-1071",
+    "AC-1072",
+    "AC-1073",
+    "AC-1074",
+    "AC-1075",
+    "AC-1077",
+    "AC-1078",
+    "AC-1080",
+    "AC-1081",
+    "AC-1082",
+    "AC-1083",
+    "AC-1084",
+    "AC-1085",
+    "AC-1087",
+    "AC-1089",
+    "AC-1092",
+    "AC-1093",
+    "AC-1094",
+    "AC-1097",
+    "AC-1098",
+    "AC-1099",
+    "AC-1100",
+    "AC-1101",
+    "AC-1102",
+    "AC-1103",
+    "AC-1108",
+    "AC-1110",
+    "AC-1111",
+    "AC-1114",
+    "AC-1115",
+    "AC-1116",
+    "AC-1119",
+    "AC-1120",
+    "AC-1121",
+    "AC-1123",
+    "AC-1124",
+    "AC-1126",
+    "AC-1127",
+    "AC-1128",
+    "AC-1129",
+    "AC-1130",
+    "AC-1132",
+    "AC-1133",
+    "AC-1134",
+    "AC-1136",
+    "AC-1138"
+   ],
+   "number": 99,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "Cedar Taverns (billing customer 50938, no CRM link; presumed AC-1105)",
+    "Otter Couriers (billing customer 51120, no CRM link; presumed AC-1131)"
+   ],
+   "explanation": "Under Support Operations' definitions, the four June 2026 major incidents are INC-0602-28, INC-0607-29, INC-0611-30 and INC-0622-32: each is an outage or slowdown of at least 30 minutes that takes down a tier 1 service directly or through the dependency chain (INC-0630-33 is tier 2 with no tier 1 impact, and INC-0620-31 is cosmetic). An affected customer is any Customer (live or winding down CRM account) with a live workspace in one of an incident's regions, whatever it is entitled to. 99 accounts were affected by at least three of these four incidents. I cross-checked the ontology's results against the billing and tenant tables. Two live billing customers, Cedar Taverns and Otter Couriers, also qualify on workspaces but have no CRM reference in the billing records, so I could not confirm their account IDs and left them out. Hazel Care Homes (AC-1106) and Upton Nursing (AC-1137) are excluded because their CRM lifecycle is closed (X)."
+  }
+ ],
+ "calls": 13,
+ "usd": 0.012731,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 28,
+  "cache_write": 37417,
+  "cache_read": 259947,
+  "output": 10904
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 54.1
+}

@@ -1,0 +1,466 @@
+{
+ "qid": "unknown1",
+ "rep": 1,
+ "grade": {
+  "outcome": "wrong",
+  "f1": 0.953,
+  "why": "4 missing, 0 extra"
+ },
+ "run_id": "ce3d64e87ca0",
+ "tag": "main-ambiguity/unknown1/E/1",
+ "setup": "E",
+ "world": "ambiguity",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "This is for the Customer Promises team, so use Customer Promises's definitions. For which customers can we not determine March 2026 uptime? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1007",
+   "AC-1008",
+   "AC-1009",
+   "AC-1010",
+   "AC-1011",
+   "AC-1012",
+   "AC-1014",
+   "AC-1015",
+   "AC-1016",
+   "AC-1018",
+   "AC-1020",
+   "AC-1021",
+   "AC-1023",
+   "AC-1025",
+   "AC-1026",
+   "AC-1032",
+   "AC-1034",
+   "AC-1035",
+   "AC-1037",
+   "AC-1040",
+   "AC-1041",
+   "AC-1043",
+   "AC-1044",
+   "AC-1047",
+   "AC-1049",
+   "AC-1051",
+   "AC-1052",
+   "AC-1064",
+   "AC-1066",
+   "AC-1067",
+   "AC-1076",
+   "AC-1077",
+   "AC-1078",
+   "AC-1079",
+   "AC-1081",
+   "AC-1082",
+   "AC-1083",
+   "AC-1088",
+   "AC-1089",
+   "AC-1090",
+   "AC-1091"
+  ],
+  "number": 41,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "The only March 2026 incident without an end time is INC-0302-11 (sv-search, supplier-caused, not excused), so its length and any customer's March uptime that depends on it cannot be determined. Under the shared Customer Promises rules, the customers it affected are those entitled on 2026-03-02 to group-directory (its only impaired committed feature, via MP-350) with a live workspace in its regions (eu, us); I kept only CRM customers (live or winding down), giving 41 accounts. Customers with unplaced workspaces or unlinked billing (AC-1101, AC-1126, AC-1128, Otter Couriers) are not entitled to that feature, so they are not affected and their uptime is determinable."
+ },
+ "steps": [
+  {
+   "at": 1.6,
+   "kind": "thinking",
+   "text": "I'm going to look up the definitions of \"uptime\" and \"Customer Promises\" so I have the business terms straight.\n\n"
+  },
+  {
+   "at": 1.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Customer Promises uptime"
+   },
+   "output": "## Guide: Uptime (Product)\nAlso called: uptime, Product uptime\nTo Product, this means the shared calculation, with Product's affected customers, except that every cause counts, maintenance is never taken off, and a slowdown counts in full. A cosmetic fault still counts for nothing. The regions compared are those of all the customer's workspaces, sandbox included. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-08\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## Guide: Breach (Product)\nAlso called: breach, Product breach\nTo Product, this means any month in which a customer's uptime, in Product's sense, was below 99.5%. This applies to every customer, whatever its service class or agreement. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-09\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\nOther matches: finance_customers, account_management_customers, support_affected_customers, Affected customer (Product), Short notice (Account Management), finance_active_subscriptions, incident_facts, Service credit (Finance), Missed first reply target (Support Operations)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 1.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "uptime"
+   },
+   "output": "## Guide: Uptime (Product)\nAlso called: uptime, Product uptime\nTo Product, this means the shared calculation, with Product's affected customers, except that every cause counts, maintenance is never taken off, and a slowdown counts in full. A cosmetic fault still counts for nothing. The regions compared are those of all the customer's workspaces, sandbox included. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-08\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\nOther matches: committed_features, credit_bands, Calculate a service credit, Breach (Product), incident_facts",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "thinking",
+   "text": "I'm pulling the shared uptime rules from the Customer Promises set, starting with the \"Calculate monthly uptime\" and \"Affected customer\" definitions in the Uptime guide. Next I'll look up the incident facts, protected windows, excused time, and how counts are rated, plus any amendments and the agreement that governs them.\n\n"
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "incident_facts"
+   },
+   "output": "## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, counts_at_rate, excused, critical_outage, unclosed\nLeads to: support_major_incidents (TM-05)\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View support_major_incidents\nAlso called: major incident, Support Operations major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nColumns: inc_ref, started_at, ended_at\nWorked out from: incident_facts (CP-18, CP-20, CP-28, CP-29), service_takes_down (CP-14)\n\nOther matches: incident_regions, Find who an incident affected, Calculate monthly uptime, account_workspaces, Affected customer (Product), committed_features, protected_windows, support_affected_customers",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Find the governing agreement"
+   },
+   "output": "## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (the acct_id on master_agreements) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## View response_targets\nAlso called: first reply target\nLongest time allowed for our first reply, by service class on the day the case was opened and confirmed severity. The clock runs day and night, weekends included. No target for Basic or for customers with no governing agreement.\nPolicy: CP-23\nColumns: service_class, severity, within_minutes\nUsed by guides: Check a response target\n\nOther matches: Find who an incident affected, retirement_notice_rules, Find major incidents, master_agreements, agreement_amendments, non_binding_agreements, Calculate a service credit, Breach (Product), Calculate monthly uptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "protected_windows"
+   },
+   "output": "## View protected_windows\nAlso called: maintenance window, planned maintenance\nMaintenance windows we gave notice of at least 5 days before the day they started. Incident minutes inside one, for the same service and region, don't count. Windows with shorter notice give no protection, so they aren't listed.\nPolicy: CP-19\nColumns: mw_ref, service_key, region, starts_at, ends_at\nUsed by guides: Calculate monthly uptime\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Affected customer"
+   },
+   "output": "## View support_affected_customers\nAlso called: affected customer, Support Operations affected customer\nTo Support Operations, this means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-04\nColumns: acct_id, inc_ref\nWorked out from: account_workspaces (CP-16), customers (CP-01), incident_regions (CP-16)\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## Guide: Uptime (Product)\nAlso called: uptime, Product uptime\nTo Product, this means the shared calculation, with Product's affected customers, except that every cause counts, maintenance is never taken off, and a slowdown counts in full. A cosmetic fault still counts for nothing. The regions compared are those of all the customer's workspaces, sandbox included. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-08\n\nOther matches: incident_facts, customers, account_management_customers, finance_customers, unlinked_billing, customer_cases, Breach (Product), Short notice (Account Management), finance_active_subscriptions",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "agreement_amendments"
+   },
+   "output": "## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (the acct_id on master_agreements) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\nOther matches: non_binding_agreements, cover_candidates, service_classes, response_targets, retirement_notice_rules, Breach (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.9,
+   "kind": "thinking",
+   "text": "I'm working out which customers' March 2026 uptime can't be determined under the shared Customer Promises rules. Uptime is undeterminable if an affected incident is still unclosed, or if the governing agreement's service class is ambiguous or missing. I'm also checking whether customers with no commitment still have computable uptime, since that's separate from whether they breached.\n\nI'm checking whether any March 2026 uptime figures are truly undeterminable, since the service class only affects breach status, not the uptime number itself. That leaves unclosed incidents affecting a customer in that month as the real source of uncertainty, so I'm going to look at the incident data to confirm.\n\n"
+  },
+  {
+   "at": 6.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM incident_facts WHERE started_at >= '2026-03-01' AND started_at < '2026-04-01' ORDER BY started_at"
+   },
+   "output": "inc_ref | service_key | impact | cause_cd | started_at | ended_at | counts_at_rate | excused | critical_outage | unclosed\nINC-0302-11 | sv-search | outage | SUP | 2026-03-02T15:25 |  | 1.0 | 0 | 0 | 1\nINC-0307-12 | sv-search | degraded | CAP | 2026-03-07T01:10 | 2026-03-07T01:28 | 0.5 | 0 | 0 | 0\nINC-0312-13 | sv-sync | degraded | SUP | 2026-03-12T04:00 | 2026-03-12T05:35 | 0.5 | 0 | 0 | 0\nINC-0318-14 | sv-sms | outage | BUG | 2026-03-18T11:25 | 2026-03-18T15:25 | 1.0 | 0 | 0 | 0\nINC-0325-15 | sv-pay | degraded | CAP | 2026-03-25T03:40 | 2026-03-25T04:50 | 0.5 | 0 | 0 | 0\nINC-0330-16 | sv-export | degraded | EXT | 2026-03-30T06:05 | 2026-03-30T08:35 | 0.5 | 1 | 0 | 0\n(6 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 6.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "benefits_from"
+   },
+   "output": "## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\nOther matches: Calculate a service credit, customer_cases, Find the governing agreement, master_agreements",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "account_workspaces"
+   },
+   "output": "## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25), support_affected_customers (TM-04)\nUsed by guides: Find who an incident affected\n\n## View customer_cases\nAlso called: ticket, support case, confirmed severity, reported severity, sandbox case, unanswered case\nSupport cases with the account that raised them. Targets always use sev_confirmed, set by our support team, never sev_reported, which the customer chose. sandbox is 1 when raised from a sandbox workspace: no target, so it can't miss one. first_reply_at is null when there has been no reply, and then the target is missed once its time has passed.\nPolicy: CP-24, CP-25\nColumns: case_no, acct_id, feature_key, sev_confirmed, sev_reported, opened_at, first_reply_at, sandbox\nWorked out from: account_workspaces (CP-16)\nUsed by guides: Check a response target\n\n## View account_management_customers\nAlso called: customer, Account Management customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nWorked out from: customers (CP-01)\n\n## Guide: Short notice (Account Management)\nAlso called: short notice, Account Management short notice\nTo Account Management, this means fewer than 120 days between announcing a feature's retirement and the retirement date, whatever the customer's service class. The exception for a customer already entitled to the replacement still applies. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-12\n\n## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. The direct owner is parent_acct_id in crm_accounts. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\nOther matches: Last day to give notice (Account Management), Find who an incident affected, customers, benefits_from, Find the governing agreement, cover_candidates, Calculate monthly uptime, support_affected_customers, Uptime (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "incident_regions"
+   },
+   "output": "## View incident_regions\nAlso called: regions hit\nOne row per incident and region it hit.\nPolicy: CP-16\nColumns: inc_ref, region\nLeads to: support_affected_customers (TM-04)\nUsed by guides: Find who an incident affected\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## Guide: Calculate monthly uptime\nAlso called: availability, SLA breach, breach\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out excused ones. Minutes = length minus overlap with protected_windows for the same service and region, then times counts_at_rate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: incident_facts, protected_windows\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\n## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25), support_affected_customers (TM-04)\nUsed by guides: Find who an incident affected\n\nOther matches: support_affected_customers, protected_windows, incident_impairs, Find major incidents, support_major_incidents, incident_facts, committed_features, Uptime (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.9,
+   "kind": "thinking",
+   "text": "I'm looking for the one unclosed March incident, INC-0302-11 on sv-search, a support-severity event from 2026-03-02. Its affected customers are the ones whose uptime can't be determined yet, so I need those who were entitled to an impaired committed feature that day and had a live workspace in the incident region. I also want to check for unplaced workspaces with a null home region, since they could leave some customers' status undeterminable.\n\nI'm checking the committed features and region data for INC-0302-11, and I'm treating its impact on customers as counting, since the cause is SUP and not excused. The incident_facts view ties the unclosed incident to monthly uptime for the customers it affected, so those are the customers I need to pin down.\n\n"
+  },
+  {
+   "at": 10.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "committed_features"
+   },
+   "output": "## View committed_features\nAlso called: generally available, beta feature\nGenerally available features. Only these count for incident impact and uptime. Beta features carry no commitments, so leave them out.\nPolicy: CP-17\nColumns: feature_key, name, module\n\n## View service_impairs\nAlso called: impaired feature, requires, enhancing\nIf service_key is lost, every feature that loses a service it requires, directly or through the chain. Losing a service that only enhances a feature does not impair it. committed is 1 for generally available features, 0 for beta.\nPolicy: CP-15\nColumns: service_key, feature_key, committed\nLeads to: incident_impairs (CP-15, CP-17)\nWorked out from: service_takes_down (CP-14)\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\nOther matches: benefits_from, Affected customer (Product), product_includes, Check retirement notice, support_affected_customers, Short notice (Account Management)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 10.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT i.*, f.committed FROM incident_impairs i LEFT JOIN (SELECT 1 AS committed) f ON 1=0 WHERE inc_ref='INC-0302-11'"
+   },
+   "output": "inc_ref | feature_key | committed | committed\nINC-0302-11 | group-directory | 1 | \n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 10.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM incident_regions WHERE inc_ref='INC-0302-11'"
+   },
+   "output": "inc_ref | region\nINC-0302-11 | eu\nINC-0302-11 | us\n(2 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 14.7,
+   "kind": "thinking",
+   "text": "I'm checking which customers were entitled to group-directory on 2026-03-02 and have a live workspace in eu or us, since unplaced workspaces could be affected too. I'll use the entitlement data via benefits_from and product_includes, and check the dates, and I'm starting the query for that.\n\nI'm checking how the end date is treated and whether usable_subscriptions might exclude anyone, since there may be data problems in that source. After that I'll run the entitlement query and pull the list of workspaces.\n\n"
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT b.acct_id, b.sub_no, b.sku, b.start_date, b.end_date, b.own FROM benefits_from b JOIN product_includes p ON p.sku=b.sku AND p.feature_key='group-directory' WHERE b.start_date <= '2026-03-02' AND (b.end_date IS NULL OR b.end_date >= '2026-03-02')"
+   },
+   "output": "acct_id | sub_no | sku | start_date | end_date | own\nAC-1006 | 700015 | MP-350 | 2023-09-01 |  | 1\nAC-1011 | 700018 | MP-350 | 2023-08-01 |  | 1\nAC-1016 | 700023 | MP-350 | 2025-10-01 |  | 1\nAC-1020 | 700029 | MP-350 | 2024-01-01 |  | 1\nAC-1032 | 700049 | MP-350 | 2024-08-01 |  | 1\nAC-1036 | 700055 | MP-350 | 2025-03-01 |  | 1\nAC-1039 | 700059 | MP-350 | 2024-10-01 |  | 1\nAC-1045 | 700064 | MP-350 | 2023-03-01 |  | 1\nAC-1063 | 700096 | MP-350 | 2025-04-01 |  | 1\nAC-1075 | 700119 | MP-350 | 2024-04-01 |  | 1\nAC-1079 | 700124 | MP-350 | 2023-01-01 |  | 1\nAC-1088 | 700138 | MP-350 | 2024-12-01 |  | 1\nAC-1007 | 700015 | MP-350 | 2023-09-01 |  | 0\nAC-1008 | 700015 | MP-350 | 2023-09-01 |  | 0\nAC-1009 | 700015 | MP-350 | 2023-09-01 |  | 0\nAC-1010 | 700015 | MP-350 | 2023-09-01 |  | 0\nAC-1012 | 700018 | MP-350 | 2023-08-01 |  | 0\nAC-1013 | 700018 | MP-350 | 2023-08-01 |  | 0\nAC-1014 | 700018 | MP-350 | 2023-08-01 |  | 0\nAC-1015 | 700018 | MP-350 | 2023-08-01 |  | 0\nAC-1017 | 700023 | MP-350 | 2025-10-01 |  | 0\nAC-1018 | 700023 | MP-350 | 2025-10-01 |  | 0\nAC-1019 | 700023 | MP-350 | 2025-10-01 |  | 0\nAC-1021 | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1022 | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1023 | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1024 | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1025 | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1026 | 700029 | MP-350 | 2024-01-01 |  | 0\nAC-1033 | 700049 | MP-350 | 2024-08-01 |  | 0\nAC-1034 | 700049 | MP-350 | 2024-08-01 |  | 0\nAC-1035 | 700049 | MP-350 | 2024-08-01 |  | 0\nAC-1037 | 700055 | MP-350 | 2025-03-01 |  | 0\nAC-1038 | 700055 | MP-350 | 2025-03-01 |  | 0\nAC-1040 | 700059 | MP-350 | 2024-10-01 |  | 0\nAC-1041 | 700059 | MP-350 | 2024-10-01 |  | 0\nAC-1042 | 700059 | MP-350 | 2024-10-01 |  | 0\nAC-1043 | 700059 | MP-350 | 2024-10-01 |  | 0\nAC-1044 | 700059 | MP-350 | 2024-10-01 |  | 0\nAC-1046 | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1047 | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1048 | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1049 | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1050 | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1051 | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1052 | 700064 | MP-350 | 2023-03-01 |  | 0\nAC-1064 | 700096 | MP-350 | 2025-04-01 |  | 0\nAC-1065 | 700096 | MP-350 | 2025-04-01 |  | 0\nAC-1066 | 700096 | MP-350 | 2025-04-01 |  | 0\nAC-1067 | 700096 | MP-350 | 2025-04-01 |  | 0\nAC-1076 | 700119 | MP-350 | 2024-04-01 |  | 0\nAC-1077 | 700119 | MP-350 | 2024-04-01 |  | 0\nAC-1078 | 700119 | MP-350 | 2024-04-01 |  | 0\nAC-1080 | 700124 | MP-350 | 2023-01-01 |  | 0\nAC-1081 | 700124 | MP-350 | 2023-01-01 |  | 0\nAC-1082 | 700124 | MP-350 | 2023-01-01 |  | 0\nAC-1083 | 700124 | MP-350 | 2023-01-01 |  | 0\nAC-1089 | 700138 | MP-350 | 2024-12-01 |  | 0\nAC-1090 | 700138 | MP-350 | 2024-12-01 |  | 0\nAC-1091 | 700138 | MP-350 | 2024-12-01 |  | 0\nAC-1092 | 700138 | MP-350 | 2024-12-01 |  | 0\nAC-1093 | 700138 | MP-350 | 2024-12-01 |  | 0\n(62 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM account_workspaces WHERE home_region IS NULL OR home_region IN ('eu','us') ORDER BY acct_id"
+   },
+   "output": "acct_id | tenant_key | home_region | env\n | t-cedartave-938x | us | sandbox\n | t-ottercour-120 | us | live\nAC-1002 | t-alderashb-217 | eu | live\nAC-1003 | t-alderfair-224 | eu | live\nAC-1004 | t-aldersorr-231 | eu | live\nAC-1004 | t-aldersorr-231x | eu | sandbox\nAC-1007 | t-ashbysilv-252 | eu | live\nAC-1008 | t-ashbythis-259 | us | live\nAC-1009 | t-ashbywill-266 | us | live\nAC-1010 | t-ashbywain-273eu | eu | live\nAC-1011 | t-barrowgro-280 | us | live\nAC-1012 | t-barroweas-287 | us | live\nAC-1014 | t-barrowsad-301 | eu | live\nAC-1015 | t-barrowher-308 | eu | live\nAC-1016 | t-bramblegr-315us | us | live\nAC-1018 | t-bramblefo-329 | us | live\nAC-1019 | t-bramblesi-336x | eu | sandbox\nAC-1020 | t-cedargrou-343 | eu | live\nAC-1021 | t-cedarashb-350 | eu | live\nAC-1023 | t-cedarlomo-364 | us | live\nAC-1025 | t-cedarbarr-378 | eu | live\nAC-1026 | t-cedarquar-385 | eu | live\nAC-1026 | t-cedarquar-385x | eu | sandbox\nAC-1027 | t-corbelgro-392 | us | live\nAC-1027 | t-corbelgro-392x | us | sandbox\nAC-1029 | t-corbelsta-406eu | eu | live\nAC-1031 | t-corbelpem-420x | us | sandbox\nAC-1032 | t-dunmoregr-427 | eu | live\nAC-1034 | t-dunmoreas-441 | eu | live\nAC-1035 | t-dunmoreha-448 | eu | live\nAC-1037 | t-embercald-462 | us | live\nAC-1040 | t-fenwickla-483 | us | live\nAC-1041 | t-fenwickem-490 | eu | live\nAC-1043 | t-fenwicksi-504 | us | live\nAC-1043 | t-fenwicksi-504x | eu | sandbox\nAC-1044 | t-fenwickli-511 | us | live\nAC-1044 | t-fenwickli-511x | us | sandbox\nAC-1046 | t-garnetyar-525x | eu | sandbox\nAC-1047 | t-garnetthi-532 | us | live\nAC-1049 | t-garnetlin-546 | us | live\nAC-1049 | t-garnetlin-546eu | eu | live\nAC-1051 | t-garnethal-560 | eu | live\nAC-1052 | t-garnetkin-567 | us | live\nAC-1052 | t-garnetkin-567x | us | sandbox\nAC-1053 | t-hallamgro-574us | us | live\nAC-1054 | t-hallamupt-581 | us | live\nAC-1056 | t-hallamhal-595 | eu | live\nAC-1058 | t-hallamott-609 | eu | live\nAC-1059 | t-hallamtar-616 | us | live\nAC-1061 | t-hazelalde-630 | us | live\nAC-1064 | t-ivybridge-651 | eu | live\nAC-1066 | t-ivybridge-665 | us | live\nAC-1067 | t-ivybridge-672 | us | live\nAC-1069 | t-kestrelse-686 | eu | live\nAC-1070 | t-kestrello-693x | us | sandbox\nAC-1073 | t-larchrowa-714eu | eu | live\nAC-1074 | t-larchredf-721 | us | live\nAC-1076 | t-lomondlar-735 | eu | live\nAC-1077 | t-lomondoak-742 | us | live\nAC-1078 | t-lomondsta-749 | us | live\nAC-1079 | t-merrowgro-756 | eu | live\nAC-1081 | t-merrowtar-770 | us | live\nAC-1081 | t-merrowtar-770x | us | sandbox\nAC-1082 | t-merrowkes-777 | us | live\nAC-1082 | t-merrowkes-777x | us | sandbox\nAC-1083 | t-merroweas-784 | us | live\nAC-1086 | t-norburyno-805 | eu | live\nAC-1088 | t-orchardgr-819 | eu | live\nAC-1089 | t-orchardso-826us | us | live\nAC-1090 | t-orchardqu-833 | eu | live\nAC-1091 | t-orchardco-840 | eu | live\nAC-1094 | t-pemberton-861 | us | live\nAC-1095 | t-pemberton-868 | eu | live\nAC-1096 | t-pemberton-875 | eu | live\nAC-1097 | t-pemberton-882x | us | sandbox\nAC-1101 | t-wainwrigh-910 |  | live\nAC-1104 | t-saddlerta-931 | eu | live\nAC-1104 | t-saddlerta-931x | eu | sandbox\nAC-1107 | t-kestrelst-952 | eu | live\nAC-1107 | t-kestrelst-952x | us | sandbox\nAC-1108 | t-sorreltav-959eu | eu | live\nAC-1109 | t-yarrowwar-966 | eu | live\nAC-1111 | t-juniperwa-980 | us | live\nAC-1112 | t-tarnhotel-987 | eu | live\nAC-1113 | t-stantonle-994 | eu | live\nAC-1117 | t-fairleaou-022 | eu | live\nAC-1118 | t-yarrowsto-029 | eu | live\nAC-1119 | t-calderhom-036 | us | live\nAC-1121 | t-corbellei-050 | us | live\nAC-1122 | t-merrowgro-057 | eu | live\nAC-1123 | t-cedarkitc-064x | eu | sandbox\nAC-1125 | t-dunmoreki-078 | eu | live\nAC-1126 | t-kestrelnu-085eu |  | live\nAC-1128 | t-emberware-099 | us | live\nAC-1128 | t-emberware-099eu |  | live\nAC-1132 | t-rowanleis-127 | us | live\nAC-1133 | t-millbrook-134 | us | live\nAC-1135 | t-larchmark-148 | eu | live\nAC-1135 | t-larchmark-148x | us | sandbox\nAC-1137 | t-uptonnurs-162 | us | live\nAC-1138 | t-fenwickma-169 | us | live\nAC-1138 | t-fenwickma-169x | us | sandbox\nAC-1145 | t-marlpitte-176 | us | sandbox\nAC-1146 | t-marlpitte-183 | us | sandbox\nAC-1148 | t-marlpitte-197 | eu | sandbox\nAC-1150 | t-marlpitte-211 | us | sandbox\n(106 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 14.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "usable_subscriptions"
+   },
+   "output": "## View usable_subscriptions\nAlso called: active subscription, grace, cancelled, suspended\nSubscriptions that are active (A), in grace (G) or cancelled (C), so not suspended (S). One is active on a day when it is listed here, start_date <= day, and day <= end_date if there is one. Only the latest state is kept, so apply it to any date. acct_id is the account that pays: use it for monthly fees.\nPolicy: CP-13\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: benefits_from (CP-12), finance_active_subscriptions (TM-02)\nUsed by guides: Calculate a service credit\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View finance_active_subscriptions\nAlso called: active subscription, Finance active subscription\nTo Finance, this means one in state A only, that has started and whose end date, if any, has not passed. Grace and cancelled subscriptions don't count. Finance uses this for fees, credits and who counts as a customer. What a customer is entitled to use still follows the shared rule. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-02\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: finance_customers (TM-01)\nWorked out from: usable_subscriptions (CP-13)\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\n## View finance_customers\nAlso called: customer, Finance customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nColumns: acct_id\nWorked out from: finance_active_subscriptions (TM-02)\n\nOther matches: Service credit (Finance)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 20.3,
+   "kind": "thinking",
+   "text": "I'm checking the benefits_from results for the group-directory subscription list through MP-350, which covers that product. The usable_subscriptions filter already excludes state S, and benefits_from handles that as well, so I'm using it directly. I also want to confirm that the own=0 rows, the group-wide subscriptions inherited from parents, are included, and they are.\n\nNow I'm working out which customers were affected: those entitled to group-directory on 2026-03-02 who also have a live workspace in eu or us. A few live workspaces have a null home_region, so I can't tell whether the incident hit them, and they only matter if they're entitled to group-directory. Two tenant rows with blank acct_id can't be linked to a customer directly, so I'll check whether prod_tenants' bill_cust_no connects them.\n\nI'm now checking which of the entitled accounts have any eu or us workspace at all, since AC-1006 doesn't appear in the workspace list. I'll run a query across all workspaces for the entitled set to see whether it's simply absent or sits in another region.\n\n"
+  },
+  {
+   "at": 20.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH ent AS (SELECT DISTINCT b.acct_id FROM benefits_from b JOIN product_includes p ON p.sku=b.sku AND p.feature_key='group-directory' WHERE b.start_date <= '2026-03-02' AND (b.end_date IS NULL OR b.end_date >= '2026-03-02')) SELECT e.acct_id, w.tenant_key, w.home_region, w.env FROM ent e LEFT JOIN account_workspaces w ON w.acct_id=e.acct_id ORDER BY e.acct_id"
+   },
+   "output": "acct_id | tenant_key | home_region | env\nAC-1006 | t-ashbygrou-245 | ap | live\nAC-1007 | t-ashbysilv-252 | eu | live\nAC-1008 | t-ashbythis-259 | us | live\nAC-1009 | t-ashbywill-266 | us | live\nAC-1010 | t-ashbywain-273 | ap | live\nAC-1010 | t-ashbywain-273eu | eu | live\nAC-1010 | t-ashbywain-273x | uk | sandbox\nAC-1011 | t-barrowgro-280 | us | live\nAC-1012 | t-barroweas-287 | us | live\nAC-1013 | t-barrowwil-294 | uk | live\nAC-1014 | t-barrowsad-301 | eu | live\nAC-1015 | t-barrowher-308 | eu | live\nAC-1015 | t-barrowher-308x | ap | sandbox\nAC-1016 | t-bramblegr-315 | ap | live\nAC-1016 | t-bramblegr-315us | us | live\nAC-1017 | t-brambleea-322 | uk | live\nAC-1018 | t-bramblefo-329 | us | live\nAC-1019 | t-bramblesi-336 | uk | live\nAC-1019 | t-bramblesi-336x | eu | sandbox\nAC-1020 | t-cedargrou-343 | eu | live\nAC-1021 | t-cedarashb-350 | eu | live\nAC-1022 | t-cedarembe-357 | uk | live\nAC-1023 | t-cedarlomo-364 | us | live\nAC-1024 | t-cedarcorb-371 | uk | live\nAC-1025 | t-cedarbarr-378 | eu | live\nAC-1025 | t-cedarbarr-378x | ap | sandbox\nAC-1026 | t-cedarquar-385 | eu | live\nAC-1026 | t-cedarquar-385x | eu | sandbox\nAC-1032 | t-dunmoregr-427 | eu | live\nAC-1033 | t-dunmoreso-434 | ap | live\nAC-1034 | t-dunmoreas-441 | eu | live\nAC-1035 | t-dunmoreha-448 | eu | live\nAC-1036 | t-embergrou-455 | uk | live\nAC-1037 | t-embercald-462 | us | live\nAC-1038 | t-emberthis-469 | uk | live\nAC-1039 | t-fenwickgr-476 | uk | live\nAC-1040 | t-fenwickla-483 | us | live\nAC-1041 | t-fenwickem-490 | eu | live\nAC-1042 | t-fenwicksa-497 | uk | live\nAC-1043 | t-fenwicksi-504 | us | live\nAC-1043 | t-fenwicksi-504x | eu | sandbox\nAC-1044 | t-fenwickli-511 | us | live\nAC-1044 | t-fenwickli-511x | us | sandbox\nAC-1045 | t-garnetgro-518 | uk | live\nAC-1046 | t-garnetyar-525 | ap | live\nAC-1046 | t-garnetyar-525x | eu | sandbox\nAC-1047 | t-garnetthi-532 | us | live\nAC-1048 | t-garnetyar-539 | uk | live\nAC-1048 | t-garnetyar-539ap | ap | live\nAC-1049 | t-garnetlin-546 | us | live\nAC-1049 | t-garnetlin-546eu | eu | live\nAC-1050 | t-garnetgle-553 | uk | live\nAC-1051 | t-garnethal-560 | eu | live\nAC-1051 | t-garnethal-560uk | uk | live\nAC-1052 | t-garnetkin-567 | us | live\nAC-1052 | t-garnetkin-567x | us | sandbox\nAC-1063 | t-ivybridge-644 | uk | live\nAC-1064 | t-ivybridge-651 | eu | live\nAC-1065 | t-ivybridge-658 | uk | live\nAC-1066 | t-ivybridge-665 | us | live\nAC-1067 | t-ivybridge-672 | us | live\nAC-1075 | t-lomondgro-728 | uk | live\nAC-1076 | t-lomondlar-735 | eu | live\nAC-1077 | t-lomondoak-742 | us | live\nAC-1078 | t-lomondsta-749 | us | live\nAC-1079 | t-merrowgro-756 | eu | live\nAC-1080 | t-merroworc-763 | uk | live\nAC-1080 | t-merroworc-763ap | ap | live\nAC-1081 | t-merrowtar-770 | us | live\nAC-1081 | t-merrowtar-770x | us | sandbox\nAC-1082 | t-merrowkes-777 | us | live\nAC-1082 | t-merrowkes-777x | us | sandbox\nAC-1083 | t-merroweas-784 | us | live\nAC-1088 | t-orchardgr-819 | eu | live\nAC-1088 | t-orchardgr-819x | uk | sandbox\nAC-1089 | t-orchardso-826 | uk | live\nAC-1089 | t-orchardso-826us | us | live\nAC-1089 | t-orchardso-826x | uk | sandbox\nAC-1090 | t-orchardqu-833 | eu | live\nAC-1091 | t-orchardco-840 | eu | live\nAC-1092 | t-orchardba-847 | uk | live\nAC-1093 | t-orchardup-854 | ap | live\n(82 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 20.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM account_workspaces WHERE acct_id IS NULL OR acct_id='' OR tenant_key IN ('t-cedartave-938x','t-ottercour-120')"
+   },
+   "output": "acct_id | tenant_key | home_region | env\n | t-cedartave-938 | ap | live\n | t-cedartave-938x | us | sandbox\n | t-ottercour-120 | us | live\n | t-ottercour-120x | uk | sandbox\n(4 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 28.4,
+   "kind": "thinking",
+   "text": "I'm checking which tenants are in the affected set: they need to be entitled as of 2026-03-02 and have a live workspace home_region of eu or us. Going through the entitled list, AC-1007 and AC-1008 both qualify, and I'm still checking AC-1009.\n\nGoing through the rest of the entitled accounts against the eu/us live filter, most of them check out, while AC-1046 drops out since its only live workspace is in ap and the eu one is a sandbox. I'm also setting aside AC-1006 and AC-1013 as not qualifying.\n\nI'm going through the remaining accounts against the eu/us live filter, and the ones marked uk or ap drop out. AC-1089 and AC-1051 both qualify, so now I'm checking whether the incident actually reaches these entitled tenants.\n\nNow I'm checking which customers can't have their March uptime determined, since the unclosed incident affects every entitled tenant on eu or us. The null-region live workspaces (AC-1101, AC-1126, AC-1128) aren't on the entitled list, so they're out of scope either way, and I'm checking the blank-account workspaces next.\n\nI still need to check the blank-account workspace t-ottercour-120, which is live in us but has no account ID, so I'll look up whether prod_tenants links it to a customer. I'm also checking whether the incident reaches entitled accounts through any other route.\n\nI'm checking whether the blank-account workspace t-ottercour-120 can be tied to a customer through prod_tenants, and I'm also looking at the record_problems rows for workspaces, since a workspace with no account could still have been hit by the incident.\n\n"
+  },
+  {
+   "at": 28.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_tenants WHERE tenant_key IN ('t-cedartave-938','t-cedartave-938x','t-ottercour-120','t-ottercour-120x','t-wainwrigh-910','t-kestrelnu-085eu','t-emberware-099eu','t-emberware-099')"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-cedartave-938 | Cedar Taverns | 50938 | ap | live\nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox\nt-emberware-099 | Ember Warehousing | 51099 | us | live\nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live\nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live\nt-ottercour-120 | Otter Couriers | 51120 | us | live\nt-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live\n(8 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 28.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM record_problems"
+   },
+   "output": "record | rule | message\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3061.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3064.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3065.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3178.\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3179.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3180.\nAGR-3056 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nAGR-3085 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nINC-0302-11 | IncidentHasEnd | No end time recorded.\nINC-0408-18 | IncidentHasEnd | No end time recorded.\nINC-1101-56 | IncidentHasEnd | No end time recorded.\nt-wainwrigh-910 | WorkspaceHasRegion | No home region recorded.\nt-kestrelnu-085eu | WorkspaceHasRegion | No home region recorded.\nt-emberware-099eu | WorkspaceHasRegion | No home region recorded.\nAC-1105 | CustomerHasBilling | No billing record is linked to this customer.\nAC-1131 | CustomerHasBilling | No billing record is linked to this customer.\nAGR-3181 | AmendmentHasMaster | This amendment points to a master agreement that does not exist.\n700020 | SubscriptionDatesInOrder | This subscription ends before it starts, so it was never active.\n(18 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 31.3,
+   "kind": "thinking",
+   "text": "I'm tracing the blank-account workspaces through prod_tenants' bill_cust_no to billing customers 50938 (Cedar Taverns) and 51120 (Otter Couriers), so I need their crm_ref values from bill_customers to get the account. Otter Couriers' workspace t-ottercour-120 is live in the US, so if its account is entitled to group-directory, it's affected. I also need to check t-cedartave-938, since it's in AP, so\n\nI'm checking the remaining workspaces now: Cedar Taverns is live in AP and its sandbox doesn't count toward impact, and t-wainwrigh-910 on AC-1101 with a null region isn't entitled, so it's fine.\n\n"
+  },
+  {
+   "at": 31.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.*, a.acct_id, a.name FROM bill_customers c LEFT JOIN crm_accounts a ON a.acct_id=c.crm_ref WHERE c.cust_no IN (50938, 51120, 51099, 51085, 50910)"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | acct_id | name\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP | AC-1101 | Wainwright Couriers\n50938 | CEDAR TAVERNS LTD |  | AUD |  | \n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP | AC-1126 | Kestrel Nursing\n51099 | EMBER WAREHOUSING | AC-1128 | USD | AC-1128 | Ember Warehousing\n51120 | OTTER COURIERS INC |  | USD |  | \n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 34.3,
+   "kind": "thinking",
+   "text": "I'm checking whether Otter Couriers is entitled to group-directory, but it has no crm_ref, so I can't link it to an account. It does have a live us workspace, which is an incident region, and its billing customer 51120 might have group-directory in bill_subscriptions. The affected rule requires entitlement to at least one impacted product, so that's what I need to confirm.\n\nI'm checking whether Otter Couriers' billing customer 51120 has a group-directory subscription, since that decides whether its uptime can be attributed to an account. Without a crm_ref there's no account ID to tie it to, so I need to see if the subscription check resolves that.\n\n"
+  },
+  {
+   "at": 34.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, p.feature_key FROM bill_subscriptions s LEFT JOIN prod_sku_features p ON p.sku=s.sku WHERE s.cust_no IN (51120, 50938) OR s.sku IN (SELECT sku FROM prod_sku_features WHERE feature_key='group-directory')"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | feature_key\n700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | group-directory\n700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | group-rollup\n700015 | 50245 | MP-350 | 15610.0 | 2023-09-01 |  | A | staff-lending\n700018 | 50280 | MP-350 | 19200.0 | 2023-08-01 |  | A | group-directory\n700018 | 50280 | MP-350 | 19200.0 | 2023-08-01 |  | A | group-rollup\n700018 | 50280 | MP-350 | 19200.0 | 2023-08-01 |  | A | staff-lending\n700023 | 50315 | MP-350 | 17630.0 | 2025-10-01 |  | A | group-directory\n700023 | 50315 | MP-350 | 17630.0 | 2025-10-01 |  | A | group-rollup\n700023 | 50315 | MP-350 | 17630.0 | 2025-10-01 |  | A | staff-lending\n700029 | 50343 | MP-350 | 22370.0 | 2024-01-01 |  | A | group-directory\n700029 | 50343 | MP-350 | 22370.0 | 2024-01-01 |  | A | group-rollup\n700029 | 50343 | MP-350 | 22370.0 | 2024-01-01 |  | A | staff-lending\n700049 | 50427 | MP-350 | 12370.0 | 2024-08-01 |  | A | group-directory\n700049 | 50427 | MP-350 | 12370.0 | 2024-08-01 |  | A | group-rollup\n700049 | 50427 | MP-350 | 12370.0 | 2024-08-01 |  | A | staff-lending\n700055 | 50455 | MP-350 | 17400.0 | 2025-03-01 |  | A | group-directory\n700055 | 50455 | MP-350 | 17400.0 | 2025-03-01 |  | A | group-rollup\n700055 | 50455 | MP-350 | 17400.0 | 2025-03-01 |  | A | staff-lending\n700059 | 50476 | MP-350 | 11630.0 | 2024-10-01 |  | A | group-directory\n700059 | 50476 | MP-350 | 11630.0 | 2024-10-01 |  | A | group-rollup\n700059 | 50476 | MP-350 | 11630.0 | 2024-10-01 |  | A | staff-lending\n700064 | 50518 | MP-350 | 22400.0 | 2023-03-01 |  | A | group-directory\n700064 | 50518 | MP-350 | 22400.0 | 2023-03-01 |  | A | group-rollup\n700064 | 50518 | MP-350 | 22400.0 | 2023-03-01 |  | A | staff-lending\n700096 | 50644 | MP-350 | 21790.0 | 2025-04-01 |  | A | group-directory\n700096 | 50644 | MP-350 | 21790.0 | 2025-04-01 |  | A | group-rollup\n700096 | 50644 | MP-350 | 21790.0 | 2025-04-01 |  | A | staff-lending\n700119 | 50728 | MP-350 | 9930.0 | 2024-04-01 |  | A | group-directory\n700119 | 50728 | MP-350 | 9930.0 | 2024-04-01 |  | A | group-rollup\n700119 | 50728 | MP-350 | 9930.0 | 2024-04-01 |  | A | staff-lending\n700124 | 50756 | MP-350 | 10460.0 | 2023-01-01 |  | A | group-directory\n700124 | 50756 | MP-350 | 10460.0 | 2023-01-01 |  | A | group-rollup\n700124 | 50756 | MP-350 | 10460.0 | 2023-01-01 |  | A | staff-lending\n700138 | 50819 | MP-350 | 16000.0 | 2024-12-01 |  | A | group-directory\n700138 | 50819 | MP-350 | 16000.0 | 2024-12-01 |  | A | group-rollup\n700138 | 50819 | MP-350 | 16000.0 | 2024-12-01 |  | A | staff-lending\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | audit-log\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | bulk-import\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | multi-language\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | multi-site\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | role-design\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | rota-assistant\n700170 | 50938 | MP-300 | 9390.0 | 2024-10-01 |  | A | sso\n700171 | 50938 | MX-40 | 470.0 | 2023-10-01 |  | A | legacy-feed\n700171 | 50938 | MX-40 | 470.0 | 2023-10-01 |  | A | rest-api\n700171 | 50938 | MX-40 | 470.0 | 2023-10-01 |  | A | webhooks\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | break-tracking\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | doc-vault\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | geo-clock\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | open-shifts\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | push-alerts\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | shift-swaps\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | sms-alerts\n700234 | 51120 | MP-200 | 3440.0 | 2023-07-01 |  | G | timesheet-approve\n(54 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 34.3,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "customers"
+   },
+   "output": "## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: account_management_customers (TM-10), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30), support_affected_customers (TM-04)\n\n## View account_management_customers\nAlso called: customer, Account Management customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nWorked out from: customers (CP-01)\n\n## View support_affected_customers\nAlso called: affected customer, Support Operations affected customer\nTo Support Operations, this means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-04\nColumns: acct_id, inc_ref\nWorked out from: account_workspaces (CP-16), customers (CP-01), incident_regions (CP-16)\n\n## View finance_customers\nAlso called: customer, Finance customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nColumns: acct_id\nWorked out from: finance_active_subscriptions (TM-02)\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\nOther matches: unlinked_billing, Find who an incident affected, customer_cases, Breach (Product), Uptime (Product), Short notice (Account Management), finance_active_subscriptions, Check retirement notice, Calculate monthly uptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 38.6,
+   "kind": "thinking",
+   "text": "I'm checking Otter Couriers: its subscription is in grace on the MP-200 plan, which doesn't include group-directory, and there's no CRM link, so it's not affected. Cedar Taverns is on the live AP side with a US sandbox and doesn't have group-directory anyway, so it's not affected either. Next I'm looking at which features the MP-350 subscription includes.\n\nI'm also confirming that the March unclosed incident is only INC-0302-11, since the other two incidents fall outside March. Next I'll run one final query for the entitled accounts with a live workspace in the EU or US, and filter to customers, meaning live or winding-down lifecycle status.\n\n"
+  },
+  {
+   "at": 38.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH ent AS (SELECT DISTINCT b.acct_id FROM benefits_from b JOIN product_includes p ON p.sku=b.sku AND p.feature_key='group-directory' JOIN committed_features cf ON cf.feature_key=p.feature_key WHERE b.start_date <= '2026-03-02' AND (b.end_date IS NULL OR b.end_date >= '2026-03-02')), aff AS (SELECT DISTINCT e.acct_id FROM ent e JOIN account_workspaces w ON w.acct_id=e.acct_id AND w.env='live' AND w.home_region IN ('eu','us')) SELECT a.acct_id, a.name, a.lifecycle_cd, a.kind FROM aff JOIN crm_accounts a ON a.acct_id=aff.acct_id ORDER BY a.acct_id"
+   },
+   "output": "acct_id | name | lifecycle_cd | kind\nAC-1007 | Ashby Silver Stores | L | customer\nAC-1008 | Ashby Thistle Outfitters | L | customer\nAC-1009 | Ashby Willow Markets | L | customer\nAC-1010 | Ashby Wainwright Stores | L | customer\nAC-1011 | Barrow Group | L | customer\nAC-1012 | Barrow Eastgate Clinics | L | customer\nAC-1014 | Barrow Saddler Care Homes | L | customer\nAC-1015 | Barrow Heron Care Homes | L | customer\nAC-1016 | Bramble Group | L | customer\nAC-1018 | Bramble Foxley Stores | L | customer\nAC-1020 | Cedar Group | L | customer\nAC-1021 | Cedar Ashby Freight | L | customer\nAC-1023 | Cedar Lomond Warehousing | L | customer\nAC-1025 | Cedar Barrow Couriers | L | customer\nAC-1026 | Cedar Quarry Warehousing | L | customer\nAC-1032 | Dunmore Group | L | customer\nAC-1034 | Dunmore Ashby Leisure | L | customer\nAC-1035 | Dunmore Hallam Taverns | L | customer\nAC-1037 | Ember Calder Care Homes | W | customer\nAC-1040 | Fenwick Larch Haulage | L | customer\nAC-1041 | Fenwick Ember Freight | L | customer\nAC-1043 | Fenwick Silver Warehousing | L | customer\nAC-1044 | Fenwick Linden Freight | L | customer\nAC-1047 | Garnet Thistle Outfitters | L | customer\nAC-1049 | Garnet Linden Markets | L | customer\nAC-1051 | Garnet Hallam Grocers | L | customer\nAC-1052 | Garnet Kingsmead Outfitters | L | customer\nAC-1064 | Ivybridge Ivybridge Markets | L | customer\nAC-1066 | Ivybridge Larch Stores | W | customer\nAC-1067 | Ivybridge Linden Markets | L | customer\nAC-1076 | Lomond Larch Hotels | L | customer\nAC-1077 | Lomond Oakhurst Kitchens | W | customer\nAC-1078 | Lomond Stanton Leisure | L | customer\nAC-1079 | Merrow Group | L | customer\nAC-1081 | Merrow Tarn Haulage | L | customer\nAC-1082 | Merrow Kestrel Haulage | L | customer\nAC-1083 | Merrow Eastgate Couriers | L | customer\nAC-1088 | Orchard Group | L | customer\nAC-1089 | Orchard Sorrel Kitchens | L | customer\nAC-1090 | Orchard Quarry Leisure | L | customer\nAC-1091 | Orchard Corbel Leisure | L | customer\n(41 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 44.0,
+   "kind": "thinking",
+   "text": "All 41 are customers, either L or W. Before I settle on that count, I want to check the unclosed incident INC-0302-11, since uptime for the affected customers can't be determined yet. I'm also asking whether any other \"entitled\" routes could have affected customers, or whether the group-directory impairment from the sv-search outage is the only one. The incident_impairs query shows just one row for that incident, which is the group-directory entry with committed=1.\n\nI'm checking the remaining edge cases: the sandbox region only uses live rules, AC-1037 counts as a customer, and the unplaced live workspaces aren't in the entitled list, so they're unaffected. Since the entitled list already covers the whole tree, I'll submit the 41 IDs.\n\n"
+  },
+  {
+   "at": 44.0,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1007",
+    "AC-1008",
+    "AC-1009",
+    "AC-1010",
+    "AC-1011",
+    "AC-1012",
+    "AC-1014",
+    "AC-1015",
+    "AC-1016",
+    "AC-1018",
+    "AC-1020",
+    "AC-1021",
+    "AC-1023",
+    "AC-1025",
+    "AC-1026",
+    "AC-1032",
+    "AC-1034",
+    "AC-1035",
+    "AC-1037",
+    "AC-1040",
+    "AC-1041",
+    "AC-1043",
+    "AC-1044",
+    "AC-1047",
+    "AC-1049",
+    "AC-1051",
+    "AC-1052",
+    "AC-1064",
+    "AC-1066",
+    "AC-1067",
+    "AC-1076",
+    "AC-1077",
+    "AC-1078",
+    "AC-1079",
+    "AC-1081",
+    "AC-1082",
+    "AC-1083",
+    "AC-1088",
+    "AC-1089",
+    "AC-1090",
+    "AC-1091"
+   ],
+   "number": 41,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "The only March 2026 incident without an end time is INC-0302-11 (sv-search, supplier-caused, not excused), so its length and any customer's March uptime that depends on it cannot be determined. Under the shared Customer Promises rules, the customers it affected are those entitled on 2026-03-02 to group-directory (its only impaired committed feature, via MP-350) with a live workspace in its regions (eu, us); I kept only CRM customers (live or winding down), giving 41 accounts. Customers with unplaced workspaces or unlinked billing (AC-1101, AC-1126, AC-1128, Otter Couriers) are not entitled to that feature, so they are not affected and their uptime is determinable."
+  }
+ ],
+ "calls": 11,
+ "usd": 0.010041,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 24,
+  "cache_write": 32144,
+  "cache_read": 184512,
+  "output": 8350
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 44.0
+}

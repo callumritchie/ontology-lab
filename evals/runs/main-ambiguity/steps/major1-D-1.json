@@ -1,0 +1,537 @@
+{
+ "qid": "major1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "8d3ef402942e",
+ "tag": "main-ambiguity/major1/D/1",
+ "setup": "D",
+ "world": "ambiguity",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "This is for the Support Operations team, so use Support Operations's definitions. Which customers were affected by 3 or more of the major incidents that started in June 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1001",
+   "AC-1005",
+   "AC-1006",
+   "AC-1008",
+   "AC-1009",
+   "AC-1010",
+   "AC-1011",
+   "AC-1012",
+   "AC-1013",
+   "AC-1016",
+   "AC-1017",
+   "AC-1018",
+   "AC-1019",
+   "AC-1022",
+   "AC-1023",
+   "AC-1024",
+   "AC-1027",
+   "AC-1028",
+   "AC-1029",
+   "AC-1030",
+   "AC-1031",
+   "AC-1033",
+   "AC-1036",
+   "AC-1037",
+   "AC-1038",
+   "AC-1039",
+   "AC-1040",
+   "AC-1042",
+   "AC-1043",
+   "AC-1044",
+   "AC-1045",
+   "AC-1046",
+   "AC-1047",
+   "AC-1048",
+   "AC-1049",
+   "AC-1050",
+   "AC-1051",
+   "AC-1052",
+   "AC-1053",
+   "AC-1054",
+   "AC-1055",
+   "AC-1057",
+   "AC-1059",
+   "AC-1060",
+   "AC-1061",
+   "AC-1062",
+   "AC-1063",
+   "AC-1065",
+   "AC-1066",
+   "AC-1067",
+   "AC-1068",
+   "AC-1069",
+   "AC-1070",
+   "AC-1071",
+   "AC-1072",
+   "AC-1073",
+   "AC-1074",
+   "AC-1075",
+   "AC-1077",
+   "AC-1078",
+   "AC-1080",
+   "AC-1081",
+   "AC-1082",
+   "AC-1083",
+   "AC-1084",
+   "AC-1085",
+   "AC-1087",
+   "AC-1089",
+   "AC-1092",
+   "AC-1093",
+   "AC-1094",
+   "AC-1097",
+   "AC-1098",
+   "AC-1099",
+   "AC-1100",
+   "AC-1101",
+   "AC-1102",
+   "AC-1103",
+   "AC-1108",
+   "AC-1110",
+   "AC-1111",
+   "AC-1114",
+   "AC-1115",
+   "AC-1116",
+   "AC-1119",
+   "AC-1120",
+   "AC-1121",
+   "AC-1123",
+   "AC-1124",
+   "AC-1126",
+   "AC-1127",
+   "AC-1128",
+   "AC-1129",
+   "AC-1130",
+   "AC-1132",
+   "AC-1133",
+   "AC-1134",
+   "AC-1136",
+   "AC-1138"
+  ],
+  "number": 99,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1105",
+   "AC-1131"
+  ],
+  "explanation": "Support Operations' major incident (TM-05) is an outage or slowdown of 30+ minutes that takes down a tier 1 service through the dependency chain. Four June 2026 incidents qualify: INC-0602-28, INC-0607-29, INC-0611-30 (a 35-minute slowdown, counted at full length), and INC-0622-32; INC-0630-33 does not reach a tier 1 service. Support's affected-customer rule (TM-04) counts any customer with a live workspace in one of an incident's regions, and the graph's supportAffectedBy links give 99 accounts with 3 or more of these four incidents (5 of them with all 4). Cedar Taverns (AC-1105) and Otter Couriers (AC-1131) are customers whose live workspaces fall in affected regions and would qualify on the count, but their billing records are not linked to the CRM accounts (CustomerHasBilling check fails and the billing customers have no crm_ref), so their affected status cannot be determined from the records."
+ },
+ "steps": [
+  {
+   "at": 2.0,
+   "kind": "thinking",
+   "text": "I'm going to look up the key terms first: \"major incident,\" \"affected customer,\" and how Support Operations defines them.\n\n"
+  },
+  {
+   "at": 2.0,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "major incident"
+   },
+   "output": "## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\n## mp:SupportMajorIncident: Major incident (Support Operations)\nAlso called: Support Operations major incident, major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nProperties from it: none declared\nWorked out from: mp:CriticalService, mp:endedAt, mp:impact, mp:startedAt, mp:takesDown (CP-14)\n\n## mp:CriticalOutage: Critical outage\nAn outage that takes down a critical service, directly or through the chain. Not every one is a major incident: that also depends on how long it lasted. See procedure FindMajorIncidents.\nPolicy: CP-28\nIs a kind of: mp:Outage\nProperties from it: none declared\nLeads to: mp:Outage (CP-18)\nWorked out from: mp:CriticalService, mp:Outage (CP-18), mp:takesDown (CP-14)\nUsed by procedures: mp:FindMajorIncidents\n\n## mp:Incident: Incident\nKinds of it: mp:CosmeticFault, mp:ExcusedIncident, mp:Outage, mp:Slowdown, mp:UnclosedIncident\nProperties from it: mp:failed, mp:impairs, mp:takesDown\nProperties pointing to it: mp:supportAffectedBy (TM-04)\nLeads to: mp:UnclosedIncident (CP-29), mp:supportAffectedBy (TM-04)\nWorked out from: mp:CosmeticFault (CP-18), mp:ExcusedIncident (CP-20), mp:Outage (CP-18), mp:Slowdown (CP-18), mp:UnclosedIncident (CP-29)\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\nOther matches: mp:ExcusedIncident, mp:FindAffectedCustomers, mp:CalculateUptime, mp:failed, mp:BetaFeature, mp:CommittedFeature, mp:UnplacedWorkspace, mp:SandboxWorkspace, mp:ProtectedWindow",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 2.0,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "affected by incident"
+   },
+   "output": "## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:supportAffectedBy: Affected customer (Support Operations)\nAlso called: Support Operations affected customer, affected customer\nTo Support Operations, this means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-04\nLinks: mp:Customer -> mp:Incident\nExample: <account/AC-1001> mp:supportAffectedBy <incident/INC-0122-04>\nWorked out from: mp:Customer (CP-01), mp:Incident, mp:LiveWorkspace, mp:hasWorkspace, mp:homeRegion, mp:inRegion\n\n## mp:ProductAffectedCustomer: Affected customer (Product)\nAlso called: Product affected customer, affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\nmp:area: Team definitions\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:ExcusedIncident: Excused incident\nCaused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused.\nPolicy: CP-20\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:causeCode\nUsed by procedures: mp:CalculateUptime\n\nOther matches: mp:CalculateUptime, mp:Incident, mp:FindMajorIncidents, mp:SupportMajorIncident, mp:amendedBy, mp:raisedBy, mp:replacedBy, mp:ownedBy, mp:enhancedBy",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 5.0,
+   "kind": "thinking",
+   "text": "I'm working from the definitions: a major incident is an outage or slowdown lasting at least 30 minutes that takes down a tier 1 service directly or through its dependency chain, and an affected customer is one with a live workspace whose home region is among the incident's regions. Next I'll pull the June 2026 Support incidents and the service tiers and dependencies, and I'm considering whether the graph would make the dependency tracing easier than SQL.\n\nPulling the incident records next.\n\n"
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at LIKE '2026-06%' ORDER BY started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0602-28 | Primary datastore down | sv-store | uk | outage | 2026-06-02T08:50 | 2026-06-02T11:50 | CHG\nINC-0607-29 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-06-07T03:50 | 2026-06-07T09:00 | EXT\nINC-0611-30 | Leave ledger slow | sv-leave | us,ap | degraded | 2026-06-11T10:50 | 2026-06-11T11:25 | SUP\nINC-0620-31 | File exporter display fault | sv-export | uk,us | cosmetic | 2026-06-20T06:40 | 2026-06-20T09:40 | BUG\nINC-0622-32 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-06-22T07:50 | 2026-06-22T09:25 | CHG\nINC-0630-33 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-06-30T15:50 | 2026-06-30T16:40 | BUG\n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_tenants"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-aldergrou-210 | Alder Group | 50210 | ap | live\nt-alderashb-217 | Alder Ashby Markets | 50217 | eu | live\nt-alderfair-224 | Alder Fairlea Markets | 50224 | eu | live\nt-aldersorr-231 | Alder Sorrel Outfitters | 50231 | eu | live\nt-aldersorr-231x | Alder Sorrel Outfitters trial area | 50231 | eu | sandbox\nt-aldersilv-238 | Alder Silver Markets | 50238 | uk | live\nt-ashbygrou-245 | Ashby Group | 50245 | ap | live\nt-ashbysilv-252 | Ashby Silver Stores | 50252 | eu | live\nt-ashbythis-259 | Ashby Thistle Outfitters | 50259 | us | live\nt-ashbywill-266 | Ashby Willow Markets | 50266 | us | live\nt-ashbywain-273 | Ashby Wainwright Stores | 50273 | ap | live\nt-ashbywain-273eu | Ashby Wainwright Stores (EU) | 50273 | eu | live\nt-ashbywain-273x | Ashby Wainwright Stores trial area | 50273 | uk | sandbox\nt-barrowgro-280 | Barrow Group | 50280 | us | live\nt-barroweas-287 | Barrow Eastgate Clinics | 50287 | us | live\nt-barrowwil-294 | Barrow Willow Homecare | 50294 | uk | live\nt-barrowsad-301 | Barrow Saddler Care Homes | 50301 | eu | live\nt-barrowher-308 | Barrow Heron Care Homes | 50308 | eu | live\nt-barrowher-308x | Barrow Heron Care Homes trial area | 50308 | ap | sandbox\nt-bramblegr-315 | Bramble Group | 50315 | ap | live\nt-bramblegr-315us | Bramble Group (US) | 50315 | us | live\nt-brambleea-322 | Bramble Eastgate Markets | 50322 | uk | live\nt-bramblefo-329 | Bramble Foxley Stores | 50329 | us | live\nt-bramblesi-336 | Bramble Silver Stores | 50336 | uk | live\nt-bramblesi-336x | Bramble Silver Stores trial area | 50336 | eu | sandbox\nt-cedargrou-343 | Cedar Group | 50343 | eu | live\nt-cedarashb-350 | Cedar Ashby Freight | 50350 | eu | live\nt-cedarembe-357 | Cedar Ember Warehousing | 50357 | uk | live\nt-cedarlomo-364 | Cedar Lomond Warehousing | 50364 | us | live\nt-cedarcorb-371 | Cedar Corbel Couriers | 50371 | uk | live\nt-cedarbarr-378 | Cedar Barrow Couriers | 50378 | eu | live\nt-cedarbarr-378x | Cedar Barrow Couriers trial area | 50378 | ap | sandbox\nt-cedarquar-385 | Cedar Quarry Warehousing | 50385 | eu | live\nt-cedarquar-385x | Cedar Quarry Warehousing trial area | 50385 | eu | sandbox\nt-corbelgro-392 | Corbel Group | 50392 | us | live\nt-corbelgro-392x | Corbel Group trial area | 50392 | us | sandbox\nt-corbelash-399 | Corbel Ashby Stores | 50399 | ap | live\nt-corbelsta-406 | Corbel Stanton Stores | 50406 | uk | live\nt-corbelsta-406eu | Corbel Stanton Stores (EU) | 50406 | eu | live\nt-corbelsil-413 | Corbel Silver Markets | 50413 | uk | live\nt-corbelpem-420 | Corbel Pemberton Grocers | 50420 | ap | live\nt-corbelpem-420x | Corbel Pemberton Grocers trial area | 50420 | us | sandbox\nt-dunmoregr-427 | Dunmore Group | 50427 | eu | live\nt-dunmoreso-434 | Dunmore Sorrel Taverns | 50434 | ap | live\nt-dunmoreas-441 | Dunmore Ashby Leisure | 50441 | eu | live\nt-dunmoreha-448 | Dunmore Hallam Taverns | 50448 | eu | live\nt-embergrou-455 | Ember Group | 50455 | uk | live\nt-embercald-462 | Ember Calder Care Homes | 50462 | us | live\nt-emberthis-469 | Ember Thistle Care Homes | 50469 | uk | live\nt-fenwickgr-476 | Fenwick Group | 50476 | uk | live\nt-fenwickla-483 | Fenwick Larch Haulage | 50483 | us | live\nt-fenwickem-490 | Fenwick Ember Freight | 50490 | eu | live\nt-fenwicksa-497 | Fenwick Saddler Haulage | 50497 | uk | live\nt-fenwicksi-504 | Fenwick Silver Warehousing | 50504 | us | live\nt-fenwicksi-504x | Fenwick Silver Warehousing trial area | 50504 | eu | sandbox\nt-fenwickli-511 | Fenwick Linden Freight | 50511 | us | live\nt-fenwickli-511x | Fenwick Linden Freight trial area | 50511 | us | sandbox\nt-garnetgro-518 | Garnet Group | 50518 | uk | live\nt-garnetyar-525 | Garnet Yarrow Stores | 50525 | ap | live\nt-garnetyar-525x | Garnet Yarrow Stores trial area | 50525 | eu | sandbox\nt-garnetthi-532 | Garnet Thistle Outfitters | 50532 | us | live\nt-garnetyar-539 | Garnet Yarrow Grocers | 50539 | uk | live\nt-garnetyar-539ap | Garnet Yarrow Grocers (AP) | 50539 | ap | live\nt-garnetlin-546 | Garnet Linden Markets | 50546 | us | live\nt-garnetlin-546eu | Garnet Linden Markets (EU) | 50546 | eu | live\nt-garnetgle-553 | Garnet Glenmoor Grocers | 50553 | uk | live\nt-garnethal-560 | Garnet Hallam Grocers | 50560 | eu | live\nt-garnethal-560uk | Garnet Hallam Grocers (UK) | 50560 | uk | live\nt-garnetkin-567 | Garnet Kingsmead Outfitters | 50567 | us | live\nt-garnetkin-567x | Garnet Kingsmead Outfitters trial area | 50567 | us | sandbox\nt-hallamgro-574 | Hallam Group | 50574 | ap | live\nt-hallamgro-574us | Hallam Group (US) | 50574 | us | live\nt-hallamupt-581 | Hallam Upton Outfitters | 50581 | us | live\nt-hallamfen-588 | Hallam Fenwick Outfitters | 50588 | uk | live\nt-hallamhal-595 | Hallam Hallam Outfitters | 50595 | eu | live\nt-hallamwai-602 | Hallam Wainwright Outfitters | 50602 | ap | live\nt-hallamott-609 | Hallam Otter Outfitters | 50609 | eu | live\nt-hallamott-609x | Hallam Otter Outfitters trial area | 50609 | uk | sandbox\nt-hallamtar-616 | Hallam Tarn Outfitters | 50616 | us | live\nt-hazelgrou-623 | Hazel Group | 50623 | ap | live\nt-hazelalde-630 | Hazel Alder Kitchens | 50630 | us | live\nt-hazelalde-637 | Hazel Alder Hotels | 50637 | ap | live\nt-hazelalde-637x | Hazel Alder Hotels trial area | 50637 | ap | sandbox\nt-ivybridge-644 | Ivybridge Group | 50644 | uk | live\nt-ivybridge-651 | Ivybridge Ivybridge Markets | 50651 | eu | live\nt-ivybridge-658 | Ivybridge Harbour Grocers | 50658 | uk | live\nt-ivybridge-665 | Ivybridge Larch Stores | 50665 | us | live\nt-ivybridge-672 | Ivybridge Linden Markets | 50672 | us | live\nt-kestrelgr-679 | Kestrel Group | 50679 | uk | live\nt-kestrelse-686 | Kestrel Selby Leisure | 50686 | eu | live\nt-kestrelse-686ap | Kestrel Selby Leisure (AP) | 50686 | ap | live\nt-kestrello-693 | Kestrel Lomond Taverns | 50693 | uk | live\nt-kestrello-693x | Kestrel Lomond Taverns trial area | 50693 | us | sandbox\nt-larchgrou-700 | Larch Group | 50700 | uk | live\nt-larchsadd-707 | Larch Saddler Taverns | 50707 | ap | live\nt-larchrowa-714 | Larch Rowan Kitchens | 50714 | ap | live\nt-larchrowa-714eu | Larch Rowan Kitchens (EU) | 50714 | eu | live\nt-larchredf-721 | Larch Redfern Kitchens | 50721 | us | live\nt-lomondgro-728 | Lomond Group | 50728 | uk | live\nt-lomondlar-735 | Lomond Larch Hotels | 50735 | eu | live\nt-lomondoak-742 | Lomond Oakhurst Kitchens | 50742 | us | live\nt-lomondsta-749 | Lomond Stanton Leisure | 50749 | us | live\nt-merrowgro-756 | Merrow Group | 50756 | eu | live\nt-merroworc-763 | Merrow Orchard Warehousing | 50763 | uk | live\nt-merroworc-763ap | Merrow Orchard Warehousing (AP) | 50763 | ap | live\nt-merrowtar-770 | Merrow Tarn Haulage | 50770 | us | live\nt-merrowtar-770x | Merrow Tarn Haulage trial area | 50770 | us | sandbox\nt-merrowkes-777 | Merrow Kestrel Haulage | 50777 | us | live\nt-merrowkes-777x | Merrow Kestrel Haulage trial area | 50777 | us | sandbox\nt-merroweas-784 | Merrow Eastgate Couriers | 50784 | us | live\nt-norburygr-791 | Norbury Group | 50791 | uk | live\nt-norburyso-798 | Norbury Sorrel Outfitters | 50798 | uk | live\nt-norburyno-805 | Norbury Norbury Markets | 50805 | eu | live\nt-norburyba-812 | Norbury Barrow Outfitters | 50812 | uk | live\nt-orchardgr-819 | Orchard Group | 50819 | eu | live\nt-orchardgr-819x | Orchard Group trial area | 50819 | uk | sandbox\nt-orchardso-826 | Orchard Sorrel Kitchens | 50826 | uk | live\nt-orchardso-826us | Orchard Sorrel Kitchens (US) | 50826 | us | live\nt-orchardso-826x | Orchard Sorrel Kitchens trial area | 50826 | uk | sandbox\nt-orchardqu-833 | Orchard Quarry Leisure | 50833 | eu | live\nt-orchardco-840 | Orchard Corbel Leisure | 50840 | eu | live\nt-orchardba-847 | Orchard Barrow Kitchens | 50847 | uk | live\nt-orchardup-854 | Orchard Upton Kitchens | 50854 | ap | live\nt-pemberton-861 | Pemberton Group | 50861 | us | live\nt-pemberton-868 | Pemberton Dovetail Warehousing | 50868 | eu | live\nt-pemberton-875 | Pemberton Willow Freight | 50875 | eu | live\nt-pemberton-882 | Pemberton Copper Couriers | 50882 | uk | live\nt-pemberton-882x | Pemberton Copper Couriers trial area | 50882 | us | sandbox\nt-ivybridge-889 | Ivybridge Hotels | 50889 | uk | live\nt-tarncareh-896 | Tarn Care Homes | 50896 | ap | live\nt-tarncareh-896x | Tarn Care Homes trial area | 50896 | uk | sandbox\nt-yarrowcou-903 | Yarrow Couriers | 50903 | uk | live\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live\nt-wainwrigh-910ap | Wainwright Couriers (AP) | 50910 | ap | live\nt-wainwrigh-917 | Wainwright Hotels | 50917 | uk | live\nt-wainwrigh-917x | Wainwright Hotels trial area | 50917 | ap | sandbox\nt-mapletave-924 | Maple Taverns | 50924 | uk | live\nt-saddlerta-931 | Saddler Taverns | 50931 | eu | live\nt-saddlerta-931x | Saddler Taverns trial area | 50931 | eu | sandbox\nt-cedartave-938 | Cedar Taverns | 50938 | ap | live\nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox\nt-hazelcare-945 | Hazel Care Homes | 50945 | uk | live\nt-kestrelst-952 | Kestrel Stores | 50952 | eu | live\nt-kestrelst-952x | Kestrel Stores trial area | 50952 | us | sandbox\nt-sorreltav-959 | Sorrel Taverns | 50959 | ap | live\nt-sorreltav-959eu | Sorrel Taverns (EU) | 50959 | eu | live\nt-yarrowwar-966 | Yarrow Warehousing | 50966 | eu | live\nt-glenmoorh-973 | Glenmoor Homecare | 50973 | uk | live\nt-juniperwa-980 | Juniper Warehousing | 50980 | us | live\nt-juniperwa-980uk | Juniper Warehousing (UK) | 50980 | uk | live\nt-tarnhotel-987 | Tarn Hotels | 50987 | eu | live\nt-tarnhotel-987x | Tarn Hotels trial area | 50987 | ap | sandbox\nt-stantonle-994 | Stanton Leisure | 50994 | eu | live\nt-bramblegr-001 | Bramble Grocers | 51001 | ap | live\nt-alderhaul-008 | Alder Haulage | 51008 | uk | live\nt-millbrook-015 | Millbrook Grocers | 51015 | uk | live\nt-millbrook-015x | Millbrook Grocers trial area | 51015 | ap | sandbox\nt-fairleaou-022 | Fairlea Outfitters | 51022 | eu | live\nt-yarrowsto-029 | Yarrow Stores | 51029 | eu | live\nt-calderhom-036 | Calder Homecare | 51036 | us | live\nt-oakhurstc-043 | Oakhurst Clinics | 51043 | uk | live\nt-corbellei-050 | Corbel Leisure | 51050 | us | live\nt-merrowgro-057 | Merrow Grocers | 51057 | eu | live\nt-merrowgro-057x | Merrow Grocers trial area | 51057 | ap | sandbox\nt-cedarkitc-064 | Cedar Kitchens | 51064 | uk | live\nt-cedarkitc-064x | Cedar Kitchens trial area | 51064 | eu | sandbox\nt-garnetsto-071 | Garnet Stores | 51071 | uk | live\nt-dunmoreki-078 | Dunmore Kitchens | 51078 | eu | live\nt-kestrelnu-085 | Kestrel Nursing | 51085 | uk | live\nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live\nt-kestrelle-092 | Kestrel Leisure | 51092 | uk | live\nt-emberware-099 | Ember Warehousing | 51099 | us | live\nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live\nt-silverwar-106 | Silver Warehousing | 51106 | uk | live\nt-birchhome-113 | Birch Homecare | 51113 | uk | live\nt-ottercour-120 | Otter Couriers | 51120 | us | live\nt-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox\nt-rowanleis-127 | Rowan Leisure | 51127 | us | live\nt-rowanleis-127x | Rowan Leisure trial area | 51127 | ap | sandbox\nt-millbrook-134 | Millbrook Warehousing | 51134 | us | live\nt-fenwickki-141 | Fenwick Kitchens | 51141 | uk | live\nt-larchmark-148 | Larch Markets | 51148 | eu | live\nt-larchmark-148x | Larch Markets trial area | 51148 | us | sandbox\nt-aldernurs-155 | Alder Nursing | 51155 | uk | live\nt-aldernurs-155ap | Alder Nursing (AP) | 51155 | ap | live\nt-uptonnurs-162 | Upton Nursing | 51162 | us | live\nt-fenwickma-169 | Fenwick Markets | 51169 | us | live\nt-fenwickma-169x | Fenwick Markets trial area | 51169 | us | sandbox\nt-marlpitte-176 | Marlpit Test 1 | 51176 | us | sandbox\nt-marlpitte-183 | Marlpit Test 2 | 51183 | us | sandbox\nt-marlpitte-190 | Marlpit Test 3 | 51190 | uk | sandbox\nt-marlpitte-197 | Marlpit Test 4 | 51197 | eu | sandbox\nt-marlpitte-204 | Marlpit Test 5 | 51204 | uk | sandbox\nt-marlpitte-211 | Marlpit Test 6 | 51211 | us | sandbox\n(194 rows)",
+   "failed": false,
+   "ms": 10
+  },
+  {
+   "at": 9.1,
+   "kind": "thinking",
+   "text": "I'm checking whether \"degraded\" counts as a slowdown for the major incident definition, and I need to look at the takesDown chain, since hard dependencies seem to propagate while soft ones probably don't.\n\nI'm going through the June incidents one by one, and most of them are clear: the tier 1 outages count as major. The one I need to settle is INC-0611-30, a degraded tier 2 leave service, and whether its degradation reaches a tier 1 service through a hard dependency. I'll check the takesDown rules and the Slowdown concept before deciding.\n\n"
+  },
+  {
+   "at": 9.1,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "takesDown"
+   },
+   "output": "## mp:takesDown: takes down\nEvery service hit, directly or through the chain.\nPolicy: CP-14\nLinks: mp:Incident -> mp:Service\nExample: <incident/INC-0122-04> mp:takesDown <service/sv-pay>\nLeads to: mp:CriticalOutage (CP-28), mp:SupportMajorIncident (TM-05), mp:impairs (CP-15)\nWorked out from: mp:failed, mp:propsUp\n\n## mp:prefers: prefers\nAlso called: soft dependency\nLosing the other service does not take this one down.\nLinks: mp:Service -> mp:Service\nExample: <service/sv-search> mp:prefers <service/sv-dir>\n\n## mp:CriticalOutage: Critical outage\nAn outage that takes down a critical service, directly or through the chain. Not every one is a major incident: that also depends on how long it lasted. See procedure FindMajorIncidents.\nPolicy: CP-28\nIs a kind of: mp:Outage\nProperties from it: none declared\nLeads to: mp:Outage (CP-18)\nWorked out from: mp:CriticalService, mp:Outage (CP-18), mp:takesDown (CP-14)\nUsed by procedures: mp:FindMajorIncidents\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:SupportMajorIncident: Major incident (Support Operations)\nAlso called: Support Operations major incident, major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nProperties from it: none declared\nWorked out from: mp:CriticalService, mp:endedAt, mp:impact, mp:startedAt, mp:takesDown (CP-14)\n\nOther matches: mp:lifecycle, mp:propsUp, mp:Customer, mp:FindGoverningAgreement, mp:CalculateCredit, mp:CalculateUptime, mp:AccountManagementCustomer",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 9.1,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "Slowdown"
+   },
+   "output": "## mp:Slowdown: Slowdown\nAlso called: degraded\nCounts at half its length, after taking off maintenance.\nPolicy: CP-18\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:impact\nUsed by procedures: mp:CalculateUptime\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\n## mp:ProductUptime: Uptime (Product)\nAlso called: Product uptime, uptime\nTo Product, this means the shared calculation, with Product's affected customers, except that every cause counts, maintenance is never taken off, and a slowdown counts in full. A cosmetic fault still counts for nothing. The regions compared are those of all the customer's workspaces, sandbox included. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-08\nmp:area: Team definitions\n\n## mp:SupportMajorIncident: Major incident (Support Operations)\nAlso called: Support Operations major incident, major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nProperties from it: none declared\nWorked out from: mp:CriticalService, mp:endedAt, mp:impact, mp:startedAt, mp:takesDown (CP-14)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 10.5,
+   "kind": "thinking",
+   "text": "I'll use the graph to figure out which incidents are SupportMajorIncident, so I'm querying it now.\n\n"
+  },
+  {
+   "at": 11.6,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?label WHERE { ?inc a mp:SupportMajorIncident . OPTIONAL {?inc rdfs:label ?label} }"
+   },
+   "output": "inc | label\n<incident/INC-0714-36> | Leave ledger down\n<incident/INC-0611-30> | Leave ledger slow\n<incident/INC-0710-35> | Public API slow\n<incident/INC-0502-22> | Public API down\n<incident/INC-0325-15> | Pay calculator slow\n<incident/INC-0203-06> | Pay calculator down\n<incident/INC-1112-58> | Event queue down\n<incident/INC-0829-44> | Event queue slow\n<incident/INC-0722-37> | Event queue down\n<incident/INC-0622-32> | Event queue down\n<incident/INC-0512-24> | Event queue down\n<incident/INC-0122-04> | Event queue slow\n<incident/INC-0602-28> | Primary datastore down\n<incident/INC-0922-49> | Clock-in intake slow\n<incident/INC-0418-20> | Clock-in intake down\n<incident/INC-0402-17> | Clock-in intake down\n<incident/INC-0607-29> | Shift sync down\n<incident/INC-0427-21> | Shift sync down\n<incident/INC-0312-13> | Shift sync slow\n<incident/INC-0831-45> | Staff directory down\n<incident/INC-0822-43> | Request gateway down\n<incident/INC-1008-52> | Sign-in down\n<incident/INC-0515-25> | Sign-in down\n<incident/INC-0415-19> | Sign-in down\n(24 rows)",
+   "failed": false,
+   "ms": 1091
+  },
+  {
+   "at": 11.6,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?svc WHERE { ?inc mp:takesDown ?svc . FILTER(STRSTARTS(STR(?inc),\"http\") ) } LIMIT 200"
+   },
+   "output": "inc | svc\n<incident/INC-0122-04> | <service/sv-pay>\n<incident/INC-0512-24> | <service/sv-pay>\n<incident/INC-0602-28> | <service/sv-pay>\n<incident/INC-0602-28> | <service/sv-api>\n<incident/INC-0602-28> | <service/sv-assist>\n<incident/INC-0622-32> | <service/sv-pay>\n<incident/INC-0722-37> | <service/sv-pay>\n<incident/INC-0829-44> | <service/sv-pay>\n<incident/INC-0909-46> | <service/sv-pay>\n<incident/INC-0909-46> | <service/sv-api>\n<incident/INC-0909-46> | <service/sv-assist>\n<incident/INC-1014-53> | <service/sv-pay>\n<incident/INC-1112-58> | <service/sv-pay>\n<incident/INC-1122-60> | <service/sv-pay>\n<incident/INC-0122-04> | <service/sv-email>\n<incident/INC-0122-04> | <service/sv-sms>\n<incident/INC-0122-04> | <service/sv-push>\n<incident/INC-0122-04> | <service/sv-swap>\n<incident/INC-0122-04> | <service/sv-clock>\n<incident/INC-0312-13> | <service/sv-pay>\n<incident/INC-0408-18> | <service/sv-pay>\n<incident/INC-0415-19> | <service/sv-api>\n<incident/INC-0427-21> | <service/sv-pay>\n<incident/INC-0512-24> | <service/sv-email>\n<incident/INC-0512-24> | <service/sv-sms>\n<incident/INC-0512-24> | <service/sv-push>\n<incident/INC-0512-24> | <service/sv-swap>\n<incident/INC-0512-24> | <service/sv-clock>\n<incident/INC-0515-25> | <service/sv-api>\n<incident/INC-0527-27> | <service/sv-pay>\n<incident/INC-0602-28> | <service/sv-rules>\n<incident/INC-0602-28> | <service/sv-leave>\n<incident/INC-0602-28> | <service/sv-rota>\n<incident/INC-0602-28> | <service/sv-gate>\n<incident/INC-0607-29> | <service/sv-pay>\n<incident/INC-0622-32> | <service/sv-email>\n<incident/INC-0622-32> | <service/sv-sms>\n<incident/INC-0622-32> | <service/sv-push>\n<incident/INC-0622-32> | <service/sv-swap>\n<incident/INC-0622-32> | <service/sv-clock>\n<incident/INC-0722-37> | <service/sv-email>\n<incident/INC-0722-37> | <service/sv-sms>\n<incident/INC-0722-37> | <service/sv-push>\n<incident/INC-0722-37> | <service/sv-swap>\n<incident/INC-0722-37> | <service/sv-clock>\n<incident/INC-0829-44> | <service/sv-email>\n<incident/INC-0829-44> | <service/sv-sms>\n<incident/INC-0829-44> | <service/sv-push>\n<incident/INC-0829-44> | <service/sv-swap>\n<incident/INC-0829-44> | <service/sv-clock>\n<incident/INC-0831-45> | <service/sv-assist>\n<incident/INC-0831-45> | <service/sv-pay>\n<incident/INC-0909-46> | <service/sv-rules>\n<incident/INC-0909-46> | <service/sv-leave>\n<incident/INC-0909-46> | <service/sv-rota>\n<incident/INC-0909-46> | <service/sv-gate>\n<incident/INC-1008-52> | <service/sv-api>\n<incident/INC-1014-53> | <service/sv-email>\n<incident/INC-1014-53> | <service/sv-sms>\n<incident/INC-1014-53> | <service/sv-push>\n<incident/INC-1014-53> | <service/sv-swap>\n<incident/INC-1014-53> | <service/sv-clock>\n<incident/INC-1105-57> | <service/sv-pay>\n<incident/INC-1112-58> | <service/sv-email>\n<incident/INC-1112-58> | <service/sv-sms>\n<incident/INC-1112-58> | <service/sv-push>\n<incident/INC-1112-58> | <service/sv-swap>\n<incident/INC-1112-58> | <service/sv-clock>\n<incident/INC-1122-60> | <service/sv-email>\n<incident/INC-1122-60> | <service/sv-sms>\n<incident/INC-1122-60> | <service/sv-push>\n<incident/INC-1122-60> | <service/sv-swap>\n<incident/INC-1122-60> | <service/sv-clock>\n<incident/INC-0122-04> | <service/sv-sync>\n<incident/INC-0122-04> | <service/sv-notify>\n<incident/INC-0122-04> | <service/sv-audit>\n<incident/INC-0122-04> | <service/sv-hooks>\n<incident/INC-0130-05> | <service/sv-export>\n<incident/INC-0220-09> | <service/sv-pay>\n<incident/INC-0312-13> | <service/sv-clock>\n<incident/INC-0312-13> | <service/sv-swap>\n<incident/INC-0402-17> | <service/sv-pay>\n<incident/INC-0408-18> | <service/sv-clock>\n<incident/INC-0408-18> | <service/sv-swap>\n<incident/INC-0415-19> | <service/sv-gate>\n<incident/INC-0418-20> | <service/sv-pay>\n<incident/INC-0427-21> | <service/sv-clock>\n<incident/INC-0427-21> | <service/sv-swap>\n<incident/INC-0512-24> | <service/sv-sync>\n<incident/INC-0512-24> | <service/sv-notify>\n<incident/INC-0512-24> | <service/sv-audit>\n<incident/INC-0512-24> | <service/sv-hooks>\n<incident/INC-0515-25> | <service/sv-gate>\n<incident/INC-0527-27> | <service/sv-clock>\n<incident/INC-0527-27> | <service/sv-swap>\n<incident/INC-0602-28> | <service/sv-ident>\n<incident/INC-0602-28> | <service/sv-dir>\n<incident/INC-0607-29> | <service/sv-clock>\n<incident/INC-0607-29> | <service/sv-swap>\n<incident/INC-0611-30> | <service/sv-pay>\n<incident/INC-0622-32> | <service/sv-sync>\n<incident/INC-0622-32> | <service/sv-notify>\n<incident/INC-0622-32> | <service/sv-audit>\n<incident/INC-0622-32> | <service/sv-hooks>\n<incident/INC-0630-33> | <service/sv-export>\n<incident/INC-0714-36> | <service/sv-pay>\n<incident/INC-0722-37> | <service/sv-sync>\n<incident/INC-0722-37> | <service/sv-notify>\n<incident/INC-0722-37> | <service/sv-audit>\n<incident/INC-0722-37> | <service/sv-hooks>\n<incident/INC-0724-38> | <service/sv-export>\n<incident/INC-0802-39> | <service/sv-export>\n<incident/INC-0822-43> | <service/sv-api>\n<incident/INC-0829-44> | <service/sv-sync>\n<incident/INC-0829-44> | <service/sv-notify>\n<incident/INC-0829-44> | <service/sv-audit>\n<incident/INC-0829-44> | <service/sv-hooks>\n<incident/INC-0831-45> | <service/sv-rota>\n<incident/INC-0831-45> | <service/sv-leave>\n<incident/INC-0831-45> | <service/sv-rules>\n<incident/INC-0909-46> | <service/sv-ident>\n<incident/INC-0909-46> | <service/sv-dir>\n<incident/INC-0922-49> | <service/sv-pay>\n<incident/INC-0928-50> | <service/sv-push>\n<incident/INC-0928-50> | <service/sv-sms>\n<incident/INC-0928-50> | <service/sv-email>\n<incident/INC-1008-52> | <service/sv-gate>\n<incident/INC-1014-53> | <service/sv-sync>\n<incident/INC-1014-53> | <service/sv-notify>\n<incident/INC-1014-53> | <service/sv-audit>\n<incident/INC-1014-53> | <service/sv-hooks>\n<incident/INC-1019-54> | <service/sv-push>\n<incident/INC-1019-54> | <service/sv-sms>\n<incident/INC-1019-54> | <service/sv-email>\n<incident/INC-1105-57> | <service/sv-clock>\n<incident/INC-1105-57> | <service/sv-swap>\n<incident/INC-1112-58> | <service/sv-sync>\n<incident/INC-1112-58> | <service/sv-notify>\n<incident/INC-1112-58> | <service/sv-audit>\n<incident/INC-1112-58> | <service/sv-hooks>\n<incident/INC-1122-60> | <service/sv-sync>\n<incident/INC-1122-60> | <service/sv-notify>\n<incident/INC-1122-60> | <service/sv-audit>\n<incident/INC-1122-60> | <service/sv-hooks>\n<incident/INC-0108-01> | <service/sv-pay>\n<incident/INC-0113-02> | <service/sv-pay>\n<incident/INC-0116-03> | <service/sv-geo>\n<incident/INC-0122-04> | <service/sv-queue>\n<incident/INC-0130-05> | <service/sv-files>\n<incident/INC-0203-06> | <service/sv-pay>\n<incident/INC-0208-07> | <service/sv-trans>\n<incident/INC-0215-08> | <service/sv-assist>\n<incident/INC-0220-09> | <service/sv-leave>\n<incident/INC-0225-10> | <service/sv-search>\n<incident/INC-0302-11> | <service/sv-search>\n<incident/INC-0307-12> | <service/sv-search>\n<incident/INC-0312-13> | <service/sv-sync>\n<incident/INC-0318-14> | <service/sv-sms>\n<incident/INC-0325-15> | <service/sv-pay>\n<incident/INC-0330-16> | <service/sv-export>\n<incident/INC-0402-17> | <service/sv-clock>\n<incident/INC-0408-18> | <service/sv-sync>\n<incident/INC-0415-19> | <service/sv-ident>\n<incident/INC-0418-20> | <service/sv-clock>\n<incident/INC-0427-21> | <service/sv-sync>\n<incident/INC-0502-22> | <service/sv-api>\n<incident/INC-0505-23> | <service/sv-weather>\n<incident/INC-0512-24> | <service/sv-queue>\n<incident/INC-0515-25> | <service/sv-ident>\n<incident/INC-0521-26> | <service/sv-export>\n<incident/INC-0527-27> | <service/sv-sync>\n<incident/INC-0602-28> | <service/sv-store>\n<incident/INC-0607-29> | <service/sv-sync>\n<incident/INC-0611-30> | <service/sv-leave>\n<incident/INC-0620-31> | <service/sv-export>\n<incident/INC-0622-32> | <service/sv-queue>\n<incident/INC-0630-33> | <service/sv-files>\n<incident/INC-0704-34> | <service/sv-trans>\n<incident/INC-0710-35> | <service/sv-api>\n<incident/INC-0714-36> | <service/sv-leave>\n<incident/INC-0722-37> | <service/sv-queue>\n<incident/INC-0724-38> | <service/sv-files>\n<incident/INC-0802-39> | <service/sv-files>\n<incident/INC-0804-40> | <service/sv-export>\n<incident/INC-0812-41> | <service/sv-export>\n<incident/INC-0818-42> | <service/sv-weather>\n<incident/INC-0822-43> | <service/sv-gate>\n<incident/INC-0829-44> | <service/sv-queue>\n<incident/INC-0831-45> | <service/sv-dir>\n<incident/INC-0909-46> | <service/sv-store>\n<incident/INC-0911-47> | <service/sv-assist>\n<incident/INC-0917-48> | <service/sv-export>\n<incident/INC-0922-49> | <service/sv-clock>\n<incident/INC-0928-50> | <service/sv-notify>\n<incident/INC-1003-51> | <service/sv-geo>\n<incident/INC-1008-52> | <service/sv-ident>\n<incident/INC-1014-53> | <service/sv-queue>\n<incident/INC-1019-54> | <service/sv-notify>\n<incident/INC-1026-55> | <service/sv-geo>\n<incident/INC-1101-56> | <service/sv-weather>\n(200 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 16.3,
+   "kind": "thinking",
+   "text": "Checking the incident graph, INC-0611-30 (the leave ledger running slow) brings down sv-pay, while INC-0630-33 affects only sv-export and isn't tier 1. INC-0620-31 is cosmetic and also hits sv-export, but cosmetic issues are excluded. The leave ledger slowdown has been degraded for 35 minutes, which the graph flags as a SupportMajorIncident, so I'm weighing whether a slowdown should count toward that.\n\nI'm confirming the 35-minute slowdown on the leave ledger counts as a major Support incident at full length, and checking INC-0630-33 doesn't qualify since it only reaches sv-export. That leaves four June incidents: INC-0602-28, INC-0607-29, INC-0611-30 and INC-0622-32. Now I'm working out which live customers are affected by each one's regions.\n\nI need to look up which account IDs map to these tenants, so I'll query the graph for the customers affected by each of the four major incidents.\n\n"
+  },
+  {
+   "at": 16.3,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?inc (COUNT(*) AS ?n) WHERE { ?acct mp:supportAffectedBy ?inc . FILTER(?inc IN (<incident/INC-0602-28>, <incident/INC-0607-29>, <incident/INC-0611-30>, <incident/INC-0622-32>)) } GROUP BY ?acct ?inc ORDER BY ?acct"
+   },
+   "output": "acct | inc | n\n<account/AC-1001> | <incident/INC-0622-32> | 1\n<account/AC-1001> | <incident/INC-0607-29> | 1\n<account/AC-1001> | <incident/INC-0611-30> | 1\n<account/AC-1002> | <incident/INC-0622-32> | 1\n<account/AC-1002> | <incident/INC-0607-29> | 1\n<account/AC-1003> | <incident/INC-0622-32> | 1\n<account/AC-1003> | <incident/INC-0607-29> | 1\n<account/AC-1004> | <incident/INC-0607-29> | 1\n<account/AC-1004> | <incident/INC-0622-32> | 1\n<account/AC-1005> | <incident/INC-0622-32> | 1\n<account/AC-1005> | <incident/INC-0607-29> | 1\n<account/AC-1005> | <incident/INC-0602-28> | 1\n<account/AC-1006> | <incident/INC-0607-29> | 1\n<account/AC-1006> | <incident/INC-0611-30> | 1\n<account/AC-1006> | <incident/INC-0622-32> | 1\n<account/AC-1007> | <incident/INC-0622-32> | 1\n<account/AC-1007> | <incident/INC-0607-29> | 1\n<account/AC-1008> | <incident/INC-0611-30> | 1\n<account/AC-1008> | <incident/INC-0622-32> | 1\n<account/AC-1008> | <incident/INC-0607-29> | 1\n<account/AC-1009> | <incident/INC-0611-30> | 1\n<account/AC-1009> | <incident/INC-0622-32> | 1\n<account/AC-1009> | <incident/INC-0607-29> | 1\n<account/AC-1010> | <incident/INC-0611-30> | 1\n<account/AC-1010> | <incident/INC-0622-32> | 1\n<account/AC-1010> | <incident/INC-0607-29> | 1\n<account/AC-1011> | <incident/INC-0622-32> | 1\n<account/AC-1011> | <incident/INC-0607-29> | 1\n<account/AC-1011> | <incident/INC-0611-30> | 1\n<account/AC-1012> | <incident/INC-0611-30> | 1\n<account/AC-1012> | <incident/INC-0622-32> | 1\n<account/AC-1012> | <incident/INC-0607-29> | 1\n<account/AC-1013> | <incident/INC-0622-32> | 1\n<account/AC-1013> | <incident/INC-0607-29> | 1\n<account/AC-1013> | <incident/INC-0602-28> | 1\n<account/AC-1014> | <incident/INC-0622-32> | 1\n<account/AC-1014> | <incident/INC-0607-29> | 1\n<account/AC-1015> | <incident/INC-0622-32> | 1\n<account/AC-1015> | <incident/INC-0607-29> | 1\n<account/AC-1016> | <incident/INC-0622-32> | 1\n<account/AC-1016> | <incident/INC-0607-29> | 1\n<account/AC-1016> | <incident/INC-0611-30> | 1\n<account/AC-1017> | <incident/INC-0602-28> | 1\n<account/AC-1017> | <incident/INC-0622-32> | 1\n<account/AC-1017> | <incident/INC-0607-29> | 1\n<account/AC-1018> | <incident/INC-0607-29> | 1\n<account/AC-1018> | <incident/INC-0611-30> | 1\n<account/AC-1018> | <incident/INC-0622-32> | 1\n<account/AC-1019> | <incident/INC-0622-32> | 1\n<account/AC-1019> | <incident/INC-0602-28> | 1\n<account/AC-1019> | <incident/INC-0607-29> | 1\n<account/AC-1020> | <incident/INC-0622-32> | 1\n<account/AC-1020> | <incident/INC-0607-29> | 1\n<account/AC-1021> | <incident/INC-0607-29> | 1\n<account/AC-1021> | <incident/INC-0622-32> | 1\n<account/AC-1022> | <incident/INC-0607-29> | 1\n<account/AC-1022> | <incident/INC-0622-32> | 1\n<account/AC-1022> | <incident/INC-0602-28> | 1\n<account/AC-1023> | <incident/INC-0611-30> | 1\n<account/AC-1023> | <incident/INC-0622-32> | 1\n<account/AC-1023> | <incident/INC-0607-29> | 1\n<account/AC-1024> | <incident/INC-0622-32> | 1\n<account/AC-1024> | <incident/INC-0607-29> | 1\n<account/AC-1024> | <incident/INC-0602-28> | 1\n<account/AC-1025> | <incident/INC-0622-32> | 1\n<account/AC-1025> | <incident/INC-0607-29> | 1\n<account/AC-1026> | <incident/INC-0622-32> | 1\n<account/AC-1026> | <incident/INC-0607-29> | 1\n<account/AC-1027> | <incident/INC-0622-32> | 1\n<account/AC-1027> | <incident/INC-0611-30> | 1\n<account/AC-1027> | <incident/INC-0607-29> | 1\n<account/AC-1028> | <incident/INC-0622-32> | 1\n<account/AC-1028> | <incident/INC-0607-29> | 1\n<account/AC-1028> | <incident/INC-0611-30> | 1\n<account/AC-1029> | <incident/INC-0602-28> | 1\n<account/AC-1029> | <incident/INC-0622-32> | 1\n<account/AC-1029> | <incident/INC-0607-29> | 1\n<account/AC-1030> | <incident/INC-0607-29> | 1\n<account/AC-1030> | <incident/INC-0622-32> | 1\n<account/AC-1030> | <incident/INC-0602-28> | 1\n<account/AC-1031> | <incident/INC-0622-32> | 1\n<account/AC-1031> | <incident/INC-0607-29> | 1\n<account/AC-1031> | <incident/INC-0611-30> | 1\n<account/AC-1032> | <incident/INC-0622-32> | 1\n<account/AC-1032> | <incident/INC-0607-29> | 1\n<account/AC-1033> | <incident/INC-0622-32> | 1\n<account/AC-1033> | <incident/INC-0607-29> | 1\n<account/AC-1033> | <incident/INC-0611-30> | 1\n<account/AC-1034> | <incident/INC-0607-29> | 1\n<account/AC-1034> | <incident/INC-0622-32> | 1\n<account/AC-1035> | <incident/INC-0607-29> | 1\n<account/AC-1035> | <incident/INC-0622-32> | 1\n<account/AC-1036> | <incident/INC-0602-28> | 1\n<account/AC-1036> | <incident/INC-0622-32> | 1\n<account/AC-1036> | <incident/INC-0607-29> | 1\n<account/AC-1037> | <incident/INC-0611-30> | 1\n<account/AC-1037> | <incident/INC-0622-32> | 1\n<account/AC-1037> | <incident/INC-0607-29> | 1\n<account/AC-1038> | <incident/INC-0607-29> | 1\n<account/AC-1038> | <incident/INC-0602-28> | 1\n<account/AC-1038> | <incident/INC-0622-32> | 1\n<account/AC-1039> | <incident/INC-0602-28> | 1\n<account/AC-1039> | <incident/INC-0607-29> | 1\n<account/AC-1039> | <incident/INC-0622-32> | 1\n<account/AC-1040> | <incident/INC-0622-32> | 1\n<account/AC-1040> | <incident/INC-0611-30> | 1\n<account/AC-1040> | <incident/INC-0607-29> | 1\n<account/AC-1041> | <incident/INC-0607-29> | 1\n<account/AC-1041> | <incident/INC-0622-32> | 1\n<account/AC-1042> | <incident/INC-0602-28> | 1\n<account/AC-1042> | <incident/INC-0622-32> | 1\n<account/AC-1042> | <incident/INC-0607-29> | 1\n<account/AC-1043> | <incident/INC-0622-32> | 1\n<account/AC-1043> | <incident/INC-0607-29> | 1\n<account/AC-1043> | <incident/INC-0611-30> | 1\n<account/AC-1044> | <incident/INC-0607-29> | 1\n<account/AC-1044> | <incident/INC-0622-32> | 1\n<account/AC-1044> | <incident/INC-0611-30> | 1\n<account/AC-1045> | <incident/INC-0607-29> | 1\n<account/AC-1045> | <incident/INC-0622-32> | 1\n<account/AC-1045> | <incident/INC-0602-28> | 1\n<account/AC-1046> | <incident/INC-0611-30> | 1\n<account/AC-1046> | <incident/INC-0622-32> | 1\n<account/AC-1046> | <incident/INC-0607-29> | 1\n<account/AC-1047> | <incident/INC-0622-32> | 1\n<account/AC-1047> | <incident/INC-0611-30> | 1\n<account/AC-1047> | <incident/INC-0607-29> | 1\n<account/AC-1048> | <incident/INC-0611-30> | 1\n<account/AC-1048> | <incident/INC-0622-32> | 1\n<account/AC-1048> | <incident/INC-0602-28> | 1\n<account/AC-1048> | <incident/INC-0607-29> | 1\n<account/AC-1049> | <incident/INC-0622-32> | 1\n<account/AC-1049> | <incident/INC-0611-30> | 1\n<account/AC-1049> | <incident/INC-0607-29> | 1\n<account/AC-1050> | <incident/INC-0602-28> | 1\n<account/AC-1050> | <incident/INC-0622-32> | 1\n<account/AC-1050> | <incident/INC-0607-29> | 1\n<account/AC-1051> | <incident/INC-0622-32> | 1\n<account/AC-1051> | <incident/INC-0602-28> | 1\n<account/AC-1051> | <incident/INC-0607-29> | 1\n<account/AC-1052> | <incident/INC-0622-32> | 1\n<account/AC-1052> | <incident/INC-0611-30> | 1\n<account/AC-1052> | <incident/INC-0607-29> | 1\n<account/AC-1053> | <incident/INC-0607-29> | 1\n<account/AC-1053> | <incident/INC-0622-32> | 1\n<account/AC-1053> | <incident/INC-0611-30> | 1\n<account/AC-1054> | <incident/INC-0622-32> | 1\n<account/AC-1054> | <incident/INC-0611-30> | 1\n<account/AC-1054> | <incident/INC-0607-29> | 1\n<account/AC-1055> | <incident/INC-0602-28> | 1\n<account/AC-1055> | <incident/INC-0607-29> | 1\n<account/AC-1055> | <incident/INC-0622-32> | 1\n<account/AC-1056> | <incident/INC-0607-29> | 1\n<account/AC-1056> | <incident/INC-0622-32> | 1\n<account/AC-1057> | <incident/INC-0611-30> | 1\n<account/AC-1057> | <incident/INC-0607-29> | 1\n<account/AC-1057> | <incident/INC-0622-32> | 1\n<account/AC-1058> | <incident/INC-0622-32> | 1\n<account/AC-1058> | <incident/INC-0607-29> | 1\n<account/AC-1059> | <incident/INC-0607-29> | 1\n<account/AC-1059> | <incident/INC-0622-32> | 1\n<account/AC-1059> | <incident/INC-0611-30> | 1\n<account/AC-1060> | <incident/INC-0622-32> | 1\n<account/AC-1060> | <incident/INC-0611-30> | 1\n<account/AC-1060> | <incident/INC-0607-29> | 1\n<account/AC-1061> | <incident/INC-0622-32> | 1\n<account/AC-1061> | <incident/INC-0607-29> | 1\n<account/AC-1061> | <incident/INC-0611-30> | 1\n<account/AC-1062> | <incident/INC-0611-30> | 1\n<account/AC-1062> | <incident/INC-0622-32> | 1\n<account/AC-1062> | <incident/INC-0607-29> | 1\n<account/AC-1063> | <incident/INC-0607-29> | 1\n<account/AC-1063> | <incident/INC-0622-32> | 1\n<account/AC-1063> | <incident/INC-0602-28> | 1\n<account/AC-1064> | <incident/INC-0607-29> | 1\n<account/AC-1064> | <incident/INC-0622-32> | 1\n<account/AC-1065> | <incident/INC-0622-32> | 1\n<account/AC-1065> | <incident/INC-0607-29> | 1\n<account/AC-1065> | <incident/INC-0602-28> | 1\n<account/AC-1066> | <incident/INC-0622-32> | 1\n<account/AC-1066> | <incident/INC-0611-30> | 1\n<account/AC-1066> | <incident/INC-0607-29> | 1\n<account/AC-1067> | <incident/INC-0611-30> | 1\n<account/AC-1067> | <incident/INC-0622-32> | 1\n<account/AC-1067> | <incident/INC-0607-29> | 1\n<account/AC-1068> | <incident/INC-0622-32> | 1\n<account/AC-1068> | <incident/INC-0602-28> | 1\n<account/AC-1068> | <incident/INC-0607-29> | 1\n<account/AC-1069> | <incident/INC-0607-29> | 1\n<account/AC-1069> | <incident/INC-0622-32> | 1\n<account/AC-1069> | <incident/INC-0611-30> | 1\n<account/AC-1070> | <incident/INC-0607-29> | 1\n<account/AC-1070> | <incident/INC-0602-28> | 1\n<account/AC-1070> | <incident/INC-0622-32> | 1\n<account/AC-1071> | <incident/INC-0602-28> | 1\n<account/AC-1071> | <incident/INC-0622-32> | 1\n<account/AC-1071> | <incident/INC-0607-29> | 1\n<account/AC-1072> | <incident/INC-0622-32> | 1\n<account/AC-1072> | <incident/INC-0607-29> | 1\n<account/AC-1072> | <incident/INC-0611-30> | 1\n(only the first 200 rows are shown)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 19.0,
+   "kind": "thinking",
+   "text": "There are too many rows, so I want per-account counts restricted to Support mode, keeping only distinct incidents and accounts with at least three. Results may also be cut off at 200 rows, so an aggregation with HAVING makes sense. I should still check that the supportAffectedBy edges are right, perhaps via check_records, before running the aggregation query.\n\n"
+  },
+  {
+   "at": 19.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct (COUNT(DISTINCT ?inc) AS ?n) WHERE { ?acct mp:supportAffectedBy ?inc . FILTER(?inc IN (<incident/INC-0602-28>, <incident/INC-0607-29>, <incident/INC-0611-30>, <incident/INC-0622-32>)) } GROUP BY ?acct HAVING (COUNT(DISTINCT ?inc) >= 3) ORDER BY ?acct"
+   },
+   "output": "acct | n\n<account/AC-1001> | 3\n<account/AC-1005> | 3\n<account/AC-1006> | 3\n<account/AC-1008> | 3\n<account/AC-1009> | 3\n<account/AC-1010> | 3\n<account/AC-1011> | 3\n<account/AC-1012> | 3\n<account/AC-1013> | 3\n<account/AC-1016> | 3\n<account/AC-1017> | 3\n<account/AC-1018> | 3\n<account/AC-1019> | 3\n<account/AC-1022> | 3\n<account/AC-1023> | 3\n<account/AC-1024> | 3\n<account/AC-1027> | 3\n<account/AC-1028> | 3\n<account/AC-1029> | 3\n<account/AC-1030> | 3\n<account/AC-1031> | 3\n<account/AC-1033> | 3\n<account/AC-1036> | 3\n<account/AC-1037> | 3\n<account/AC-1038> | 3\n<account/AC-1039> | 3\n<account/AC-1040> | 3\n<account/AC-1042> | 3\n<account/AC-1043> | 3\n<account/AC-1044> | 3\n<account/AC-1045> | 3\n<account/AC-1046> | 3\n<account/AC-1047> | 3\n<account/AC-1048> | 4\n<account/AC-1049> | 3\n<account/AC-1050> | 3\n<account/AC-1051> | 3\n<account/AC-1052> | 3\n<account/AC-1053> | 3\n<account/AC-1054> | 3\n<account/AC-1055> | 3\n<account/AC-1057> | 3\n<account/AC-1059> | 3\n<account/AC-1060> | 3\n<account/AC-1061> | 3\n<account/AC-1062> | 3\n<account/AC-1063> | 3\n<account/AC-1065> | 3\n<account/AC-1066> | 3\n<account/AC-1067> | 3\n<account/AC-1068> | 3\n<account/AC-1069> | 3\n<account/AC-1070> | 3\n<account/AC-1071> | 3\n<account/AC-1072> | 3\n<account/AC-1073> | 3\n<account/AC-1074> | 3\n<account/AC-1075> | 3\n<account/AC-1077> | 3\n<account/AC-1078> | 3\n<account/AC-1080> | 4\n<account/AC-1081> | 3\n<account/AC-1082> | 3\n<account/AC-1083> | 3\n<account/AC-1084> | 3\n<account/AC-1085> | 3\n<account/AC-1087> | 3\n<account/AC-1089> | 4\n<account/AC-1092> | 3\n<account/AC-1093> | 3\n<account/AC-1094> | 3\n<account/AC-1097> | 3\n<account/AC-1098> | 3\n<account/AC-1099> | 3\n<account/AC-1100> | 3\n<account/AC-1101> | 3\n<account/AC-1102> | 3\n<account/AC-1103> | 3\n<account/AC-1108> | 3\n<account/AC-1110> | 3\n<account/AC-1111> | 4\n<account/AC-1114> | 3\n<account/AC-1115> | 3\n<account/AC-1116> | 3\n<account/AC-1119> | 3\n<account/AC-1120> | 3\n<account/AC-1121> | 3\n<account/AC-1123> | 3\n<account/AC-1124> | 3\n<account/AC-1126> | 3\n<account/AC-1127> | 3\n<account/AC-1128> | 3\n<account/AC-1129> | 3\n<account/AC-1130> | 3\n<account/AC-1132> | 3\n<account/AC-1133> | 3\n<account/AC-1134> | 3\n<account/AC-1136> | 4\n<account/AC-1138> | 3\n(99 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 19.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct (COUNT(DISTINCT ?inc) AS ?n) WHERE { ?acct mp:supportAffectedBy ?inc . FILTER(?inc IN (<incident/INC-0602-28>, <incident/INC-0607-29>, <incident/INC-0611-30>, <incident/INC-0622-32>)) } GROUP BY ?acct HAVING (COUNT(DISTINCT ?inc) = 4) ORDER BY ?acct"
+   },
+   "output": "acct | n\n<account/AC-1048> | 4\n<account/AC-1080> | 4\n<account/AC-1089> | 4\n<account/AC-1111> | 4\n<account/AC-1136> | 4\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 22.5,
+   "kind": "thinking",
+   "text": "I'm counting 99 affected accounts, which would make for a long list, so I want to check the affected-by relations first. The support scope is any live workspace whose home region is one of the incident's regions. I'll run a quick SQL query on a couple of accounts to confirm the graph edges are right, and I'm also wondering whether winding-down customers should be excluded from \"every customer with a live workspace.\"\n\nI'm checking whether the customer definition excludes winding-down or non-customer accounts, and whether the graph's supportAffectedBy edges only cover Customers. Then I want to verify the tenant-region link through the billing-to-CRM mapping, so I'm checking how bill_customers and crm_accounts join.\n\n"
+  },
+  {
+   "at": 22.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.cust_no, c.legal_name, c.crm_ref, a.acct_id, a.kind, a.lifecycle_cd, (SELECT group_concat(DISTINCT t.home_region) FROM prod_tenants t WHERE t.bill_cust_no=c.cust_no AND t.env='live') AS live_regions FROM bill_customers c LEFT JOIN crm_accounts a ON a.acct_id=c.crm_ref ORDER BY c.cust_no LIMIT 200"
+   },
+   "output": "cust_no | legal_name | crm_ref | acct_id | kind | lifecycle_cd | live_regions\n50210 | ALDER GROUP BV | AC-1001 | AC-1001 | customer | L | ap\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | AC-1002 | customer | W | eu\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | AC-1003 | customer | L | eu\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | AC-1004 | customer | L | eu\n50238 | ALDER SILVER MARKETS INC | AC-1005 | AC-1005 | customer | L | uk\n50245 | ASHBY GROUP BV | AC-1006 | AC-1006 | customer | L | ap\n50252 | ASHBY SILVER STORES LTD | AC-1007 | AC-1007 | customer | L | eu\n50259 | ASHBY THISTLE OUTFITTERS BV | AC-1008 | AC-1008 | customer | L | us\n50266 | ASHBY WILLOW MARKETS | AC-1009 | AC-1009 | customer | L | us\n50273 | ASHBY WAINWRIGHT STORES INC | AC-1010 | AC-1010 | customer | L | ap,eu\n50280 | BARROW GROUP LTD | AC-1011 | AC-1011 | customer | L | us\n50287 | BARROW EASTGATE CLINICS INC | AC-1012 | AC-1012 | customer | L | us\n50294 | BARROW WILLOW HOMECARE LTD | AC-1013 | AC-1013 | customer | L | uk\n50301 | BARROW SADDLER CARE HOMES | AC-1014 | AC-1014 | customer | L | eu\n50308 | BARROW HERON CARE HOMES INC | AC-1015 | AC-1015 | customer | L | eu\n50315 | BRAMBLE GROUP | AC-1016 | AC-1016 | customer | L | ap,us\n50322 | BRAMBLE EASTGATE MARKETS INC | AC-1017 | AC-1017 | customer | L | uk\n50329 | BRAMBLE FOXLEY STORES LTD | AC-1018 | AC-1018 | customer | L | us\n50336 | BRAMBLE SILVER STORES INC | AC-1019 | AC-1019 | customer | L | uk\n50343 | CEDAR GROUP BV | AC-1020 | AC-1020 | customer | L | eu\n50350 | CEDAR ASHBY FREIGHT BV | AC-1021 | AC-1021 | customer | L | eu\n50357 | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | AC-1022 | customer | L | uk\n50364 | CEDAR LOMOND WAREHOUSING LTD | AC-1023 | AC-1023 | customer | L | us\n50371 | CEDAR CORBEL COURIERS LTD | AC-1024 | AC-1024 | customer | L | uk\n50378 | CEDAR BARROW COURIERS | AC-1025 | AC-1025 | customer | L | eu\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | AC-1026 | customer | L | eu\n50392 | CORBEL GROUP LIMITED | AC-1027 | AC-1027 | customer | L | us\n50399 | CORBEL ASHBY STORES LIMITED | AC-1028 | AC-1028 | customer | L | ap\n50406 | CORBEL STANTON STORES LIMITED | AC-1029 | AC-1029 | customer | L | uk,eu\n50413 | CORBEL SILVER MARKETS | AC-1030 | AC-1030 | customer | L | uk\n50420 | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | AC-1031 | customer | L | ap\n50427 | DUNMORE GROUP | AC-1032 | AC-1032 | customer | L | eu\n50434 | DUNMORE SORREL TAVERNS LIMITED | AC-1033 | AC-1033 | customer | L | ap\n50441 | DUNMORE ASHBY LEISURE INC | AC-1034 | AC-1034 | customer | L | eu\n50448 | DUNMORE HALLAM TAVERNS LTD | AC-1035 | AC-1035 | customer | L | eu\n50455 | EMBER GROUP BV | AC-1036 | AC-1036 | customer | L | uk\n50462 | EMBER CALDER CARE HOMES BV | AC-1037 | AC-1037 | customer | W | us\n50469 | EMBER THISTLE CARE HOMES INC | AC-1038 | AC-1038 | customer | L | uk\n50476 | FENWICK GROUP INC | AC-1039 | AC-1039 | customer | L | uk\n50483 | FENWICK LARCH HAULAGE | AC-1040 | AC-1040 | customer | L | us\n50490 | FENWICK EMBER FREIGHT | AC-1041 | AC-1041 | customer | L | eu\n50497 | FENWICK SADDLER HAULAGE BV | AC-1042 | AC-1042 | customer | L | uk\n50504 | FENWICK SILVER WAREHOUSING | AC-1043 | AC-1043 | customer | L | us\n50511 | FENWICK LINDEN FREIGHT | AC-1044 | AC-1044 | customer | L | us\n50518 | GARNET GROUP | AC-1045 | AC-1045 | customer | L | uk\n50525 | GARNET YARROW STORES BV | AC-1046 | AC-1046 | customer | L | ap\n50532 | GARNET THISTLE OUTFITTERS LIMITED | AC-1047 | AC-1047 | customer | L | us\n50539 | GARNET YARROW GROCERS INC | AC-1048 | AC-1048 | customer | L | uk,ap\n50546 | GARNET LINDEN MARKETS LIMITED | AC-1049 | AC-1049 | customer | L | us,eu\n50553 | GARNET GLENMOOR GROCERS | AC-1050 | AC-1050 | customer | W | uk\n50560 | GARNET HALLAM GROCERS LTD | AC-1051 | AC-1051 | customer | L | eu,uk\n50567 | GARNET KINGSMEAD OUTFITTERS | AC-1052 | AC-1052 | customer | L | us\n50574 | HALLAM GROUP BV | AC-1053 | AC-1053 | customer | L | ap,us\n50581 | HALLAM UPTON OUTFITTERS LTD | AC-1054 | AC-1054 | customer | L | us\n50588 | HALLAM FENWICK OUTFITTERS BV | AC-1055 | AC-1055 | customer | L | uk\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | AC-1056 | customer | L | eu\n50602 | HALLAM WAINWRIGHT OUTFITTERS INC | AC-1057 | AC-1057 | customer | L | ap\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | AC-1058 | customer | W | eu\n50616 | HALLAM TARN OUTFITTERS INC | AC-1059 | AC-1059 | customer | L | us\n50623 | HAZEL GROUP BV | AC-1060 | AC-1060 | customer | L | ap\n50630 | HAZEL ALDER KITCHENS BV | AC-1061 | AC-1061 | customer | L | us\n50637 | HAZEL ALDER HOTELS LTD | AC-1062 | AC-1062 | customer | L | ap\n50644 | IVYBRIDGE GROUP LIMITED | AC-1063 | AC-1063 | customer | L | uk\n50651 | IVYBRIDGE IVYBRIDGE MARKETS BV | AC-1064 | AC-1064 | customer | L | eu\n50658 | IVYBRIDGE HARBOUR GROCERS | AC-1065 | AC-1065 | customer | L | uk\n50665 | IVYBRIDGE LARCH STORES BV | AC-1066 | AC-1066 | customer | W | us\n50672 | IVYBRIDGE LINDEN MARKETS BV | AC-1067 | AC-1067 | customer | L | us\n50679 | KESTREL GROUP LTD | AC-1068 | AC-1068 | customer | L | uk\n50686 | KESTREL SELBY LEISURE BV | AC-1069 | AC-1069 | customer | L | eu,ap\n50693 | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | AC-1070 | customer | L | uk\n50700 | LARCH GROUP LTD | AC-1071 | AC-1071 | customer | L | uk\n50707 | LARCH SADDLER TAVERNS INC | AC-1072 | AC-1072 | customer | L | ap\n50714 | LARCH ROWAN KITCHENS LTD | AC-1073 | AC-1073 | customer | W | ap,eu\n50721 | LARCH REDFERN KITCHENS BV | AC-1074 | AC-1074 | customer | L | us\n50728 | LOMOND GROUP LTD | AC-1075 | AC-1075 | customer | L | uk\n50735 | LOMOND LARCH HOTELS INC | AC-1076 | AC-1076 | customer | L | eu\n50742 | LOMOND OAKHURST KITCHENS LTD | AC-1077 | AC-1077 | customer | W | us\n50749 | LOMOND STANTON LEISURE BV | AC-1078 | AC-1078 | customer | L | us\n50756 | MERROW GROUP INC | AC-1079 | AC-1079 | customer | L | eu\n50763 | MERROW ORCHARD WAREHOUSING | AC-1080 | AC-1080 | customer | L | uk,ap\n50770 | MERROW TARN HAULAGE INC | AC-1081 | AC-1081 | customer | L | us\n50777 | MERROW KESTREL HAULAGE LTD | AC-1082 | AC-1082 | customer | L | us\n50784 | MERROW EASTGATE COURIERS BV | AC-1083 | AC-1083 | customer | L | us\n50791 | NORBURY GROUP LIMITED | AC-1084 | AC-1084 | customer | L | uk\n50798 | NORBURY SORREL OUTFITTERS | AC-1085 | AC-1085 | customer | L | uk\n50805 | NORBURY NORBURY MARKETS LIMITED | AC-1086 | AC-1086 | customer | L | eu\n50812 | NORBURY BARROW OUTFITTERS LIMITED | AC-1087 | AC-1087 | customer | L | uk\n50819 | ORCHARD GROUP LTD | AC-1088 | AC-1088 | customer | L | eu\n50826 | ORCHARD SORREL KITCHENS BV | AC-1089 | AC-1089 | customer | L | uk,us\n50833 | ORCHARD QUARRY LEISURE LTD | AC-1090 | AC-1090 | customer | L | eu\n50840 | ORCHARD CORBEL LEISURE LTD | AC-1091 | AC-1091 | customer | L | eu\n50847 | ORCHARD BARROW KITCHENS | AC-1092 | AC-1092 | customer | W | uk\n50854 | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | AC-1093 | customer | L | ap\n50861 | PEMBERTON GROUP | AC-1094 | AC-1094 | customer | L | us\n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | AC-1095 | customer | L | eu\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | AC-1096 | customer | L | eu\n50882 | PEMBERTON COPPER COURIERS | AC-1097 | AC-1097 | customer | L | uk\n50889 | IVYBRIDGE HOTELS LTD | AC-1098 | AC-1098 | customer | L | uk\n50896 | TARN CARE HOMES LIMITED | AC-1099 | AC-1099 | customer | L | ap\n50903 | YARROW COURIERS LIMITED | AC-1100 | AC-1100 | customer | L | uk\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | AC-1101 | customer | L | ap\n50917 | WAINWRIGHT HOTELS LTD | AC-1102 | AC-1102 | customer | L | uk\n50924 | MAPLE TAVERNS LTD | AC-1103 | AC-1103 | customer | L | uk\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | AC-1104 | customer | W | eu\n50938 | CEDAR TAVERNS LTD |  |  |  |  | ap\n50945 | HAZEL CARE HOMES LTD | AC-1106 | AC-1106 | customer | X | uk\n50952 | KESTREL STORES | AC-1107 | AC-1107 | customer | L | eu\n50959 | SORREL TAVERNS LIMITED | AC-1108 | AC-1108 | customer | L | ap,eu\n50966 | YARROW WAREHOUSING INC | AC-1109 | AC-1109 | customer | L | eu\n50973 | GLENMOOR HOMECARE | AC-1110 | AC-1110 | customer | L | uk\n50980 | JUNIPER WAREHOUSING LIMITED | AC-1111 | AC-1111 | customer | L | us,uk\n50987 | TARN HOTELS | AC-1112 | AC-1112 | customer | L | eu\n50994 | STANTON LEISURE INC | AC-1113 | AC-1113 | customer | L | eu\n51001 | BRAMBLE GROCERS | AC-1114 | AC-1114 | customer | W | ap\n51008 | ALDER HAULAGE LIMITED | AC-1115 | AC-1115 | customer | L | uk\n51015 | MILLBROOK GROCERS LIMITED | AC-1116 | AC-1116 | customer | L | uk\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | AC-1117 | customer | L | eu\n51029 | YARROW STORES INC | AC-1118 | AC-1118 | customer | L | eu\n51036 | CALDER HOMECARE LTD | AC-1119 | AC-1119 | customer | L | us\n51043 | OAKHURST CLINICS BV | AC-1120 | AC-1120 | customer | L | uk\n51050 | CORBEL LEISURE INC | AC-1121 | AC-1121 | customer | L | us\n51057 | MERROW GROCERS INC | AC-1122 | AC-1122 | customer | L | eu\n51064 | CEDAR KITCHENS | AC-1123 | AC-1123 | customer | L | uk\n51071 | GARNET STORES | AC-1124 | AC-1124 | customer | L | uk\n51078 | DUNMORE KITCHENS | AC-1125 | AC-1125 | customer | L | eu\n51085 | KESTREL NURSING LIMITED | AC-1126 | AC-1126 | customer | L | uk\n51092 | KESTREL LEISURE BV | AC-1127 | AC-1127 | customer | L | uk\n51099 | EMBER WAREHOUSING | AC-1128 | AC-1128 | customer | L | us\n51106 | SILVER WAREHOUSING LTD | AC-1129 | AC-1129 | customer | L | uk\n51113 | BIRCH HOMECARE BV | AC-1130 | AC-1130 | customer | L | uk\n51120 | OTTER COURIERS INC |  |  |  |  | us\n51127 | ROWAN LEISURE BV | AC-1132 | AC-1132 | customer | L | us\n51134 | MILLBROOK WAREHOUSING LIMITED | AC-1133 | AC-1133 | customer | W | us\n51141 | FENWICK KITCHENS BV | AC-1134 | AC-1134 | customer | L | uk\n51148 | LARCH MARKETS LTD | AC-1135 | AC-1135 | customer | L | eu\n51155 | ALDER NURSING BV | AC-1136 | AC-1136 | customer | L | uk,ap\n51162 | UPTON NURSING | AC-1137 | AC-1137 | customer | X | us\n51169 | FENWICK MARKETS INC | AC-1138 | AC-1138 | customer | L | us\n51176 | MARLPIT TEST 1 LTD | AC-1145 | AC-1145 | internal | L | \n51183 | MARLPIT TEST 2 LIMITED | AC-1146 | AC-1146 | internal | L | \n51190 | MARLPIT TEST 3 LIMITED | AC-1147 | AC-1147 | internal | L | \n51197 | MARLPIT TEST 4 LTD | AC-1148 | AC-1148 | internal | L | \n51204 | MARLPIT TEST 5 | AC-1149 | AC-1149 | internal | L | \n51211 | MARLPIT TEST 6 BV | AC-1150 | AC-1150 | internal | L | \n(144 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 22.5,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?k WHERE { ?acct a mp:Customer . BIND(1 AS ?k) } LIMIT 5"
+   },
+   "output": "acct | k\n<account/AC-1133> | 1\n<account/AC-1114> | 1\n<account/AC-1104> | 1\n<account/AC-1092> | 1\n<account/AC-1077> | 1\n(5 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 25.2,
+   "kind": "thinking",
+   "text": "I'm checking how the lifecycle states are defined, since the support rules hinge on whether winding-down customers still count. The concept definition treats them as customers, so I'm leaning toward keeping them in unless the rules say otherwise, and I need to pin down what the ended state means.\n\nI'm also checking the TM-04 \"live workspace\" condition, which I take to mean tenants with env=live. Next I want to verify the graph result for those five accounts and four incidents, and see whether it handles the X lifecycle state. I'll look up the \"LiveWorkspace\" and \"Customer\" concepts too.\n\n"
+  },
+  {
+   "at": 25.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "Customer"
+   },
+   "output": "## mp:Customer: Customer\nAlso called: client\nAn account marked as a customer that is live or winding down. Prospects, closed accounts, partners and internal test accounts are not customers.\nPolicy: CP-01\nIs a kind of: mp:Account\nProperties from it: mp:supportAffectedBy\nLeads to: mp:Account, mp:supportAffectedBy (TM-04)\nWorked out from: mp:LiveCustomer, mp:WindingDownCustomer\n\n## mp:AccountManagementCustomer: Customer (Account Management)\nAlso called: Account Management customer, customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nProperties from it: none declared\nWorked out from: mp:LiveCustomer\n\n## mp:FinanceCustomer: Customer (Finance)\nAlso called: Finance customer, customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nProperties from it: none declared\nWorked out from: mp:FinanceActiveSubscription (TM-02), mp:endedOn, mp:holds, mp:startedOn\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:AccountManagementCustomer (TM-10), mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\nOther matches: mp:ProductAffectedCustomer, mp:supportAffectedBy, mp:BillingRecord, https://marlpit.example/ontology, mp:FindAffectedCustomers, mp:ProductBreach, mp:Service, mp:Account, mp:ProductUptime",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 25.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "LiveWorkspace"
+   },
+   "output": "## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace, mp:supportAffectedBy (TM-04)\nWorked out from: mp:environment\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:AccountManagementCustomer (TM-10), mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:SandboxWorkspace: Sandbox workspace\nAlso called: test workspace, trial workspace\nNever counts for incident impact or response targets.\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:SandboxCase (CP-25), mp:Workspace\nWorked out from: mp:environment\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:hasWorkspace: has workspace\nLinks: mp:Account -> mp:Workspace\nReverse: mp:workspaceOf\nExample: <account/AC-1001> mp:hasWorkspace <workspace/t-aldergrou-210>\nLeads to: mp:supportAffectedBy (TM-04), mp:workspaceOf\nWorked out from: mp:billedAs, mp:workspaceOf, mp:workspaceOn\nUsed by procedures: mp:FindAffectedCustomers\n\nOther matches: mp:workspaceOf, mp:workspaceOn, mp:UnplacedWorkspace, mp:FindAffectedCustomers, mp:lifecycle, mp:CalculateUptime, mp:supportAffectedBy, mp:ProductAffectedCustomer, mp:Customer",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 31.6,
+   "kind": "thinking",
+   "text": "I'm narrowing the customer set to live or winding-down accounts, leaving out closed and internal ones, and the support-affected relationship already covers the customer domain. The question wants account IDs for customers hit by three or more distinct major incidents, and I'm checking which accounts meet that count.\n\nI'm spot-checking the graph's support-affected links against the incident list, working through a few accounts to confirm the counts hold. AC-1001 and AC-1048 both reach three or more and check out, while AC-1002 and AC-1004 fall short at two and stay out of the list.\n\nI'm also noticing that a couple of accounts with three incidents, CEDAR TAVERNS and OTTER COURIERS, have no CRM account ID, so I can't name them in the list. Then there's BRAMBLE GROCERS, which is winding down and shows up in the affected set.\n\nI'm checking whether the CRM has Cedar Taverns or Otter Couriers under some other account ID, such as a parent account, and whether the graph links their workspaces to any account.\n\n"
+  },
+  {
+   "at": 31.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE name LIKE '%Cedar Taverns%' OR name LIKE '%Otter%' OR acct_id IN ('AC-1105','AC-1131','AC-1139','AC-1140','AC-1141','AC-1142','AC-1143','AC-1144')"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1058 | Hallam Otter Outfitters | customer | Retail | DE | AC-1053 | W\nAC-1105 | Cedar Taverns | customer | Hospitality | SG |  | L\nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L\nAC-1139 | Millbrook Couriers | partner | Logistics | CA |  | L\nAC-1140 | Amber Leisure | partner | Hospitality | GB |  | L\nAC-1141 | Glenmoor Couriers | partner | Logistics | AU |  | L\nAC-1142 | Barrow Grocers | partner | Retail | GB |  | L\nAC-1143 | Fenwick Hotels | partner | Hospitality | AU |  | L\nAC-1144 | Vale Hotels | partner | Hospitality | US |  | L\n(9 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 31.6,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?ws WHERE { ?acct mp:hasWorkspace ?ws . FILTER(?ws IN (<workspace/t-cedartave-938>, <workspace/t-ottercour-120>)) }"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 34.4,
+   "kind": "thinking",
+   "text": "I'm checking whether the Cedar Taverns and Otter Couriers workspaces can be tied to their CRM account, since both show customer L but the billing customer records have no CRM reference for them. I'm considering matching on the company name, comparing \"CEDAR TAVERNS LTD\" against \"Cedar Taverns\".\n\nThe name match is still just a guess, and the rules don't give me a way to tie these workspaces to the CRM account from billing alone. I'm going to run check_records on AC-1105 and AC-1131 to see whether it flags anything else.\n\n"
+  },
+  {
+   "at": 34.4,
+   "kind": "tool",
+   "tool": "check_records",
+   "input": {
+    "ids": [
+     "AC-1105",
+     "AC-1131",
+     "AC-1058"
+    ]
+   },
+   "output": "AC-1105: CustomerHasBilling. No billing record is linked to this customer.\nAC-1131: CustomerHasBilling. No billing record is linked to this customer.\nAC-1058: no problems found",
+   "failed": false,
+   "ms": 11
+  },
+  {
+   "at": 43.6,
+   "kind": "thinking",
+   "text": "I'm checking whether AC-1105 and AC-1131 count as affected. Neither has a billing record linked, so their workspaces don't connect through the graph, and I can't settle the account link with rules alone. I'll put both in left_out rather than guess by name-matching.\n\nI'm settling on the final answer: I'll put AC-1105 and AC-1131 in left_out since their account linkage can't be determined from the data. AC-1058 raises no issue. Next I'm compiling the 99 accounts with at least three matching records into the list.\n\nStill compiling the list of accounts...\n\nStill listing the accounts, working through the numbered rows.\n\nStill compiling the account IDs, checking the numbered rows against the count of 99.\n\nI'm treating the 35-minute slowdown on the 0611 incident as an outage under Support's definition, so it stays in the list.\n\n"
+  },
+  {
+   "at": 43.6,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1001",
+    "AC-1005",
+    "AC-1006",
+    "AC-1008",
+    "AC-1009",
+    "AC-1010",
+    "AC-1011",
+    "AC-1012",
+    "AC-1013",
+    "AC-1016",
+    "AC-1017",
+    "AC-1018",
+    "AC-1019",
+    "AC-1022",
+    "AC-1023",
+    "AC-1024",
+    "AC-1027",
+    "AC-1028",
+    "AC-1029",
+    "AC-1030",
+    "AC-1031",
+    "AC-1033",
+    "AC-1036",
+    "AC-1037",
+    "AC-1038",
+    "AC-1039",
+    "AC-1040",
+    "AC-1042",
+    "AC-1043",
+    "AC-1044",
+    "AC-1045",
+    "AC-1046",
+    "AC-1047",
+    "AC-1048",
+    "AC-1049",
+    "AC-1050",
+    "AC-1051",
+    "AC-1052",
+    "AC-1053",
+    "AC-1054",
+    "AC-1055",
+    "AC-1057",
+    "AC-1059",
+    "AC-1060",
+    "AC-1061",
+    "AC-1062",
+    "AC-1063",
+    "AC-1065",
+    "AC-1066",
+    "AC-1067",
+    "AC-1068",
+    "AC-1069",
+    "AC-1070",
+    "AC-1071",
+    "AC-1072",
+    "AC-1073",
+    "AC-1074",
+    "AC-1075",
+    "AC-1077",
+    "AC-1078",
+    "AC-1080",
+    "AC-1081",
+    "AC-1082",
+    "AC-1083",
+    "AC-1084",
+    "AC-1085",
+    "AC-1087",
+    "AC-1089",
+    "AC-1092",
+    "AC-1093",
+    "AC-1094",
+    "AC-1097",
+    "AC-1098",
+    "AC-1099",
+    "AC-1100",
+    "AC-1101",
+    "AC-1102",
+    "AC-1103",
+    "AC-1108",
+    "AC-1110",
+    "AC-1111",
+    "AC-1114",
+    "AC-1115",
+    "AC-1116",
+    "AC-1119",
+    "AC-1120",
+    "AC-1121",
+    "AC-1123",
+    "AC-1124",
+    "AC-1126",
+    "AC-1127",
+    "AC-1128",
+    "AC-1129",
+    "AC-1130",
+    "AC-1132",
+    "AC-1133",
+    "AC-1134",
+    "AC-1136",
+    "AC-1138"
+   ],
+   "number": 99,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1105",
+    "AC-1131"
+   ],
+   "explanation": "Support Operations' major incident (TM-05) is an outage or slowdown of 30+ minutes that takes down a tier 1 service through the dependency chain. Four June 2026 incidents qualify: INC-0602-28, INC-0607-29, INC-0611-30 (a 35-minute slowdown, counted at full length), and INC-0622-32; INC-0630-33 does not reach a tier 1 service. Support's affected-customer rule (TM-04) counts any customer with a live workspace in one of an incident's regions, and the graph's supportAffectedBy links give 99 accounts with 3 or more of these four incidents (5 of them with all 4). Cedar Taverns (AC-1105) and Otter Couriers (AC-1131) are customers whose live workspaces fall in affected regions and would qualify on the count, but their billing records are not linked to the CRM accounts (CustomerHasBilling check fails and the billing customers have no crm_ref), so their affected status cannot be determined from the records."
+  }
+ ],
+ "calls": 11,
+ "usd": 0.011495,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 24,
+  "cache_write": 40534,
+  "cache_read": 229968,
+  "output": 8252
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 43.6
+}

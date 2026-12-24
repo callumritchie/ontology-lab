@@ -1,0 +1,435 @@
+{
+ "qid": "retire1",
+ "rep": 2,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "6817084864ca",
+ "tag": "main-scale/retire1/E/2",
+ "setup": "E",
+ "world": "scale",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Which German customers were given short notice of at least one feature retirement? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1002",
+   "AC-1015",
+   "AC-1032",
+   "AC-1035",
+   "AC-1041",
+   "AC-1056",
+   "AC-1064",
+   "AC-1076",
+   "AC-1079",
+   "AC-1104"
+  ],
+  "number": 10,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1109",
+   "AC-1113",
+   "AC-1135"
+  ],
+  "explanation": "I took the 22 German customers from the customers view and, for each of the seven retirements, checked entitlement via benefits_from on the announcement day and the governing agreement's service class that day (amendments applied). Short notice means fewer days than the class minimum (S1 180, S2 90, S3 30), with the replacement exception only where the customer already had the replacement feature. AC-1109, AC-1113 and AC-1135 are left out because their governing agreement has no determinable service class or two agreements in force at once (CP-04, CP-07, CP-10)."
+ },
+ "steps": [
+  {
+   "at": 1.7,
+   "kind": "thinking",
+   "text": "I'm going to search for relevant guidance on retiring features with short notice for German customers.\n\n"
+  },
+  {
+   "at": 1.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "feature retirement notice"
+   },
+   "output": "## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\n## View committed_features\nAlso called: generally available, beta feature\nGenerally available features. Only these count for incident impact and uptime. Beta features carry no commitments, so leave them out.\nPolicy: CP-17\nColumns: feature_key, name, module\n\n## View service_impairs\nAlso called: impaired feature, requires, enhancing\nIf service_key is lost, every feature that loses a service it requires, directly or through the chain. Losing a service that only enhances a feature does not impair it. committed is 1 for generally available features, 0 for beta.\nPolicy: CP-15\nColumns: service_key, feature_key, committed\nLeads to: incident_impairs (CP-15, CP-17)\nWorked out from: service_takes_down (CP-14)\n\n## Guide: Notice for ending a campaign\nAlso called: campaign notice period\nEnding a campaign early takes 15 days' notice in writing. Count from the day after the notice is received.\nPolicy: MA-11\nUses: mkt_campaigns\n\nOther matches: Notice for ending a dispute, Notice for ending a vacancy, Notice for ending an invoice, Notice for ending a course booking, Notice for ending a customer study, Notice for ending a data request, Notice for ending a pay adjustment, Notice for ending a referral deal, Notice for ending a security event",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 1.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "customers"
+   },
+   "output": "## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\n\n## Guide: Credit on a customer study\nAlso called: customer study credit, customer study refund\nWhen research gets something wrong on a customer study, the credit is 12% of its incentive cost. It is never added to a customer's service credit.\nPolicy: RS-12\nUses: research_studies\n\n## View large_customer_study\nAlso called: high-value customer study\nA customer study is large when its incentive cost is 5,000 or more.\nPolicy: RS-03\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## View exempt_customer_study\nAlso called: excluded customer study\nCustomer studies of the kind \"pilot\" are exempt. Leave them out of every research count, target and total.\nPolicy: RS-02\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## Guide: Keeping records of customer studies\nAlso called: customer study retention\nRecords of customer studies are kept for 7 years after they close, then deleted.\nPolicy: RS-14\nUses: research_studies\n\nOther matches: Grade of a customer study, active_customer_study, undated_customer_study, Escalating a customer study, Approving a customer study, Late customer study, Region of a customer study, Closing a customer study, Notice for ending a customer study",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 2.8,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "benefits_from"
+   },
+   "output": "## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## Guide: Approving a campaign\nAlso called: campaign approval limit\nA line manager may approve a campaign with a budget below 500. Anything from 500 up needs the marketing director.\nPolicy: MA-09\nUses: mkt_campaigns\n\n## Guide: Approving a vacancy\nAlso called: vacancy approval limit\nA line manager may approve a vacancy with a agency fee below 900. Anything from 900 up needs the hiring lead.\nPolicy: RC-09\nUses: hiring_vacancies\n\n## Guide: Approving an invoice\nAlso called: invoice approval limit\nA line manager may approve an invoice with an invoice total below 1,500. Anything from 1,500 up needs the credit controller.\nPolicy: RE-09\nUses: ar_invoices\n\nOther matches: Approving a dispute, Notice for ending a campaign, Notice for ending a dispute, Notice for ending a vacancy, Notice for ending an invoice, Approving a course booking, Approving a customer study, Approving a pay adjustment, Approving a security event",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 2.8,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "prod_retirements"
+   },
+   "output": "## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 2.8,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "service class"
+   },
+   "output": "## Guide: Grade of a campaign\nAlso called: campaign service class\nCampaigns are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: MA-04\nUses: mkt_campaigns\n\n## Guide: Grade of a dispute\nAlso called: dispute service class\nDisputes are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: LE-04\nUses: legal_disputes\n\n## Guide: Grade of a vacancy\nAlso called: vacancy service class\nVacancies are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: RC-04\nUses: hiring_vacancies\n\n## Guide: Grade of an invoice\nAlso called: invoice service class\nInvoices are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: RE-04\nUses: ar_invoices\n\n## Guide: Grade of a course booking\nAlso called: course booking service class\nCourse bookings are graded S1, S2 or S3 by urgency, S1 being the most urgent. These grades have nothing to do with customers' service classes.\nPolicy: LD-04\nUses: training_bookings\n\nOther matches: Grade of a customer study, Grade of a data request, Grade of a pay adjustment, Grade of a referral deal, Grade of a security event, Grade of a site visit, Grade of a supplier agreement, Grade of a trip claim, Grade of an audit finding",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 4.5,
+   "kind": "thinking",
+   "text": "I still need the retirement_notice_rules view details, the customer service class from the agreements, plus usable_subscriptions and accounts_above. Next I'll look through a few more views.\n\n"
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "retirement_notice_rules"
+   },
+   "output": "## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\n## Guide: Notice for ending a campaign\nAlso called: campaign notice period\nEnding a campaign early takes 15 days' notice in writing. Count from the day after the notice is received.\nPolicy: MA-11\nUses: mkt_campaigns\n\n## Guide: Notice for ending a dispute\nAlso called: dispute notice period\nEnding a dispute early takes 60 days' notice in writing. Count from the day after the notice is received.\nPolicy: LE-11\nUses: legal_disputes\n\n## Guide: Notice for ending a vacancy\nAlso called: vacancy notice period\nEnding a vacancy early takes 45 days' notice in writing. Count from the day after the notice is received.\nPolicy: RC-11\nUses: hiring_vacancies\n\nOther matches: Notice for ending an invoice, Notice for ending a course booking, Notice for ending a customer study, Notice for ending a data request, Notice for ending a pay adjustment, Notice for ending a referral deal, Notice for ending a security event, Notice for ending a site visit, Notice for ending a supplier agreement",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "accounts_above"
+   },
+   "output": "## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. The direct owner is parent_acct_id in crm_accounts. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (the acct_id on master_agreements) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25)\nUsed by guides: Find who an incident affected\n\nOther matches: customers, Calculate a service credit, usable_subscriptions, customer_cases, master_agreements",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "usable_subscriptions"
+   },
+   "output": "## View usable_subscriptions\nAlso called: active subscription, grace, cancelled, suspended\nSubscriptions that are active (A), in grace (G) or cancelled (C), so not suspended (S). One is active on a day when it is listed here, start_date <= day, and day <= end_date if there is one. Only the latest state is kept, so apply it to any date. acct_id is the account that pays: use it for monthly fees.\nPolicy: CP-13\nColumns: sub_no, acct_id, sku, monthly_fee, currency, start_date, end_date, state\nLeads to: benefits_from (CP-12)\nUsed by guides: Calculate a service credit\n\n## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 4.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "governing agreement"
+   },
+   "output": "## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (the acct_id on master_agreements) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## View service_classes\nAlso called: gold, Assured, Standard, Basic, S1, S2, S3, uptime commitment\nThe level of promise in the governing agreement, with the monthly uptime we commit to. Assured is S1 (older documents say gold), Standard is S2, Basic is S3. Basic has no uptime commitment and no response targets. Nor does a customer with no governing agreement.\nPolicy: CP-08\nColumns: service_class, name, uptime_pct\n\n## View response_targets\nAlso called: first reply target\nLongest time allowed for our first reply, by service class on the day the case was opened and confirmed severity. The clock runs day and night, weekends included. No target for Basic or for customers with no governing agreement.\nPolicy: CP-23\nColumns: service_class, severity, within_minutes\nUsed by guides: Check a response target\n\n## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\nOther matches: Credit on a supplier agreement, large_supplier_agreement, exempt_supplier_agreement, Keeping records of supplier agreements, active_supplier_agreement, undated_supplier_agreement, Escalating a supplier agreement, Late supplier agreement, Region of a supplier agreement",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 7.1,
+   "kind": "thinking",
+   "text": "This is a complex problem, so I'll start by inspecting the data. I want to pull up the prod_retirements table, the retirement_notice_rules contents, master_agreements, agreement_amendments, the CRM tables, and the German customers.\n\n"
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_retirements"
+   },
+   "output": "feature_key | announced_on | retires_on | replaced_by\nlegacy-csv | 2026-09-14 | 2027-01-31 | rest-api\nlegacy-feed | 2026-10-05 | 2026-12-28 | custom-reports\nsms-alerts | 2026-10-19 | 2027-02-14 | push-alerts\nrota-templates | 2026-08-03 | 2026-12-31 | multi-site\nbulk-import | 2026-11-02 | 2027-01-29 | \nabsence-trends | 2026-07-20 | 2026-12-31 | group-insights\ndoc-vault | 2026-09-28 | 2027-01-15 | \n(7 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM retirement_notice_rules"
+   },
+   "output": "service_class | minimum_days\nS1 | 180\nS2 | 90\nS3 | 30\n(3 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM master_agreements"
+   },
+   "output": "agr_id | acct_id | signed_on | starts_on | ends_on | terminated_on | service_class | group_cover | uptime_pct | credit_cap_pct | notice_days\nAGR-3001 | AC-1001 | 2025-07-15 | 2025-08-01 |  |  | S1 | N |  |  | 60\nAGR-3002 | AC-1002 | 2023-08-26 | 2023-09-01 |  |  | S3 | N |  |  | 60\nAGR-3003 | AC-1005 | 2023-10-27 | 2023-11-01 | 2026-10-31 |  | S3 | N |  |  | 90\nAGR-3004 | AC-1006 | 2024-04-09 | 2024-05-01 | 2027-04-30 |  | S2 | Y |  |  | 90\nAGR-3005 | AC-1010 | 2025-11-21 | 2025-12-01 |  |  | S3 | Y |  |  | 30\nAGR-3006 | AC-1011 | 2023-06-27 | 2023-07-01 | 2027-06-30 |  | S2 | Y |  |  | 30\nAGR-3007 | AC-1012 | 2024-04-15 | 2024-05-01 | 2027-04-30 |  | S1 | N |  |  | 90\nAGR-3008 | AC-1015 | 2024-05-10 | 2024-06-01 | 2028-05-31 |  | S2 | N |  |  | 30\nAGR-3009 | AC-1016 | 2024-06-13 | 2024-07-01 | 2027-06-30 |  | S1 | N |  |  | 60\nAGR-3010 | AC-1019 | 2023-04-10 | 2023-05-01 | 2026-04-30 |  | S2 | N |  |  | 90\nAGR-3011 | AC-1020 | 2022-12-26 | 2023-01-01 | 2026-12-31 | 2026-04-15 | S1 | Y |  |  | 90\nAGR-3012 | AC-1027 | 2025-03-21 | 2025-04-01 |  |  | S2 | N |  |  | 90\nAGR-3013 | AC-1028 | 2023-04-20 | 2023-05-01 |  | 2026-04-15 | S1 | N |  |  | 60\nAGR-3014 | AC-1029 | 2025-10-13 | 2025-11-01 | 2028-10-31 |  | S2 | Y |  |  | 30\nAGR-3015 | AC-1030 | 2023-03-10 | 2023-04-01 | 2026-03-31 |  | S3 | N |  |  | 30\nAGR-3016 | AC-1031 | 2023-09-25 | 2023-10-01 | 2026-09-30 |  | S3 | Y |  |  | 30\nAGR-3017 | AC-1032 | 2024-04-18 | 2024-05-01 | 2028-04-30 |  | S2 | Y |  |  | 30\nAGR-3018 | AC-1033 | 2025-03-10 | 2025-04-01 |  |  | S3 | Y |  |  | 90\nAGR-3019 | AC-1034 | 2025-02-11 | 2025-03-01 | 2028-02-29 |  | S1 | Y |  |  | 60\nAGR-3020 | AC-1036 | 2023-05-23 | 2023-06-01 | 2027-05-31 |  | S1 | Y |  |  | 60\nAGR-3021 | AC-1039 | 2025-02-18 | 2025-03-01 |  |  | S2 | Y |  |  | 60\nAGR-3022 | AC-1042 | 2023-04-16 | 2023-05-01 | 2027-04-30 |  | S3 | N |  |  | 30\nAGR-3023 | AC-1045 | 2025-01-15 | 2025-02-01 | 2028-01-31 |  | S1 | Y |  |  | 90\nAGR-3024 | AC-1047 | 2023-03-07 | 2023-04-01 |  |  | S3 | N |  |  | 90\nAGR-3025 | AC-1051 | 2025-11-13 | 2025-12-01 |  |  | S1 | N |  |  | 90\nAGR-3026 | AC-1053 | 2023-11-26 | 2023-12-01 | 2026-11-30 |  | S2 | Y |  |  | 90\nAGR-3027 | AC-1056 | 2024-08-11 | 2024-09-01 | 2028-08-31 |  | S2 | N |  |  | 90\nAGR-3028 | AC-1057 | 2022-12-13 | 2023-01-01 | 2026-12-31 |  | S2 | N |  |  | 60\nAGR-3029 | AC-1059 | 2023-02-06 | 2023-03-01 |  |  | S2 | Y |  |  | 60\nAGR-3030 | AC-1060 | 2022-12-19 | 2023-01-01 | 2026-12-31 |  | S1 | Y |  |  | 30\nAGR-3031 | AC-1062 | 2023-07-26 | 2023-08-01 |  |  | S2 | N |  |  | 30\nAGR-3032 | AC-1063 | 2023-12-16 | 2024-01-01 | 2027-12-31 |  | S1 | Y |  |  | 30\nAGR-3033 | AC-1067 | 2024-03-26 | 2024-04-01 | 2027-03-31 |  | S2 | N |  |  | 30\nAGR-3034 | AC-1068 | 2024-05-07 | 2024-06-01 |  |  | S2 | N |  |  | 90\nAGR-3035 | AC-1071 | 2025-11-06 | 2025-12-01 |  |  | S1 | Y |  |  | 30\nAGR-3036 | AC-1072 | 2025-01-26 | 2025-02-01 | 2028-01-31 |  | S3 | N |  |  | 60\nAGR-3037 | AC-1075 | 2023-05-18 | 2023-06-01 | 2027-05-31 |  | S2 | Y |  |  | 30\nAGR-3038 | AC-1079 | 2024-09-16 | 2024-10-01 |  |  | S2 | Y |  |  | 90\nAGR-3039 | AC-1080 | 2025-07-15 | 2025-08-01 |  |  | S1 | N |  |  | 30\nAGR-3040 | AC-1084 | 2023-08-07 | 2023-09-01 | 2027-08-31 |  | S1 | N |  |  | 30\nAGR-3041 | AC-1088 | 2023-07-17 | 2023-08-01 |  |  | S1 | N |  |  | 60\nAGR-3042 | AC-1092 | 2023-06-15 | 2023-07-01 | 2026-06-30 |  | S1 | Y |  |  | 60\nAGR-3043 | AC-1094 | 2023-11-22 | 2023-12-01 |  |  | S1 | N |  |  | 60\nAGR-3044 | AC-1097 | 2024-04-09 | 2024-05-01 |  |  | S1 | N |  |  | 30\nAGR-3045 | AC-1098 | 2023-11-11 | 2023-12-01 | 2026-11-30 |  | S2 | N |  |  | 30\nAGR-3046 | AC-1099 | 2024-05-16 | 2024-06-01 | 2027-05-31 |  | S2 | N |  |  | 30\nAGR-3047 | AC-1100 | 2024-01-19 | 2024-02-01 |  | 2026-08-15 | S1 | N |  |  | 30\nAGR-3048 | AC-1101 | 2023-05-19 | 2023-06-01 |  |  | S2 | N |  |  | 30\nAGR-3049 | AC-1102 | 2023-01-28 | 2023-02-01 | 2026-01-31 |  | S3 | N |  |  | 60\nAGR-3051 | AC-1104 | 2024-02-20 | 2024-03-01 | 2026-06-30 |  | S1 | N |  |  | 60\nAGR-3052 | AC-1104 | 2026-06-06 | 2026-07-01 | 2028-06-30 |  | S3 | N |  |  | 30\nAGR-3053 | AC-1105 | 2023-10-23 | 2023-11-01 | 2026-10-31 |  | S1 | N |  |  | 30\nAGR-3055 | AC-1108 | 2023-08-24 | 2023-09-01 | 2027-08-31 |  | S2 | N |  |  | 90\nAGR-3056 | AC-1109 | 2023-04-15 | 2023-05-01 |  |  |  | N |  |  | 60\nAGR-3057 | AC-1110 | 2024-07-10 | 2024-08-01 |  |  | S1 | N |  |  | 30\nAGR-3058 | AC-1111 | 2023-03-23 | 2023-04-01 |  |  | S1 | N |  |  | 90\nAGR-3059 | AC-1112 | 2024-01-13 | 2024-02-01 | 2026-05-31 |  | S3 | N |  |  | 30\nAGR-3060 | AC-1112 | 2026-05-18 | 2026-06-01 | 2028-05-31 |  | S1 | N |  |  | 30\nAGR-3061 | AC-1113 | 2025-01-20 | 2025-02-01 |  |  | S2 | N |  |  | 60\nAGR-3062 | AC-1114 | 2023-10-07 | 2023-11-01 |  |  | S2 | N |  |  | 90\nAGR-3063 | AC-1115 | 2025-06-24 | 2025-07-01 |  |  | S2 | N |  |  | 30\nAGR-3064 | AC-1116 | 2025-01-20 | 2025-02-01 |  |  | S1 | N |  |  | 90\nAGR-3065 | AC-1117 | 2025-01-20 | 2025-02-01 |  |  | S3 | N |  |  | 30\nAGR-3066 | AC-1118 | 2024-10-13 | 2024-11-01 |  |  | S3 | N |  |  | 90\nAGR-3068 | AC-1120 | 2024-09-22 | 2024-10-01 | 2027-09-30 |  | S1 | N |  |  | 90\nAGR-3069 | AC-1121 | 2023-01-27 | 2023-02-01 |  |  | S3 | N |  |  | 30\nAGR-3070 | AC-1122 | 2024-09-25 | 2024-10-01 |  |  | S2 | N |  |  | 90\nAGR-3071 | AC-1123 | 2023-09-13 | 2023-10-01 | 2026-07-31 |  | S2 | N |  |  | 60\nAGR-3072 | AC-1123 | 2026-07-21 | 2026-08-01 | 2028-07-31 |  | S1 | N |  |  | 30\nAGR-3074 | AC-1125 | 2024-02-14 | 2024-03-01 |  | 2026-10-15 | S3 | N |  |  | 60\nAGR-3075 | AC-1126 | 2023-09-28 | 2023-10-01 | 2026-09-30 |  | S3 | N |  |  | 60\nAGR-3077 | AC-1128 | 2025-07-12 | 2025-08-01 | 2029-07-31 |  | S2 | N |  |  | 30\nAGR-3079 | AC-1131 | 2022-12-25 | 2023-01-01 | 2026-03-31 |  | S2 | N |  |  | 60\nAGR-3080 | AC-1131 | 2026-03-14 | 2026-04-01 | 2028-03-31 |  | S1 | N |  |  | 90\nAGR-3081 | AC-1132 | 2025-08-11 | 2025-09-01 | 2029-08-31 |  | S3 | N |  |  | 60\nAGR-3082 | AC-1133 | 2024-09-25 | 2024-10-01 | 2026-09-30 |  | S3 | N |  |  | 90\nAGR-3083 | AC-1133 | 2026-09-26 | 2026-10-01 | 2028-09-30 |  | S2 | N |  |  | 60\nAGR-3084 | AC-1134 | 2024-03-15 | 2024-04-01 |  | 2026-06-15 | S1 | N |  |  | 90\nAGR-3085 | AC-1135 | 2024-02-17 | 2024-03-01 | 2027-02-28 |  |  | N |  |  | 30\nAGR-3086 | AC-1136 | 2023-01-24 | 2023-02-01 |  |  | S1 | N |  |  | 90\nAGR-3087 | AC-1138 | 2023-07-25 | 2023-08-01 | 2026-07-31 |  | S2 | N |  |  | 30\nAGR-3088 | AC-1138 | 2026-07-29 | 2026-08-01 | 2028-07-31 |  | S3 | N |  |  | 30\nAGR-3178 | AC-1117 | 2025-11-04 | 2025-12-01 |  |  | S1 | N |  |  | 60\nAGR-3179 | AC-1113 | 2025-11-04 | 2025-12-01 |  |  | S1 | N |  |  | 60\nAGR-3180 | AC-1116 | 2025-11-04 | 2025-12-01 |  |  | S3 | N |  |  | 60\n(85 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM agreement_amendments"
+   },
+   "output": "agr_id | amends_agr_id | signed_on | starts_on | service_class | group_cover | uptime_pct | credit_cap_pct | notice_days | new_ends_on\nAGR-3090 | AGR-3002 | 2026-08-01 | 2026-08-01 | S1 |  |  |  |  | \nAGR-3093 | AGR-3005 | 2026-02-18 | 2026-03-04 |  |  |  | 30.0 |  | \nAGR-3099 | AGR-3011 | 2026-01-06 | 2026-01-11 |  |  |  | 30.0 |  | \nAGR-3100 | AGR-3011 | 2026-02-14 | 2026-02-14 | S2 |  |  |  |  | \nAGR-3105 | AGR-3016 | 2026-03-18 | 2026-03-23 |  |  |  | 30.0 |  | \nAGR-3106 | AGR-3017 | 2026-11-03 | 2026-11-17 | S2 |  |  |  |  | \nAGR-3109 | AGR-3020 | 2026-11-17 | 2026-12-01 |  |  |  |  |  | 2027-09-28\nAGR-3110 | AGR-3020 | 2026-11-20 | 2026-11-20 |  |  |  |  | 75 | \nAGR-3112 | AGR-3021 | 2026-05-13 | 2026-05-13 |  |  |  |  | 45 | \nAGR-3116 | AGR-3025 | 2026-07-09 | 2026-07-23 |  |  |  |  |  | 2027-05-28\nAGR-3117 | AGR-3026 | 2026-09-24 | 2026-09-29 |  |  |  |  | 45 | \nAGR-3118 | AGR-3027 | 2026-09-01 | 2026-09-01 |  |  | 99.95 |  |  | \nAGR-3119 | AGR-3028 | 2026-06-19 | 2026-07-03 |  |  | 99.7 |  |  | \nAGR-3120 | AGR-3029 | 2026-09-05 | 2026-09-10 |  |  |  |  |  | 2027-12-28\nAGR-3125 | AGR-3036 | 2026-03-23 | 2026-04-06 |  |  |  |  | 120 | \nAGR-3130 | AGR-3040 | 2026-03-24 | 2026-03-29 |  |  |  | 10.0 |  | \nAGR-3131 | AGR-3041 | 2026-08-13 | 2026-08-18 |  |  | 99.95 |  |  | \nAGR-3133 | AGR-3042 | 2026-08-20 | 2026-08-20 |  |  |  |  | 120 | \nAGR-3135 | AGR-3043 | 2026-02-17 | 2026-02-17 |  |  | 99.95 |  |  | \nAGR-3138 | AGR-3046 | 2026-01-21 | 2026-01-21 |  |  | 99.95 |  |  | \nAGR-3139 | AGR-3046 | 2026-03-30 | 2026-03-30 | S2 |  |  |  |  | \nAGR-3144 | AGR-3052 | 2026-04-09 | 2026-04-14 |  |  | 99.95 |  |  | \nAGR-3145 | AGR-3052 | 2026-06-04 | 2026-06-04 | S2 |  |  |  |  | \nAGR-3147 | AGR-3053 | 2026-08-04 | 2026-08-04 |  |  |  |  | 120 | \nAGR-3150 | AGR-3056 | 2026-11-21 | 2026-11-26 |  |  | 99.95 |  |  | \nAGR-3153 | AGR-3058 | 2026-03-06 | 2026-03-06 |  |  | 99.7 |  |  | \nAGR-3154 | AGR-3058 | 2026-04-14 | 2026-04-14 | S2 |  |  |  |  | \nAGR-3156 | AGR-3061 | 2026-03-16 | 2026-03-30 |  |  |  | 10.0 |  | \nAGR-3158 | AGR-3062 | 2026-02-09 | 2026-02-14 |  |  |  | 10.0 |  | \nAGR-3163 | AGR-3068 | 2026-11-06 | 2026-11-11 | S1 |  |  |  |  | \nAGR-3167 | AGR-3075 | 2026-08-25 | 2026-09-08 |  |  |  | 30.0 |  | \nAGR-3169 | AGR-3080 | 2026-04-21 | 2026-05-05 | S2 |  |  |  |  | \nAGR-3174 | AGR-3085 | 2026-05-12 | 2026-05-26 |  |  |  |  |  | \nAGR-3175 | AGR-3086 | 2026-05-01 | 2026-05-06 |  |  |  |  | 45 | \nAGR-3181 | AGR-9999 | 2026-05-05 | 2026-05-05 | S1 |  |  |  |  | \n(35 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM cover_candidates"
+   },
+   "output": "acct_id | agr_id\nAC-1001 | AGR-3001\nAC-1002 | AGR-3002\nAC-1005 | AGR-3003\nAC-1006 | AGR-3004\nAC-1010 | AGR-3005\nAC-1011 | AGR-3006\nAC-1012 | AGR-3007\nAC-1015 | AGR-3008\nAC-1016 | AGR-3009\nAC-1019 | AGR-3010\nAC-1020 | AGR-3011\nAC-1027 | AGR-3012\nAC-1028 | AGR-3013\nAC-1029 | AGR-3014\nAC-1030 | AGR-3015\nAC-1031 | AGR-3016\nAC-1032 | AGR-3017\nAC-1033 | AGR-3018\nAC-1034 | AGR-3019\nAC-1036 | AGR-3020\nAC-1039 | AGR-3021\nAC-1042 | AGR-3022\nAC-1045 | AGR-3023\nAC-1047 | AGR-3024\nAC-1051 | AGR-3025\nAC-1053 | AGR-3026\nAC-1056 | AGR-3027\nAC-1057 | AGR-3028\nAC-1059 | AGR-3029\nAC-1060 | AGR-3030\nAC-1062 | AGR-3031\nAC-1063 | AGR-3032\nAC-1067 | AGR-3033\nAC-1068 | AGR-3034\nAC-1071 | AGR-3035\nAC-1072 | AGR-3036\nAC-1075 | AGR-3037\nAC-1079 | AGR-3038\nAC-1080 | AGR-3039\nAC-1084 | AGR-3040\nAC-1088 | AGR-3041\nAC-1092 | AGR-3042\nAC-1094 | AGR-3043\nAC-1097 | AGR-3044\nAC-1098 | AGR-3045\nAC-1099 | AGR-3046\nAC-1100 | AGR-3047\nAC-1101 | AGR-3048\nAC-1102 | AGR-3049\nAC-1104 | AGR-3051\nAC-1104 | AGR-3052\nAC-1105 | AGR-3053\nAC-1108 | AGR-3055\nAC-1109 | AGR-3056\nAC-1110 | AGR-3057\nAC-1111 | AGR-3058\nAC-1112 | AGR-3059\nAC-1112 | AGR-3060\nAC-1113 | AGR-3061\nAC-1114 | AGR-3062\nAC-1115 | AGR-3063\nAC-1116 | AGR-3064\nAC-1117 | AGR-3065\nAC-1118 | AGR-3066\nAC-1120 | AGR-3068\nAC-1121 | AGR-3069\nAC-1122 | AGR-3070\nAC-1123 | AGR-3071\nAC-1123 | AGR-3072\nAC-1125 | AGR-3074\nAC-1126 | AGR-3075\nAC-1128 | AGR-3077\nAC-1131 | AGR-3079\nAC-1131 | AGR-3080\nAC-1132 | AGR-3081\nAC-1133 | AGR-3082\nAC-1133 | AGR-3083\nAC-1134 | AGR-3084\nAC-1135 | AGR-3085\nAC-1136 | AGR-3086\nAC-1138 | AGR-3087\nAC-1138 | AGR-3088\nAC-1117 | AGR-3178\nAC-1113 | AGR-3179\nAC-1116 | AGR-3180\nAC-1007 | AGR-3004\nAC-1008 | AGR-3004\nAC-1009 | AGR-3004\nAC-1010 | AGR-3004\nAC-1012 | AGR-3006\nAC-1013 | AGR-3006\nAC-1014 | AGR-3006\nAC-1015 | AGR-3006\nAC-1021 | AGR-3011\nAC-1022 | AGR-3011\nAC-1023 | AGR-3011\nAC-1024 | AGR-3011\nAC-1025 | AGR-3011\nAC-1026 | AGR-3011\nAC-1033 | AGR-3017\nAC-1034 | AGR-3017\nAC-1035 | AGR-3017\nAC-1035 | AGR-3019\nAC-1037 | AGR-3020\nAC-1038 | AGR-3020\nAC-1040 | AGR-3021\nAC-1041 | AGR-3021\nAC-1042 | AGR-3021\nAC-1043 | AGR-3021\nAC-1044 | AGR-3021\nAC-1046 | AGR-3023\nAC-1047 | AGR-3023\nAC-1048 | AGR-3023\nAC-1049 | AGR-3023\nAC-1050 | AGR-3023\nAC-1051 | AGR-3023\nAC-1052 | AGR-3023\nAC-1054 | AGR-3026\nAC-1055 | AGR-3026\nAC-1056 | AGR-3026\nAC-1057 | AGR-3026\nAC-1058 | AGR-3026\nAC-1059 | AGR-3026\nAC-1061 | AGR-3030\nAC-1062 | AGR-3030\nAC-1064 | AGR-3032\nAC-1065 | AGR-3032\nAC-1066 | AGR-3032\nAC-1067 | AGR-3032\nAC-1072 | AGR-3035\nAC-1073 | AGR-3035\nAC-1074 | AGR-3035\nAC-1076 | AGR-3037\nAC-1077 | AGR-3037\nAC-1078 | AGR-3037\nAC-1080 | AGR-3038\nAC-1081 | AGR-3038\nAC-1082 | AGR-3038\nAC-1083 | AGR-3038\nAC-1093 | AGR-3042\n(140 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 7.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE country IN ('DE','Germany','GER','DEU') OR country LIKE '%erman%'"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1002 | Alder Ashby Markets | customer | Retail | DE | AC-1001 | W\nAC-1003 | Alder Fairlea Markets | customer | Retail | DE | AC-1002 | L\nAC-1004 | Alder Sorrel Outfitters | customer | Retail | DE | AC-1001 | L\nAC-1015 | Barrow Heron Care Homes | customer | Care | DE | AC-1011 | L\nAC-1025 | Cedar Barrow Couriers | customer | Logistics | DE | AC-1020 | L\nAC-1026 | Cedar Quarry Warehousing | customer | Logistics | DE | AC-1020 | L\nAC-1032 | Dunmore Group | customer | Hospitality | DE |  | L\nAC-1035 | Dunmore Hallam Taverns | customer | Hospitality | DE | AC-1034 | L\nAC-1041 | Fenwick Ember Freight | customer | Logistics | DE | AC-1040 | L\nAC-1056 | Hallam Hallam Outfitters | customer | Retail | DE | AC-1053 | L\nAC-1058 | Hallam Otter Outfitters | customer | Retail | DE | AC-1053 | W\nAC-1064 | Ivybridge Ivybridge Markets | customer | Retail | DE | AC-1063 | L\nAC-1069 | Kestrel Selby Leisure | customer | Hospitality | DE | AC-1068 | L\nAC-1076 | Lomond Larch Hotels | customer | Hospitality | DE | AC-1075 | L\nAC-1079 | Merrow Group | customer | Logistics | DE |  | L\nAC-1090 | Orchard Quarry Leisure | customer | Hospitality | DE | AC-1088 | L\nAC-1096 | Pemberton Willow Freight | customer | Logistics | DE | AC-1094 | L\nAC-1104 | Saddler Taverns | customer | Hospitality | DE |  | W\nAC-1109 | Yarrow Warehousing | customer | Logistics | DE |  | L\nAC-1113 | Stanton Leisure | customer | Hospitality | DE |  | L\nAC-1125 | Dunmore Kitchens | customer | Hospitality | DE |  | L\nAC-1135 | Larch Markets | customer | Retail | DE |  | L\nAC-1148 | Marlpit Test 4 | internal | Retail | DE |  | L\nAC-1152 | Birch Nursing | customer | Care | DE |  | P\n(24 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.2,
+   "kind": "thinking",
+   "text": "I'm narrowing the customer list to the kind-customer and L or W lifecycle groups, dropping P, X and internal, and limiting it to DE. I'm checking the country values by matching anything containing \"erman\" rather than relying on one exact spelling. Next I'll move on to the seven retirements and check their entitlements and service classes on announcement day, then compare the notice period to the minimum days.\n\nI'm treating the exception as applying when a named replacement is already entitled on announcement day, and I'm listing which retirements have replacements and which two don't. Then I'm working out the days between announcement and retirement for the first few: legacy-csv gets 139 days, which falls short of the 180-day minimum for service class one, legacy-feed gets 84 days, short for classes one and two, sms-alerts gets 118 days, short only for class one, rota-templates gets 150 days, also short only for class one, and bulk-import gets 88 days.\n\nNext I'm checking each retirement's days against its class minimum: absence-trends has 164 days, short only for class one, and doc-vault has 109 days, also short only for class one. Neither has a named replacement, so the exception doesn't cover them. I still need each feature's entitlement on announcement day and the governing agreement's service class, since customers without an agreement default to Basic and the 30-day minimum clears all of these.\n\nI still need to know how each feature is included in the product, so I'm going to check whether there's a product_includes view in the database, along with the SKU list, subscriptions, and benefits.\n\n"
+  },
+  {
+   "at": 13.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT name, type FROM sqlite_master WHERE type='view'"
+   },
+   "output": "name | type\ncustomers | view\naccounts_above | view\nmaster_agreements | view\nagreement_amendments | view\nnon_binding_agreements | view\ncover_candidates | view\nservice_classes | view\nusable_subscriptions | view\nbenefits_from | view\nproduct_includes | view\ncommitted_features | view\nservice_takes_down | view\nservice_impairs | view\nincident_facts | view\nincident_regions | view\nincident_impairs | view\naccount_workspaces | view\nprotected_windows | view\nresponse_targets | view\ncustomer_cases | view\nretirement_notice_rules | view\ncredit_bands | view\nunlinked_billing | view\nrecord_problems | view\nactive_supplier_agreement | view\nexempt_supplier_agreement | view\nlarge_supplier_agreement | view\nundated_supplier_agreement | view\nmajor_supplier_agreement | view\nactive_employment_contract | view\nexempt_employment_contract | view\nlarge_employment_contract | view\nundated_employment_contract | view\nmajor_employment_contract | view\nactive_trip_claim | view\nexempt_trip_claim | view\nlarge_trip_claim | view\nundated_trip_claim | view\nmajor_trip_claim | view\nactive_site_visit | view\nexempt_site_visit | view\nlarge_site_visit | view\nundated_site_visit | view\nmajor_site_visit | view\nactive_security_event | view\nexempt_security_event | view\nlarge_security_event | view\nundated_security_event | view\nmajor_security_event | view\nactive_dispute | view\nexempt_dispute | view\nlarge_dispute | view\nundated_dispute | view\nmajor_dispute | view\nactive_campaign | view\nexempt_campaign | view\nlarge_campaign | view\nundated_campaign | view\nmajor_campaign | view\nactive_referral_deal | view\nexempt_referral_deal | view\nlarge_referral_deal | view\nundated_referral_deal | view\nmajor_referral_deal | view\nactive_invoice | view\nexempt_invoice | view\nlarge_invoice | view\nundated_invoice | view\nmajor_invoice | view\nactive_pay_adjustment | view\nexempt_pay_adjustment | view\nlarge_pay_adjustment | view\nundated_pay_adjustment | view\nmajor_pay_adjustment | view\nactive_course_booking | view\nexempt_course_booking | view\nlarge_course_booking | view\nundated_course_booking | view\nmajor_course_booking | view\nactive_equipment_loan | view\nexempt_equipment_loan | view\nlarge_equipment_loan | view\nundated_equipment_loan | view\nmajor_equipment_loan | view\nactive_insurance_claim | view\nexempt_insurance_claim | view\nlarge_insurance_claim | view\nundated_insurance_claim | view\nmajor_insurance_claim | view\nactive_customer_study | view\nexempt_customer_study | view\nlarge_customer_study | view\nundated_customer_study | view\nmajor_customer_study | view\nactive_vacancy | view\nexempt_vacancy | view\nlarge_vacancy | view\nundated_vacancy | view\nmajor_vacancy | view\nactive_event_booking | view\nexempt_event_booking | view\nlarge_event_booking | view\nundated_event_booking | view\nmajor_event_booking | view\nactive_data_request | view\nexempt_data_request | view\nlarge_data_request | view\nundated_data_request | view\nmajor_data_request | view\nactive_audit_finding | view\nexempt_audit_finding | view\nlarge_audit_finding | view\nundated_audit_finding | view\nmajor_audit_finding | view\n(114 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 13.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM customers WHERE country='DE'"
+   },
+   "output": "acct_id | name | sector | country | parent_acct_id | lifecycle_cd\nAC-1002 | Alder Ashby Markets | Retail | DE | AC-1001 | W\nAC-1003 | Alder Fairlea Markets | Retail | DE | AC-1002 | L\nAC-1004 | Alder Sorrel Outfitters | Retail | DE | AC-1001 | L\nAC-1015 | Barrow Heron Care Homes | Care | DE | AC-1011 | L\nAC-1025 | Cedar Barrow Couriers | Logistics | DE | AC-1020 | L\nAC-1026 | Cedar Quarry Warehousing | Logistics | DE | AC-1020 | L\nAC-1032 | Dunmore Group | Hospitality | DE |  | L\nAC-1035 | Dunmore Hallam Taverns | Hospitality | DE | AC-1034 | L\nAC-1041 | Fenwick Ember Freight | Logistics | DE | AC-1040 | L\nAC-1056 | Hallam Hallam Outfitters | Retail | DE | AC-1053 | L\nAC-1058 | Hallam Otter Outfitters | Retail | DE | AC-1053 | W\nAC-1064 | Ivybridge Ivybridge Markets | Retail | DE | AC-1063 | L\nAC-1069 | Kestrel Selby Leisure | Hospitality | DE | AC-1068 | L\nAC-1076 | Lomond Larch Hotels | Hospitality | DE | AC-1075 | L\nAC-1079 | Merrow Group | Logistics | DE |  | L\nAC-1090 | Orchard Quarry Leisure | Hospitality | DE | AC-1088 | L\nAC-1096 | Pemberton Willow Freight | Logistics | DE | AC-1094 | L\nAC-1104 | Saddler Taverns | Hospitality | DE |  | W\nAC-1109 | Yarrow Warehousing | Logistics | DE |  | L\nAC-1113 | Stanton Leisure | Hospitality | DE |  | L\nAC-1125 | Dunmore Kitchens | Hospitality | DE |  | L\nAC-1135 | Larch Markets | Retail | DE |  | L\n(22 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 14.9,
+   "kind": "thinking",
+   "text": "I'm going through the views next: master_agreements, agreement_amendments, non_binding_agreements, product_includes, and record_problems. After that I'll look at the definitions of the first three.\n\n"
+  },
+  {
+   "at": 14.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "master_agreements"
+   },
+   "output": "## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## View cover_candidates\nAlso called: governing agreement\nEvery master agreement that could govern an account: its own, plus group cover agreements held by accounts above it. The governing agreement on a day is the nearest one in force that day. See the guide to finding the governing agreement.\nPolicy: CP-04\nColumns: acct_id, agr_id\nWorked out from: accounts_above (CP-02), agreement_amendments (CP-07), master_agreements (CP-03)\nUsed by guides: Find the governing agreement\n\n## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (the acct_id on master_agreements) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## Guide: Credit on a supplier agreement\nAlso called: supplier agreement credit, supplier agreement refund\nWhen procurement gets something wrong on a supplier agreement, the credit is 3% of its yearly value. It is never added to a customer's service credit.\nPolicy: PR-12\nUses: proc_supplier_agreements\n\nOther matches: large_supplier_agreement, exempt_supplier_agreement, Keeping records of supplier agreements, active_supplier_agreement, undated_supplier_agreement, Escalating a supplier agreement, Late supplier agreement, Region of a supplier agreement, non_binding_agreements",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 14.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "agreement_amendments"
+   },
+   "output": "## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## View master_agreements\nAlso called: MSA, main contract, group cover agreement, open-ended agreement, contract\nThe agreements that carry our promises, with the terms written on them. In force on a day when starts_on <= day, day <= the end date (no end date means open-ended), and any terminated_on is after the day. Terms are before amendments: see agreement_amendments. group_cover is Y when it also covers accounts owned by its holder. uptime_pct is a negotiated figure that replaces the one from the service class (CP-09), for Basic too, which then has an uptime commitment. credit_cap_pct is 20 if not stated.\nPolicy: CP-03\nColumns: agr_id, acct_id, signed_on, starts_on, ends_on, terminated_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Calculate a service credit, Find the last day to give notice\n\n## Guide: Find the governing agreement\nAlso called: which contract applies, governing agreement\n1. Take the account's cover_candidates in force on the day. 2. Its own (the acct_id on master_agreements) wins, even if a parent's is better. 3. Otherwise take the one held by the nearest account above. 4. None: no governing agreement. 5. If the nearest account has two candidates in force that day, or no service class is stated on the agreement or an amendment, the class and everything that flows from it cannot be determined. Apply amendments that had started by the day.\nPolicy: CP-04, CP-10\nUses: cover_candidates, agreement_amendments, master_agreements\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\nOther matches: Credit on a supplier agreement, large_supplier_agreement, exempt_supplier_agreement, Keeping records of supplier agreements, active_supplier_agreement, undated_supplier_agreement, Escalating a supplier agreement, Late supplier agreement, Region of a supplier agreement",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 14.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "non_binding_agreements"
+   },
+   "output": "## View non_binding_agreements\nAlso called: pilot agreement, order form\nPilot agreements never carry commitments, and order forms only record purchases. Neither changes commitments, even if a service class is written on it. Ignore that class.\nPolicy: CP-05, CP-06\nColumns: agr_id, acct_id, kind, under_agr_id, signed_on, starts_on\n\n## Guide: Credit on a supplier agreement\nAlso called: supplier agreement credit, supplier agreement refund\nWhen procurement gets something wrong on a supplier agreement, the credit is 3% of its yearly value. It is never added to a customer's service credit.\nPolicy: PR-12\nUses: proc_supplier_agreements\n\n## View large_supplier_agreement\nAlso called: high-value supplier agreement\nA supplier agreement is large when its yearly value is 2,000 or more.\nPolicy: PR-03\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## View exempt_supplier_agreement\nAlso called: excluded supplier agreement\nSupplier agreements of the kind \"utilities\" are exempt. Leave them out of every procurement count, target and total.\nPolicy: PR-02\nColumns: ref, kind, state, grade, amount, region, opened_on, due_on, closed_on\n\n## Guide: Keeping records of supplier agreements\nAlso called: supplier agreement retention\nRecords of supplier agreements are kept for 6 years after they close, then deleted.\nPolicy: PR-14\nUses: proc_supplier_agreements\n\nOther matches: active_supplier_agreement, undated_supplier_agreement, Escalating a supplier agreement, Late supplier agreement, Region of a supplier agreement, Approving a supplier agreement, Closing a supplier agreement, Notice for ending a supplier agreement, Grade of a supplier agreement",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 14.9,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "record_problems"
+   },
+   "output": "## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View unlinked_billing\nAlso called: billing record, billing customer, lost CRM reference\nBilling records that have lost their CRM reference. If a customer has no linked billing record, its fees and entitlements cannot be determined.\nPolicy: CP-30\nColumns: cust_no, legal_name, currency\n\n## Guide: Keeping records of campaigns\nAlso called: campaign retention\nRecords of campaigns are kept for 6 years after they close, then deleted.\nPolicy: MA-14\nUses: mkt_campaigns\n\n## Guide: Keeping records of disputes\nAlso called: dispute retention\nRecords of disputes are kept for 6 years after they close, then deleted.\nPolicy: LE-14\nUses: legal_disputes\n\n## Guide: Keeping records of invoices\nAlso called: invoice retention\nRecords of invoices are kept for 7 years after they close, then deleted.\nPolicy: RE-14\nUses: ar_invoices\n\nOther matches: Keeping records of vacancies, Keeping records of audit findings, Keeping records of course bookings, Keeping records of customer studies, Keeping records of data requests, Keeping records of employment contracts, Keeping records of equipment loans, Keeping records of event bookings, Keeping records of insurance claims",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 18.0,
+   "kind": "thinking",
+   "text": "I'm noting that the non-binding agreements, like pilot and order forms, live in the CRM agreements table rather than the master list, so the cover candidates view likely doesn't need to handle them. Next I'm pulling the record problems and the product includes for the seven features, plus the benefits-from data, and planning to compute the governing terms for each German customer.\n\nI'm working out, for each German customer, which governing agreement service class applies on each announcement day, and from that whether they're entitled to the retiring feature on that day. Before going further I'm pulling the record problems to see what's in there.\n\n"
+  },
+  {
+   "at": 18.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM record_problems"
+   },
+   "output": "record | rule | message\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3061.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3064.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3065.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3178.\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3179.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3180.\nAGR-3056 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nAGR-3085 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nINC-0302-11 | IncidentHasEnd | No end time recorded.\nINC-0408-18 | IncidentHasEnd | No end time recorded.\nINC-1101-56 | IncidentHasEnd | No end time recorded.\nt-wainwrigh-910 | WorkspaceHasRegion | No home region recorded.\nt-kestrelnu-085eu | WorkspaceHasRegion | No home region recorded.\nt-emberware-099eu | WorkspaceHasRegion | No home region recorded.\nAC-1105 | CustomerHasBilling | No billing record is linked to this customer.\nAC-1131 | CustomerHasBilling | No billing record is linked to this customer.\nAGR-3181 | AmendmentHasMaster | This amendment points to a master agreement that does not exist.\n700020 | SubscriptionDatesInOrder | This subscription ends before it starts, so it was never active.\n(18 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 18.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT pi.feature_key, pi.sku, b.acct_id, b.sub_no, b.start_date, b.end_date, b.own FROM product_includes pi JOIN benefits_from b ON b.sku=pi.sku WHERE pi.feature_key IN ('legacy-csv','legacy-feed','sms-alerts','rota-templates','bulk-import','absence-trends','doc-vault') AND b.acct_id IN (SELECT acct_id FROM customers WHERE country='DE')"
+   },
+   "output": "feature_key | sku | acct_id | sub_no | start_date | end_date | own\nbulk-import | MP-300 | AC-1002 | 700004 | 2025-11-01 |  | 1\ndoc-vault | MP-300 | AC-1002 | 700004 | 2025-11-01 |  | 1\nrota-templates | MP-300 | AC-1002 | 700004 | 2025-11-01 |  | 1\nsms-alerts | MP-300 | AC-1002 | 700004 | 2025-11-01 |  | 1\nbulk-import | MP-300 | AC-1003 | 700006 | 2024-05-01 |  | 1\ndoc-vault | MP-300 | AC-1003 | 700006 | 2024-05-01 |  | 1\nrota-templates | MP-300 | AC-1003 | 700006 | 2024-05-01 |  | 1\nsms-alerts | MP-300 | AC-1003 | 700006 | 2024-05-01 |  | 1\nlegacy-feed | MX-40 | AC-1003 | 700008 | 2025-05-01 |  | 1\nrota-templates | MP-100 | AC-1004 | 700009 | 2023-06-01 | 2026-06-30 | 1\ndoc-vault | MP-200 | AC-1004 | 700010 | 2026-07-01 |  | 1\nrota-templates | MP-200 | AC-1004 | 700010 | 2026-07-01 |  | 1\nsms-alerts | MP-200 | AC-1004 | 700010 | 2026-07-01 |  | 1\nlegacy-feed | MX-40 | AC-1015 | 700022 | 2025-09-01 |  | 1\nbulk-import | MP-350 | AC-1032 | 700049 | 2024-08-01 |  | 1\ndoc-vault | MP-350 | AC-1032 | 700049 | 2024-08-01 |  | 1\nrota-templates | MP-350 | AC-1032 | 700049 | 2024-08-01 |  | 1\nsms-alerts | MP-350 | AC-1032 | 700049 | 2024-08-01 |  | 1\nlegacy-feed | MX-40 | AC-1032 | 700050 | 2024-11-01 |  | 1\nabsence-trends | MX-50 | AC-1032 | 700051 | 2024-09-01 |  | 1\nabsence-trends | MX-55 | AC-1032 | 700052 | 2024-06-01 |  | 1\nlegacy-feed | MX-40 | AC-1035 | 700054 | 2023-05-01 |  | 1\nrota-templates | MP-100 | AC-1056 | 700079 | 2023-06-01 | 2026-09-30 | 1\ndoc-vault | MP-200 | AC-1056 | 700080 | 2026-10-01 |  | 1\nrota-templates | MP-200 | AC-1056 | 700080 | 2026-10-01 |  | 1\nsms-alerts | MP-200 | AC-1056 | 700080 | 2026-10-01 |  | 1\nlegacy-feed | MX-40 | AC-1056 | 700081 | 2025-02-01 |  | 1\nrota-templates | MP-100 | AC-1058 | 700084 | 2025-01-01 |  | 1\nabsence-trends | MX-50 | AC-1058 | 700085 | 2023-06-01 |  | 1\nlegacy-csv | MX-20 | AC-1064 | 700100 | 2024-01-01 |  | 1\nrota-templates | MP-100 | AC-1069 | 700107 | 2024-08-01 |  | 1\nbulk-import | MP-350 | AC-1079 | 700124 | 2023-01-01 |  | 1\ndoc-vault | MP-350 | AC-1079 | 700124 | 2023-01-01 |  | 1\nrota-templates | MP-350 | AC-1079 | 700124 | 2023-01-01 |  | 1\nsms-alerts | MP-350 | AC-1079 | 700124 | 2023-01-01 |  | 1\nlegacy-feed | MX-40 | AC-1079 | 700125 | 2023-12-01 |  | 1\nlegacy-csv | MX-20 | AC-1079 | 700126 | 2024-03-01 |  | 1\ndoc-vault | MP-200 | AC-1096 | 700148 | 2023-12-01 |  | 1\nrota-templates | MP-200 | AC-1096 | 700148 | 2023-12-01 |  | 1\nsms-alerts | MP-200 | AC-1096 | 700148 | 2023-12-01 |  | 1\nbulk-import | MP-300 | AC-1104 | 700167 | 2025-03-01 |  | 1\ndoc-vault | MP-300 | AC-1104 | 700167 | 2025-03-01 |  | 1\nrota-templates | MP-300 | AC-1104 | 700167 | 2025-03-01 |  | 1\nsms-alerts | MP-300 | AC-1104 | 700167 | 2025-03-01 |  | 1\nabsence-trends | MX-50 | AC-1104 | 700169 | 2025-08-01 |  | 1\ndoc-vault | MP-200 | AC-1109 | 700180 | 2024-07-01 |  | 1\nrota-templates | MP-200 | AC-1109 | 700180 | 2024-07-01 |  | 1\nsms-alerts | MP-200 | AC-1109 | 700180 | 2024-07-01 |  | 1\nrota-templates | MP-100 | AC-1113 | 700188 | 2024-05-01 |  | 1\nlegacy-csv | MX-20 | AC-1113 | 700190 | 2023-11-01 |  | 1\nbulk-import | MP-300 | AC-1125 | 700220 | 2023-01-01 |  | 1\ndoc-vault | MP-300 | AC-1125 | 700220 | 2023-01-01 |  | 1\nrota-templates | MP-300 | AC-1125 | 700220 | 2023-01-01 |  | 1\nsms-alerts | MP-300 | AC-1125 | 700220 | 2023-01-01 |  | 1\ndoc-vault | MP-200 | AC-1135 | 700240 | 2023-08-01 |  | 1\nrota-templates | MP-200 | AC-1135 | 700240 | 2023-08-01 |  | 1\nsms-alerts | MP-200 | AC-1135 | 700240 | 2023-08-01 |  | 1\nbulk-import | MP-350 | AC-1015 | 700018 | 2023-08-01 |  | 0\ndoc-vault | MP-350 | AC-1015 | 700018 | 2023-08-01 |  | 0\nrota-templates | MP-350 | AC-1015 | 700018 | 2023-08-01 |  | 0\nsms-alerts | MP-350 | AC-1015 | 700018 | 2023-08-01 |  | 0\nbulk-import | MP-350 | AC-1025 | 700029 | 2024-01-01 |  | 0\nbulk-import | MP-350 | AC-1026 | 700029 | 2024-01-01 |  | 0\ndoc-vault | MP-350 | AC-1025 | 700029 | 2024-01-01 |  | 0\ndoc-vault | MP-350 | AC-1026 | 700029 | 2024-01-01 |  | 0\nrota-templates | MP-350 | AC-1025 | 700029 | 2024-01-01 |  | 0\nrota-templates | MP-350 | AC-1026 | 700029 | 2024-01-01 |  | 0\nsms-alerts | MP-350 | AC-1025 | 700029 | 2024-01-01 |  | 0\nsms-alerts | MP-350 | AC-1026 | 700029 | 2024-01-01 |  | 0\nbulk-import | MP-350 | AC-1035 | 700049 | 2024-08-01 |  | 0\ndoc-vault | MP-350 | AC-1035 | 700049 | 2024-08-01 |  | 0\nrota-templates | MP-350 | AC-1035 | 700049 | 2024-08-01 |  | 0\nsms-alerts | MP-350 | AC-1035 | 700049 | 2024-08-01 |  | 0\nabsence-trends | MX-55 | AC-1035 | 700052 | 2024-06-01 |  | 0\nbulk-import | MP-350 | AC-1041 | 700059 | 2024-10-01 |  | 0\ndoc-vault | MP-350 | AC-1041 | 700059 | 2024-10-01 |  | 0\nrota-templates | MP-350 | AC-1041 | 700059 | 2024-10-01 |  | 0\nsms-alerts | MP-350 | AC-1041 | 700059 | 2024-10-01 |  | 0\nabsence-trends | MX-55 | AC-1041 | 700062 | 2024-11-01 |  | 0\nbulk-import | MP-350 | AC-1064 | 700096 | 2025-04-01 |  | 0\ndoc-vault | MP-350 | AC-1064 | 700096 | 2025-04-01 |  | 0\nrota-templates | MP-350 | AC-1064 | 700096 | 2025-04-01 |  | 0\nsms-alerts | MP-350 | AC-1064 | 700096 | 2025-04-01 |  | 0\nabsence-trends | MX-55 | AC-1064 | 700099 | 2023-03-01 |  | 0\nbulk-import | MP-350 | AC-1076 | 700119 | 2024-04-01 |  | 0\ndoc-vault | MP-350 | AC-1076 | 700119 | 2024-04-01 |  | 0\nrota-templates | MP-350 | AC-1076 | 700119 | 2024-04-01 |  | 0\nsms-alerts | MP-350 | AC-1076 | 700119 | 2024-04-01 |  | 0\nabsence-trends | MX-55 | AC-1076 | 700122 | 2024-12-01 |  | 0\nbulk-import | MP-350 | AC-1090 | 700138 | 2024-12-01 |  | 0\ndoc-vault | MP-350 | AC-1090 | 700138 | 2024-12-01 |  | 0\nrota-templates | MP-350 | AC-1090 | 700138 | 2024-12-01 |  | 0\nsms-alerts | MP-350 | AC-1090 | 700138 | 2024-12-01 |  | 0\nabsence-trends | MX-55 | AC-1090 | 700141 | 2024-12-01 |  | 0\n(94 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 18.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM service_classes"
+   },
+   "output": "service_class | name | uptime_pct\nS1 | Assured | 99.9\nS2 | Standard | 99.5\nS3 | Basic | \n(3 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 26.4,
+   "kind": "thinking",
+   "text": "I've confirmed the benefits_from view already handles the group subscription case for AC-1015, so I can rely on it for entitlement. Next I'm setting up the lookup of each German customer's entitlement and governing class on announcement day for every retiring feature.\n\nThe customer list has 22 accounts from the customers view, so I can work from that set directly. Next I need to pin down which agreement governs each one on announcement day, and I'm thinking about whether to write a SQL query for that or work through the relevant agreements by hand.\n\nNext I'm thinking about the announcement dates for each retiring feature, since only the short-notice classes matter here. Every planned date gives at least 30 days, so the open question is which customers are S1 or S2 on each day and entitled to the features. I'm weighing whether to write a query that picks the governing agreement per account and day, since two agreements have no class and could leave some cases undetermined.\n\nI'm going to pull the cover candidates for the German customers, along with their parent accounts, and then work out the governing agreement for each announcement day by hand rather than writing a complex query.\n\nI'm checking the German customers' parent chains and the group cover candidates for each one, then I'll query the cover_candidates view joined with the master agreements and amendments to see which agreements can govern.\n\n"
+  },
+  {
+   "at": 26.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.acct_id, c.agr_id, m.starts_on, m.ends_on, m.terminated_on, m.service_class AS m_class, m.group_cover, m.acct_id AS holder, GROUP_CONCAT(a.agr_id||' st '||a.starts_on||' cls '||IFNULL(a.service_class,'-')||' end '||IFNULL(a.new_ends_on,'-'), ' ; ') AS amends FROM cover_candidates c JOIN master_agreements m ON m.agr_id=c.agr_id LEFT JOIN agreement_amendments a ON a.amends_agr_id=m.agr_id WHERE c.acct_id IN (SELECT acct_id FROM customers WHERE country='DE') GROUP BY c.acct_id, c.agr_id ORDER BY c.acct_id, m.starts_on"
+   },
+   "output": "acct_id | agr_id | starts_on | ends_on | terminated_on | m_class | group_cover | holder | amends\nAC-1002 | AGR-3002 | 2023-09-01 |  |  | S3 | N | AC-1002 | AGR-3090 st 2026-08-01 cls S1 end -\nAC-1015 | AGR-3006 | 2023-07-01 | 2027-06-30 |  | S2 | Y | AC-1011 | \nAC-1015 | AGR-3008 | 2024-06-01 | 2028-05-31 |  | S2 | N | AC-1015 | \nAC-1025 | AGR-3011 | 2023-01-01 | 2026-12-31 | 2026-04-15 | S1 | Y | AC-1020 | AGR-3099 st 2026-01-11 cls - end - ; AGR-3100 st 2026-02-14 cls S2 end -\nAC-1026 | AGR-3011 | 2023-01-01 | 2026-12-31 | 2026-04-15 | S1 | Y | AC-1020 | AGR-3099 st 2026-01-11 cls - end - ; AGR-3100 st 2026-02-14 cls S2 end -\nAC-1032 | AGR-3017 | 2024-05-01 | 2028-04-30 |  | S2 | Y | AC-1032 | AGR-3106 st 2026-11-17 cls S2 end -\nAC-1035 | AGR-3017 | 2024-05-01 | 2028-04-30 |  | S2 | Y | AC-1032 | AGR-3106 st 2026-11-17 cls S2 end -\nAC-1035 | AGR-3019 | 2025-03-01 | 2028-02-29 |  | S1 | Y | AC-1034 | \nAC-1041 | AGR-3021 | 2025-03-01 |  |  | S2 | Y | AC-1039 | AGR-3112 st 2026-05-13 cls - end -\nAC-1056 | AGR-3026 | 2023-12-01 | 2026-11-30 |  | S2 | Y | AC-1053 | AGR-3117 st 2026-09-29 cls - end -\nAC-1056 | AGR-3027 | 2024-09-01 | 2028-08-31 |  | S2 | N | AC-1056 | AGR-3118 st 2026-09-01 cls - end -\nAC-1058 | AGR-3026 | 2023-12-01 | 2026-11-30 |  | S2 | Y | AC-1053 | AGR-3117 st 2026-09-29 cls - end -\nAC-1064 | AGR-3032 | 2024-01-01 | 2027-12-31 |  | S1 | Y | AC-1063 | \nAC-1076 | AGR-3037 | 2023-06-01 | 2027-05-31 |  | S2 | Y | AC-1075 | \nAC-1079 | AGR-3038 | 2024-10-01 |  |  | S2 | Y | AC-1079 | \nAC-1104 | AGR-3051 | 2024-03-01 | 2026-06-30 |  | S1 | N | AC-1104 | \nAC-1104 | AGR-3052 | 2026-07-01 | 2028-06-30 |  | S3 | N | AC-1104 | AGR-3144 st 2026-04-14 cls - end - ; AGR-3145 st 2026-06-04 cls S2 end -\nAC-1109 | AGR-3056 | 2023-05-01 |  |  |  | N | AC-1109 | AGR-3150 st 2026-11-26 cls - end -\nAC-1113 | AGR-3061 | 2025-02-01 |  |  | S2 | N | AC-1113 | AGR-3156 st 2026-03-30 cls - end -\nAC-1113 | AGR-3179 | 2025-12-01 |  |  | S1 | N | AC-1113 | \nAC-1125 | AGR-3074 | 2024-03-01 |  | 2026-10-15 | S3 | N | AC-1125 | \nAC-1135 | AGR-3085 | 2024-03-01 | 2027-02-28 |  |  | N | AC-1135 | AGR-3174 st 2026-05-26 cls - end -\n(22 rows)",
+   "failed": false,
+   "ms": 9
+  },
+  {
+   "at": 26.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.acct_id, a.above_acct_id, c.parent_acct_id FROM accounts_above a JOIN crm_accounts c ON c.acct_id=a.acct_id WHERE a.acct_id IN (SELECT acct_id FROM customers WHERE country='DE')"
+   },
+   "output": "acct_id | above_acct_id | parent_acct_id\nAC-1002 | AC-1001 | AC-1001\nAC-1003 | AC-1001 | AC-1002\nAC-1003 | AC-1002 | AC-1002\nAC-1004 | AC-1001 | AC-1001\nAC-1015 | AC-1011 | AC-1011\nAC-1025 | AC-1020 | AC-1020\nAC-1026 | AC-1020 | AC-1020\nAC-1035 | AC-1032 | AC-1034\nAC-1035 | AC-1034 | AC-1034\nAC-1041 | AC-1039 | AC-1040\nAC-1041 | AC-1040 | AC-1040\nAC-1056 | AC-1053 | AC-1053\nAC-1058 | AC-1053 | AC-1053\nAC-1064 | AC-1063 | AC-1063\nAC-1069 | AC-1068 | AC-1068\nAC-1076 | AC-1075 | AC-1075\nAC-1090 | AC-1088 | AC-1088\nAC-1096 | AC-1094 | AC-1094\n(18 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 67.7,
+   "kind": "thinking",
+   "text": "I'm checking whether AC-1002 is a valid cover candidate, and it isn't, since its parent AC-1001 holds only a non-group agreement. Now I'm working through the cover candidates for AC-1035, where the nearest parent AC-1034 holds AGR-3019 in group Y, so that's the one that matters.\n\nNext I'm confirming that AC-1035 falls under AGR-3019 (S1) while it's in force, since AC-1034 is the nearest parent holding it. I'm also marking the customers with no cover candidate, AC-1003, AC-1090, AC-1069 and AC-1004, as Basic, and noting that the Dunmore Group's AGR-3017 stays S2.\n\nI'm checking the absence-trends case on 2026-07-20, where AGR-3002 is still class S3, so it's Basic and the 164-day minimum doesn't apply. Next I'm confirming that AC-1002's rota-templates, bulk-import, doc-vault and sms-alerts entitlements through MP-300 are all in force. The rota-templates announcement on 2026-08-03 falls under the S1 amendment, and at 150 days that's under the 180-day threshold, so it's short. I still need to check whether MP-300 already includes multi-site for that date.\n\nI'm checking the doc-vault and bulk-import cases, with sms-alerts too, all short under the 180-day threshold, and I still need to see whether MP-300 already covers multi-site and push-alerts as replacements.\n\nI'm confirming AGR-3090 is the amendment to AGR-3002 that moves AC-1002 to class S1 from 2026-08-01, so the bulk-import and doc-vault notices with no named replacement come in short under the 180-day threshold.\n\nNow I'm applying the same thresholds to each customer: a short notice under S1 means under 180 days, and under S2 it means under 90 days for the two features that qualify there. Anyone governed by S1 on the announcement day with a retiring feature gets flagged, unless a named replacement is already included in their entitlements.\n\nNow I'm listing which customers hold bulk-import or doc-vault, since neither feature has a replacement exemption and both fall short under S1 or S2. I'm starting with the ones already entitled to bulk-import, beginning with AC-1002 and AC-1003.\n\nI'm listing the customers who hold bulk-import, both direct and through group subscriptions, and checking the start dates for each. I also need to confirm that those subscriptions are still active on each announcement date.\n\nI'm checking which customers hold doc-vault, which is the same kind of entitlement sweep I just did for bulk-import. Several of them come in through group subscriptions, and I'm recording their start dates as I go through the list.\n\nNow I'm going through each customer's governing class over time, starting with AC-1002, whose own agreement moves from S3 to S1 on 2026-08-01 and who is entitled to bulk-import and doc-vault.\n\nI'm ruling out AC-1003 and AC-1004 as cover candidates, since neither has a group agreement above them, so both stay on Basic and are ruled out. AC-1015 is next, and I'm checking its candidates now.\n\nI'm weighing AC-1015's two candidates: AGR-3008 is its own S2 agreement and wins over the group AGR-3006. Its bulk-import entitlement comes through the group subscription from 2023-08-01, and the 2026-11-02 announcement falls 88 days ahead, which is under the 90-day S2 threshold, so that one is short.\n\nNow I'm checking AC-1015's governing class: its own S2 agreement, AGR-3008, takes precedence over the group one. Its bulk-import entitlement comes through the group subscription from 2023, and the 2026-11-02 notice falls 88 days out, under the S2 threshold, so AC-1015 qualifies. I'm also moving on to AC-1025 and AC-1026 as the next candidates.\n\nSince AGR-3011 was terminated on 2026-04-15, before every announcement date, it isn't in force on any of them, so AC-1025 and AC-1026 have no governing agreement and fall back to Basic. I'm checking whether any other cover candidates exist for them before settling on that.\n\nI'm going through AC-1025 and AC-1026 and noting that their group's agreement is terminated, so they have nothing covering them. Next I'm reviewing AC-1032, the Dunmore Group, whose own S2 agreement holds through the amendment starting in November 2026 and runs to 2028, and checking which of its bulk-import entitlements apply.\n\nI'm checking the Dunmore Hallam Taverns case, AC-1035: its nearest parent AC-1034 holds AGR-3019, an S1 agreement in force from 2025-03-01, so that governs it. Next I'm confirming that AC-1035 is entitled to bulk-import through the group subscription.\n\nNow I'm checking AC-1041's candidates, starting with AGR-3021 held by AC-1039, a group S2 agreement that carries an amendment in May 2026.\n\nNext I'm checking AC-1041's governing class: the only candidate is AGR-3021 from AC-1039, the nearest account holding a cover, and it's an S2 agreement, so I'm treating bulk-import as S2 there.\n\nNow I'm checking AC-1041's entitlement: its bulk-import comes through the group subscription from 2024, and the 88-day notice falls under S2, so it qualifies. Next is AC-1056, whose own S2 agreement takes precedence over the group one from AC-1053, so I'm treating it as S2.\n\nI'm confirming AC-1056 isn't entitled to doc-vault on the 2026-09-28 announcement date, since its subscription only starts 2026-10-01. The rota-templates feature is active then, but at 150 days out under S2 it isn't short, so I'm turning to legacy-feed next.\n\nI'm checking whether AC-1056's legacy-feed notice is short, since its S2 threshold is 90 days and the 2026-10-05 announcement falls 84 days before the change. Whether that notice needs a replacement depends on whether custom-reports is already in its entitlements on that date, so I still need to check the MX-40 bundle.\n\nI'm checking whether the MX-40 bundle includes custom-reports, since that decides whether the legacy-feed notice to AC-1056 is excused by a replacement. Next I'm turning to AC-1058, whose only cover is the S2 group agreement AGR-3026, and I'll be checking its rota-templates and absence-trends entitlements against their announcement dates.\n\nI'm ruling out AC-1058 as a case that needs a notice, since its only cover is the S2 group agreement and both the absence-trends and rota-templates announcements fall more than 90 days ahead. Next I'm moving on to AC-1064, whose governing agreement is the S1 group agreement AGR-3032 held by its parent AC-1063.\n\nNext I'm checking AC-1064 against the bulk-import entitlement, which the S1 threshold makes short, so it qualifies. Then I'm moving on to AC-1069, which has no cover candidate yet because its parent AC-1068's agreement is still unresolved.\n\nNext I'm checking AC-1076, whose group agreement AGR-3037 is S2 and runs through 2027, so its bulk-import entitlement's 88-day notice falls short and it qualifies.\n\nI'm checking AC-1079, Merrow Group, whose own S2 agreement AGR-3038 has no amendments, and its bulk-import entitlement comes through the 2023 subscription, so the 88-day notice falls short and it qualifies.\n\nI'm ruling out AC-1090 and AC-1096, since their parents hold only non-group agreements and neither has a cover candidate. Now I'm turning to AC-1104, where the S1 agreement AGR-3051 has already expired, and checking the S3 agreement AGR-3052 that starts in July 2026 along with its amendment.\n\nI'm settling AGR-3052 as the governing agreement for AC-1104 on 2026-07-20: its amendment AGR-3145 has been in effect since 2026-06-04 with class S2, and that class carries over even though the master itself doesn't start until 2026-07-01.\n\nI'm checking AC-1104 against the S2 governing agreement AGR-3052, which the amendment's class sets from 2026-06-04. Its absence-trends and rota-templates notices fall more than 90 days out, so they aren't short. The bulk-import entitlement, though, is 88 days before the 2026-11-02 announcement under S2, so AC-1104 qualifies.\n\nI'm noting that AC-1104 is winding down but still a customer, so it qualifies through the bulk-import entitlement. Next I'm turning to AC-1109, where the agreement and its amendment both leave the class unstated, so I'm weighing what that leaves undetermined.\n\nI'm checking AC-1109's doc-vault entitlement against the 2026-09-28 announcement, but its agreement and amendment never state a class, so the notice length can't be settled. The same goes for sms-alerts and rota-templates: they would be short under S1 and not under S2, so I can't call them either way.\n\nI'm settling the AC-1109 case: it has no parent-group candidate and nothing in its own entitlements is short regardless of class, so it stays out as undetermined. Next I'm starting on AC-1113, Stanton Leisure, which holds its own S2 agreement AGR-3061 from 2025-02-01 with an amendment dated 2026-03-30.\n\nI'm checking AC-1113's two in-force candidates from 2025-12-01, which leaves its class undetermined, and then the legacy-csv notice would be short under S1 unless a rest-api replacement is entitled.\n\nI'm settling AC-1113 as left out for now, since its two in-force candidates from 2025-12-01 leave the class undetermined and the rota-templates and legacy-csv notices can't be sorted either way. Next, AC-1125 Dunmore Kitchens: its S3 agreement AGR-3074 terminates on 2026-10-15, so by the 2026-11-02 bulk-import announcement it falls back to Basic with only 30 days' notice, which isn't short.\n\nI'm dropping AC-1125 as a case that doesn't qualify, since its terminated S3 agreement leaves it on Basic with only 30 days' notice, and its doc-vault notice is far too long to be short. Next I'm looking at AC-1135, whose own agreement and amendment leave the class unstated, so its doc-vault notice can't be settled and I'm leaving it out as undetermined. AC-1003 and AC-1004 are the remaining Basic cases.\n\nI've ruled out the Basic accounts and confirmed the ones that qualify, so what's left is the pending list: AC-1056 needs its legacy-feed replacement checked, and AC-1109, AC-1113, and AC-1135 stay undetermined because their class can't be settled. I'm also double-checking whether AC-1025 and AC-1026 are really Basic, since AGR-3011's termination date on 2026-04-15 needs to be enforced correctly.\n\nChecking AC-1056 against the legacy-feed replacement now: its announcement lands 2026-10-05 and retirement 2026-12-28, which is 84 days, so the notice falls short if the governing class is S2 and nothing else exempts it.\n\nI'm checking whether AC-1056's legacy-feed notice, announced 2026-10-05 and retiring 2026-12-28, is covered by a replacement, since the 84 days would fall short under S2. I'll look at whether custom-reports was entitled on that date, and confirm the bulk-import and doc-vault cases for AC-1002 don't have a replacement that changes things.\n\nNext I'm checking AC-1015's bulk-import entitlement on 2026-11-02, which comes through its own subscription and is covered by its own agreement. Then I'm verifying AC-1056 against the custom-reports entitlement to see whether it offsets the short legacy-feed notice.\n\n"
+  },
+  {
+   "at": 67.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT pi.feature_key, pi.sku, b.acct_id, b.sub_no, b.start_date, b.end_date FROM product_includes pi JOIN benefits_from b ON b.sku=pi.sku WHERE pi.feature_key IN ('custom-reports','multi-site','push-alerts','rest-api') AND b.acct_id IN ('AC-1056','AC-1002','AC-1113','AC-1109','AC-1135')"
+   },
+   "output": "feature_key | sku | acct_id | sub_no | start_date | end_date\nmulti-site | MP-300 | AC-1002 | 700004 | 2025-11-01 | \npush-alerts | MP-300 | AC-1002 | 700004 | 2025-11-01 | \npush-alerts | MP-200 | AC-1056 | 700080 | 2026-10-01 | \nrest-api | MX-40 | AC-1056 | 700081 | 2025-02-01 | \npush-alerts | MP-200 | AC-1109 | 700180 | 2024-07-01 | \npush-alerts | MP-200 | AC-1135 | 700240 | 2023-08-01 | \n(6 rows)",
+   "failed": false,
+   "ms": 7
+  },
+  {
+   "at": 67.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT sku, feature_key FROM product_includes WHERE sku IN ('MX-40','MP-200','MP-100','MX-20','MP-300','MP-350','MX-50','MX-55')"
+   },
+   "output": "sku | feature_key\nMP-100 | rota-builder\nMP-200 | rota-builder\nMP-300 | rota-builder\nMP-350 | rota-builder\nMP-100 | rota-templates\nMP-200 | rota-templates\nMP-300 | rota-templates\nMP-350 | rota-templates\nMP-100 | shift-publish\nMP-200 | shift-publish\nMP-300 | shift-publish\nMP-350 | shift-publish\nMP-100 | staff-profiles\nMP-200 | staff-profiles\nMP-300 | staff-profiles\nMP-350 | staff-profiles\nMP-100 | leave-requests\nMP-200 | leave-requests\nMP-300 | leave-requests\nMP-350 | leave-requests\nMP-100 | web-clock\nMP-200 | web-clock\nMP-300 | web-clock\nMP-350 | web-clock\nMP-100 | mobile-rota\nMP-200 | mobile-rota\nMP-300 | mobile-rota\nMP-350 | mobile-rota\nMP-100 | email-alerts\nMP-200 | email-alerts\nMP-300 | email-alerts\nMP-350 | email-alerts\nMP-200 | shift-swaps\nMP-300 | shift-swaps\nMP-350 | shift-swaps\nMP-200 | open-shifts\nMP-300 | open-shifts\nMP-350 | open-shifts\nMP-200 | geo-clock\nMP-300 | geo-clock\nMP-350 | geo-clock\nMP-200 | push-alerts\nMP-300 | push-alerts\nMP-350 | push-alerts\nMP-200 | sms-alerts\nMP-300 | sms-alerts\nMP-350 | sms-alerts\nMP-200 | doc-vault\nMP-300 | doc-vault\nMP-350 | doc-vault\nMP-200 | break-tracking\nMP-300 | break-tracking\nMP-350 | break-tracking\nMP-200 | timesheet-approve\nMP-300 | timesheet-approve\nMP-350 | timesheet-approve\nMP-300 | multi-site\nMP-350 | multi-site\nMP-300 | audit-log\nMP-350 | audit-log\nMP-300 | sso\nMP-350 | sso\nMP-300 | role-design\nMP-350 | role-design\nMP-300 | bulk-import\nMP-350 | bulk-import\nMP-300 | multi-language\nMP-350 | multi-language\nMP-300 | rota-assistant\nMP-350 | rota-assistant\nMP-350 | group-directory\nMP-350 | staff-lending\nMP-350 | group-rollup\nMX-20 | pay-export\nMX-20 | overtime-rules\nMX-20 | legacy-csv\nMX-40 | rest-api\nMX-40 | webhooks\nMX-40 | legacy-feed\nMX-50 | labour-dash\nMX-55 | labour-dash\nMX-50 | absence-trends\nMX-55 | absence-trends\nMX-50 | custom-reports\nMX-55 | custom-reports\nMX-55 | group-insights\n(86 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 79.5,
+   "kind": "thinking",
+   "text": "I'm checking whether AC-1056 is entitled to the replacement feature, custom-reports, on 2026-10-05. It has the legacy-feed feature but not custom-reports, so notice is owed, and at 84 days that's short of the 90 required for S2. I'm now confirming that AGR-3027 governs AC-1056 on that date.\n\nI'm checking AC-1056's legacy-feed entitlement on 2026-10-05 (MX-40 since 2025-02-01, confirmed), so it qualifies. AC-1002 looks fine. The multi-site replacement only matters for AC-1002, which is already settled. For AC-1109, its class decides whether rota-templates is short, and nothing in the amendment or AGR-3056 states it, so it stays undetermined, along with AC-1113 and AC-1135.\n\nI'm looking at whether AC-1113 and AC-1135 can be settled. AC-1113 has two master agreements in force from 2025-12-01, one of them class S1, and no feature I've checked is short under both classes, so it stays undetermined. AC-1135's governing agreement, AGR-3085, states no class, and its doc-vault entitlement only comes out short under S1, so it's undetermined too.\n\nI'm checking AC-1125 next: its AGR-3074 agreement terminated on 2026-10-15, so there's no governing agreement for the bulk-import announcement on 2026-11-02, and it falls back to Basic, which is fine. On 2026-09-28 its doc-vault entitlement is class S3, so that isn't short either.\n\nI'm checking AC-1104's bulk-import entitlement, which comes from its own MP-300 subscription since 2025-03-01. On 2026-11-02 its governing agreement is AGR-3052, which is S2 after the 2026-06-04 amendment, while AGR-3051 had already ended on 2026-06-30. At 88 days against the 90 required, the notice is short, so it qualifies.\n\nI'm now checking the remaining entries on the list: AC-1076 is covered by AGR-3037 through its parent AC-1075, is S2, and is in force through 2027-05-31. AC-1079 has its own S2 agreement that runs open-ended. For AC-1041, the held agreement AGR-3021 is S2, and the 2026-05-13 amendment carries no class, so the bulk-import notice still applies.\n\nI'm running down the remaining checks: AC-1041's bulk-import entitlement comes from its own MP-350 subscription, and AC-1064 and AC-1035 both settle on S1 governing agreements, which covers their bulk-import and doc-vault entitlements. AC-1015 is S2, so its 88-day notice is short, and AC-1002's S1 amendment from 2026-08-01 leaves its entitlements intact.\n\nI'm ruling out AC-1004, AC-1025, AC-1026, AC-1090, AC-1096, AC-1069 and AC-1058, since none of them come out short. AC-1058 has neither legacy-feed nor bulk-import, so its S2 agreement gives it no shortfall. AC-1109, AC-1113 and AC-1135 stay undetermined, and I'm now checking AC-1056's status.\n\nI'm settling on the final list now: the qualifying accounts are AC-1002, AC-1015, AC-1032, AC-1035, AC-1041, AC-1056, AC-1064, AC-1076, AC-1079 and AC-1104. AC-1002's governing agreement on 2026-09-28 is AGR-3002 with the AGR-3090 amendment in force from 2026-08-01. AC-1109, AC-1113 and AC-1135 can't be determined, so they go in the left-out group.\n\n\n\n"
+  },
+  {
+   "at": 79.5,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1002",
+    "AC-1015",
+    "AC-1032",
+    "AC-1035",
+    "AC-1041",
+    "AC-1056",
+    "AC-1064",
+    "AC-1076",
+    "AC-1079",
+    "AC-1104"
+   ],
+   "number": 10,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1109",
+    "AC-1113",
+    "AC-1135"
+   ],
+   "explanation": "I took the 22 German customers from the customers view and, for each of the seven retirements, checked entitlement via benefits_from on the announcement day and the governing agreement's service class that day (amendments applied). Short notice means fewer days than the class minimum (S1 180, S2 90, S3 30), with the replacement exception only where the customer already had the replacement feature. AC-1109, AC-1113 and AC-1135 are left out because their governing agreement has no determinable service class or two agreements in force at once (CP-04, CP-07, CP-10)."
+  }
+ ],
+ "calls": 10,
+ "usd": 0.016319,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 22,
+  "cache_write": 44605,
+  "cache_read": 174674,
+  "output": 17989
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 79.5
+}

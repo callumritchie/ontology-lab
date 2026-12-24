@@ -1,0 +1,411 @@
+{
+ "qid": "major1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "7a6b85f158fd",
+ "tag": "main-base/major1/B/1",
+ "setup": "B",
+ "world": "base",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Which customers were affected by 3 or more of the major incidents that started in June 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1005",
+   "AC-1013",
+   "AC-1017",
+   "AC-1019",
+   "AC-1022",
+   "AC-1024",
+   "AC-1029",
+   "AC-1030",
+   "AC-1036",
+   "AC-1038",
+   "AC-1039",
+   "AC-1042",
+   "AC-1045",
+   "AC-1048",
+   "AC-1050",
+   "AC-1051",
+   "AC-1055",
+   "AC-1063",
+   "AC-1065",
+   "AC-1068",
+   "AC-1070",
+   "AC-1071",
+   "AC-1075",
+   "AC-1080",
+   "AC-1084",
+   "AC-1085",
+   "AC-1087",
+   "AC-1089",
+   "AC-1092",
+   "AC-1097",
+   "AC-1098",
+   "AC-1100",
+   "AC-1102",
+   "AC-1103",
+   "AC-1110",
+   "AC-1111",
+   "AC-1115",
+   "AC-1116",
+   "AC-1123",
+   "AC-1124",
+   "AC-1126",
+   "AC-1127",
+   "AC-1129",
+   "AC-1130",
+   "AC-1136"
+  ],
+  "number": 45,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1101",
+   "AC-1128",
+   "billing customer 50938 (Cedar Taverns, no CRM reference)",
+   "billing customer 51120 (Otter Couriers, no CRM reference)"
+  ],
+  "explanation": "Major incidents in June 2026 are INC-0602-28 (sv-store, 180 min, UK), INC-0607-29 (sv-sync, 310 min, all regions) and INC-0622-32 (sv-queue, 95 min, all regions); INC-0630-33 lasted only 50 minutes and the other two were degraded or cosmetic. I traced hard dependencies to the impaired GA features, counted customers entitled on each incident day (active subscriptions, plan chains, group scope) with a live workspace in the incident regions, and kept those hit by all three. Four customers couldn't be fully determined (two have no CRM reference, two have only blank-region workspaces that can't be placed in the UK), so they are left out."
+ },
+ "steps": [
+  {
+   "at": 2.1,
+   "kind": "thinking",
+   "text": "I'm trying to pin down what counts as a \"major incident\" and how incidents tie back to customers, whether through tenants, regions, services, or features. I'll check the handbook's incidents-and-impact page and query the incidents table, making both calls at once.\n\n"
+  },
+  {
+   "at": 2.1,
+   "kind": "text",
+   "text": "I'll start with the handbook's definition of incidents and impact, and pull the June 2026 incident records."
+  },
+  {
+   "at": 2.1,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "05-incidents-and-impact"
+   },
+   "output": "# Incidents: what broke and who felt it\n\n**Follow the chain.** A service goes down with anything it has a hard dependency on, and that carries on up the chain: if A needs B and B needs C, losing C takes out A. Soft dependencies don't take a service down. *(CP-14)*\n\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n**Major incident** has a precise meaning here: an outage lasting 60 minutes or more that takes down a tier 1 service, either directly or through the dependency chain. A slowdown is never a major incident, however long it lasts. *(CP-28)*\n\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 2.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at LIKE '2026-06%' ORDER BY started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0602-28 | Primary datastore down | sv-store | uk | outage | 2026-06-02T08:50 | 2026-06-02T11:50 | CHG\nINC-0607-29 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-06-07T03:50 | 2026-06-07T09:00 | EXT\nINC-0611-30 | Leave ledger slow | sv-leave | us,ap | degraded | 2026-06-11T10:50 | 2026-06-11T11:25 | SUP\nINC-0620-31 | File exporter display fault | sv-export | uk,us | cosmetic | 2026-06-20T06:40 | 2026-06-20T09:40 | BUG\nINC-0622-32 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-06-22T07:50 | 2026-06-22T09:25 | CHG\nINC-0630-33 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-06-30T15:50 | 2026-06-30T16:40 | BUG\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 2.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_tenants"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env\nt-aldergrou-210 | Alder Group | 50210 | ap | live\nt-alderashb-217 | Alder Ashby Markets | 50217 | eu | live\nt-alderfair-224 | Alder Fairlea Markets | 50224 | eu | live\nt-aldersorr-231 | Alder Sorrel Outfitters | 50231 | eu | live\nt-aldersorr-231x | Alder Sorrel Outfitters trial area | 50231 | eu | sandbox\nt-aldersilv-238 | Alder Silver Markets | 50238 | uk | live\nt-ashbygrou-245 | Ashby Group | 50245 | ap | live\nt-ashbysilv-252 | Ashby Silver Stores | 50252 | eu | live\nt-ashbythis-259 | Ashby Thistle Outfitters | 50259 | us | live\nt-ashbywill-266 | Ashby Willow Markets | 50266 | us | live\nt-ashbywain-273 | Ashby Wainwright Stores | 50273 | ap | live\nt-ashbywain-273eu | Ashby Wainwright Stores (EU) | 50273 | eu | live\nt-ashbywain-273x | Ashby Wainwright Stores trial area | 50273 | uk | sandbox\nt-barrowgro-280 | Barrow Group | 50280 | us | live\nt-barroweas-287 | Barrow Eastgate Clinics | 50287 | us | live\nt-barrowwil-294 | Barrow Willow Homecare | 50294 | uk | live\nt-barrowsad-301 | Barrow Saddler Care Homes | 50301 | eu | live\nt-barrowher-308 | Barrow Heron Care Homes | 50308 | eu | live\nt-barrowher-308x | Barrow Heron Care Homes trial area | 50308 | ap | sandbox\nt-bramblegr-315 | Bramble Group | 50315 | ap | live\nt-bramblegr-315us | Bramble Group (US) | 50315 | us | live\nt-brambleea-322 | Bramble Eastgate Markets | 50322 | uk | live\nt-bramblefo-329 | Bramble Foxley Stores | 50329 | us | live\nt-bramblesi-336 | Bramble Silver Stores | 50336 | uk | live\nt-bramblesi-336x | Bramble Silver Stores trial area | 50336 | eu | sandbox\nt-cedargrou-343 | Cedar Group | 50343 | eu | live\nt-cedarashb-350 | Cedar Ashby Freight | 50350 | eu | live\nt-cedarembe-357 | Cedar Ember Warehousing | 50357 | uk | live\nt-cedarlomo-364 | Cedar Lomond Warehousing | 50364 | us | live\nt-cedarcorb-371 | Cedar Corbel Couriers | 50371 | uk | live\nt-cedarbarr-378 | Cedar Barrow Couriers | 50378 | eu | live\nt-cedarbarr-378x | Cedar Barrow Couriers trial area | 50378 | ap | sandbox\nt-cedarquar-385 | Cedar Quarry Warehousing | 50385 | eu | live\nt-cedarquar-385x | Cedar Quarry Warehousing trial area | 50385 | eu | sandbox\nt-corbelgro-392 | Corbel Group | 50392 | us | live\nt-corbelgro-392x | Corbel Group trial area | 50392 | us | sandbox\nt-corbelash-399 | Corbel Ashby Stores | 50399 | ap | live\nt-corbelsta-406 | Corbel Stanton Stores | 50406 | uk | live\nt-corbelsta-406eu | Corbel Stanton Stores (EU) | 50406 | eu | live\nt-corbelsil-413 | Corbel Silver Markets | 50413 | uk | live\nt-corbelpem-420 | Corbel Pemberton Grocers | 50420 | ap | live\nt-corbelpem-420x | Corbel Pemberton Grocers trial area | 50420 | us | sandbox\nt-dunmoregr-427 | Dunmore Group | 50427 | eu | live\nt-dunmoreso-434 | Dunmore Sorrel Taverns | 50434 | ap | live\nt-dunmoreas-441 | Dunmore Ashby Leisure | 50441 | eu | live\nt-dunmoreha-448 | Dunmore Hallam Taverns | 50448 | eu | live\nt-embergrou-455 | Ember Group | 50455 | uk | live\nt-embercald-462 | Ember Calder Care Homes | 50462 | us | live\nt-emberthis-469 | Ember Thistle Care Homes | 50469 | uk | live\nt-fenwickgr-476 | Fenwick Group | 50476 | uk | live\nt-fenwickla-483 | Fenwick Larch Haulage | 50483 | us | live\nt-fenwickem-490 | Fenwick Ember Freight | 50490 | eu | live\nt-fenwicksa-497 | Fenwick Saddler Haulage | 50497 | uk | live\nt-fenwicksi-504 | Fenwick Silver Warehousing | 50504 | us | live\nt-fenwicksi-504x | Fenwick Silver Warehousing trial area | 50504 | eu | sandbox\nt-fenwickli-511 | Fenwick Linden Freight | 50511 | us | live\nt-fenwickli-511x | Fenwick Linden Freight trial area | 50511 | us | sandbox\nt-garnetgro-518 | Garnet Group | 50518 | uk | live\nt-garnetyar-525 | Garnet Yarrow Stores | 50525 | ap | live\nt-garnetyar-525x | Garnet Yarrow Stores trial area | 50525 | eu | sandbox\nt-garnetthi-532 | Garnet Thistle Outfitters | 50532 | us | live\nt-garnetyar-539 | Garnet Yarrow Grocers | 50539 | uk | live\nt-garnetyar-539ap | Garnet Yarrow Grocers (AP) | 50539 | ap | live\nt-garnetlin-546 | Garnet Linden Markets | 50546 | us | live\nt-garnetlin-546eu | Garnet Linden Markets (EU) | 50546 | eu | live\nt-garnetgle-553 | Garnet Glenmoor Grocers | 50553 | uk | live\nt-garnethal-560 | Garnet Hallam Grocers | 50560 | eu | live\nt-garnethal-560uk | Garnet Hallam Grocers (UK) | 50560 | uk | live\nt-garnetkin-567 | Garnet Kingsmead Outfitters | 50567 | us | live\nt-garnetkin-567x | Garnet Kingsmead Outfitters trial area | 50567 | us | sandbox\nt-hallamgro-574 | Hallam Group | 50574 | ap | live\nt-hallamgro-574us | Hallam Group (US) | 50574 | us | live\nt-hallamupt-581 | Hallam Upton Outfitters | 50581 | us | live\nt-hallamfen-588 | Hallam Fenwick Outfitters | 50588 | uk | live\nt-hallamhal-595 | Hallam Hallam Outfitters | 50595 | eu | live\nt-hallamwai-602 | Hallam Wainwright Outfitters | 50602 | ap | live\nt-hallamott-609 | Hallam Otter Outfitters | 50609 | eu | live\nt-hallamott-609x | Hallam Otter Outfitters trial area | 50609 | uk | sandbox\nt-hallamtar-616 | Hallam Tarn Outfitters | 50616 | us | live\nt-hazelgrou-623 | Hazel Group | 50623 | ap | live\nt-hazelalde-630 | Hazel Alder Kitchens | 50630 | us | live\nt-hazelalde-637 | Hazel Alder Hotels | 50637 | ap | live\nt-hazelalde-637x | Hazel Alder Hotels trial area | 50637 | ap | sandbox\nt-ivybridge-644 | Ivybridge Group | 50644 | uk | live\nt-ivybridge-651 | Ivybridge Ivybridge Markets | 50651 | eu | live\nt-ivybridge-658 | Ivybridge Harbour Grocers | 50658 | uk | live\nt-ivybridge-665 | Ivybridge Larch Stores | 50665 | us | live\nt-ivybridge-672 | Ivybridge Linden Markets | 50672 | us | live\nt-kestrelgr-679 | Kestrel Group | 50679 | uk | live\nt-kestrelse-686 | Kestrel Selby Leisure | 50686 | eu | live\nt-kestrelse-686ap | Kestrel Selby Leisure (AP) | 50686 | ap | live\nt-kestrello-693 | Kestrel Lomond Taverns | 50693 | uk | live\nt-kestrello-693x | Kestrel Lomond Taverns trial area | 50693 | us | sandbox\nt-larchgrou-700 | Larch Group | 50700 | uk | live\nt-larchsadd-707 | Larch Saddler Taverns | 50707 | ap | live\nt-larchrowa-714 | Larch Rowan Kitchens | 50714 | ap | live\nt-larchrowa-714eu | Larch Rowan Kitchens (EU) | 50714 | eu | live\nt-larchredf-721 | Larch Redfern Kitchens | 50721 | us | live\nt-lomondgro-728 | Lomond Group | 50728 | uk | live\nt-lomondlar-735 | Lomond Larch Hotels | 50735 | eu | live\nt-lomondoak-742 | Lomond Oakhurst Kitchens | 50742 | us | live\nt-lomondsta-749 | Lomond Stanton Leisure | 50749 | us | live\nt-merrowgro-756 | Merrow Group | 50756 | eu | live\nt-merroworc-763 | Merrow Orchard Warehousing | 50763 | uk | live\nt-merroworc-763ap | Merrow Orchard Warehousing (AP) | 50763 | ap | live\nt-merrowtar-770 | Merrow Tarn Haulage | 50770 | us | live\nt-merrowtar-770x | Merrow Tarn Haulage trial area | 50770 | us | sandbox\nt-merrowkes-777 | Merrow Kestrel Haulage | 50777 | us | live\nt-merrowkes-777x | Merrow Kestrel Haulage trial area | 50777 | us | sandbox\nt-merroweas-784 | Merrow Eastgate Couriers | 50784 | us | live\nt-norburygr-791 | Norbury Group | 50791 | uk | live\nt-norburyso-798 | Norbury Sorrel Outfitters | 50798 | uk | live\nt-norburyno-805 | Norbury Norbury Markets | 50805 | eu | live\nt-norburyba-812 | Norbury Barrow Outfitters | 50812 | uk | live\nt-orchardgr-819 | Orchard Group | 50819 | eu | live\nt-orchardgr-819x | Orchard Group trial area | 50819 | uk | sandbox\nt-orchardso-826 | Orchard Sorrel Kitchens | 50826 | uk | live\nt-orchardso-826us | Orchard Sorrel Kitchens (US) | 50826 | us | live\nt-orchardso-826x | Orchard Sorrel Kitchens trial area | 50826 | uk | sandbox\nt-orchardqu-833 | Orchard Quarry Leisure | 50833 | eu | live\nt-orchardco-840 | Orchard Corbel Leisure | 50840 | eu | live\nt-orchardba-847 | Orchard Barrow Kitchens | 50847 | uk | live\nt-orchardup-854 | Orchard Upton Kitchens | 50854 | ap | live\nt-pemberton-861 | Pemberton Group | 50861 | us | live\nt-pemberton-868 | Pemberton Dovetail Warehousing | 50868 | eu | live\nt-pemberton-875 | Pemberton Willow Freight | 50875 | eu | live\nt-pemberton-882 | Pemberton Copper Couriers | 50882 | uk | live\nt-pemberton-882x | Pemberton Copper Couriers trial area | 50882 | us | sandbox\nt-ivybridge-889 | Ivybridge Hotels | 50889 | uk | live\nt-tarncareh-896 | Tarn Care Homes | 50896 | ap | live\nt-tarncareh-896x | Tarn Care Homes trial area | 50896 | uk | sandbox\nt-yarrowcou-903 | Yarrow Couriers | 50903 | uk | live\nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live\nt-wainwrigh-910ap | Wainwright Couriers (AP) | 50910 | ap | live\nt-wainwrigh-917 | Wainwright Hotels | 50917 | uk | live\nt-wainwrigh-917x | Wainwright Hotels trial area | 50917 | ap | sandbox\nt-mapletave-924 | Maple Taverns | 50924 | uk | live\nt-saddlerta-931 | Saddler Taverns | 50931 | eu | live\nt-saddlerta-931x | Saddler Taverns trial area | 50931 | eu | sandbox\nt-cedartave-938 | Cedar Taverns | 50938 | ap | live\nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox\nt-hazelcare-945 | Hazel Care Homes | 50945 | uk | live\nt-kestrelst-952 | Kestrel Stores | 50952 | eu | live\nt-kestrelst-952x | Kestrel Stores trial area | 50952 | us | sandbox\nt-sorreltav-959 | Sorrel Taverns | 50959 | ap | live\nt-sorreltav-959eu | Sorrel Taverns (EU) | 50959 | eu | live\nt-yarrowwar-966 | Yarrow Warehousing | 50966 | eu | live\nt-glenmoorh-973 | Glenmoor Homecare | 50973 | uk | live\nt-juniperwa-980 | Juniper Warehousing | 50980 | us | live\nt-juniperwa-980uk | Juniper Warehousing (UK) | 50980 | uk | live\nt-tarnhotel-987 | Tarn Hotels | 50987 | eu | live\nt-tarnhotel-987x | Tarn Hotels trial area | 50987 | ap | sandbox\nt-stantonle-994 | Stanton Leisure | 50994 | eu | live\nt-bramblegr-001 | Bramble Grocers | 51001 | ap | live\nt-alderhaul-008 | Alder Haulage | 51008 | uk | live\nt-millbrook-015 | Millbrook Grocers | 51015 | uk | live\nt-millbrook-015x | Millbrook Grocers trial area | 51015 | ap | sandbox\nt-fairleaou-022 | Fairlea Outfitters | 51022 | eu | live\nt-yarrowsto-029 | Yarrow Stores | 51029 | eu | live\nt-calderhom-036 | Calder Homecare | 51036 | us | live\nt-oakhurstc-043 | Oakhurst Clinics | 51043 | uk | live\nt-corbellei-050 | Corbel Leisure | 51050 | us | live\nt-merrowgro-057 | Merrow Grocers | 51057 | eu | live\nt-merrowgro-057x | Merrow Grocers trial area | 51057 | ap | sandbox\nt-cedarkitc-064 | Cedar Kitchens | 51064 | uk | live\nt-cedarkitc-064x | Cedar Kitchens trial area | 51064 | eu | sandbox\nt-garnetsto-071 | Garnet Stores | 51071 | uk | live\nt-dunmoreki-078 | Dunmore Kitchens | 51078 | eu | live\nt-kestrelnu-085 | Kestrel Nursing | 51085 | uk | live\nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live\nt-kestrelle-092 | Kestrel Leisure | 51092 | uk | live\nt-emberware-099 | Ember Warehousing | 51099 | us | live\nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live\nt-silverwar-106 | Silver Warehousing | 51106 | uk | live\nt-birchhome-113 | Birch Homecare | 51113 | uk | live\nt-ottercour-120 | Otter Couriers | 51120 | us | live\nt-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox\nt-rowanleis-127 | Rowan Leisure | 51127 | us | live\nt-rowanleis-127x | Rowan Leisure trial area | 51127 | ap | sandbox\nt-millbrook-134 | Millbrook Warehousing | 51134 | us | live\nt-fenwickki-141 | Fenwick Kitchens | 51141 | uk | live\nt-larchmark-148 | Larch Markets | 51148 | eu | live\nt-larchmark-148x | Larch Markets trial area | 51148 | us | sandbox\nt-aldernurs-155 | Alder Nursing | 51155 | uk | live\nt-aldernurs-155ap | Alder Nursing (AP) | 51155 | ap | live\nt-uptonnurs-162 | Upton Nursing | 51162 | us | live\nt-fenwickma-169 | Fenwick Markets | 51169 | us | live\nt-fenwickma-169x | Fenwick Markets trial area | 51169 | us | sandbox\nt-marlpitte-176 | Marlpit Test 1 | 51176 | us | sandbox\nt-marlpitte-183 | Marlpit Test 2 | 51183 | us | sandbox\nt-marlpitte-190 | Marlpit Test 3 | 51190 | uk | sandbox\nt-marlpitte-197 | Marlpit Test 4 | 51197 | eu | sandbox\nt-marlpitte-204 | Marlpit Test 5 | 51204 | uk | sandbox\nt-marlpitte-211 | Marlpit Test 6 | 51211 | us | sandbox\n(194 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.0,
+   "kind": "thinking",
+   "text": "I'm working through the June incidents to see which ones count as major: an outage of at least 60 minutes that takes down a tier 1 service, directly or through a dependency chain. The first is sv-store's 180-minute outage in the UK, and the second is sv-sync's 310-minute outage across four regions. I'm about to pull in the next entry.\n\nI'm checking the remaining June incidents against the major-incident definition. INC-0611 and INC-0620 are out because they're degraded or cosmetic, sv-queue's 95-minute outage across all regions qualifies on duration, and sv-files' 50-minute outage falls short of the 60-minute threshold. Next I need the service tiers and dependency chains to see whether sv-queue actually takes down a tier 1 service.\n\n"
+  },
+  {
+   "at": 6.0,
+   "kind": "text",
+   "text": "Six incidents started in June 2026. Next I need the service tiers, the dependency chain, and the feature mappings to decide which ones are major and which features they impaired."
+  },
+  {
+   "at": 6.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_feature_services"
+   },
+   "output": "feature_key | service_key | role\nrota-builder | sv-rota | required\nrota-templates | sv-rota | required\nshift-publish | sv-sync | required\nstaff-profiles | sv-dir | required\nleave-requests | sv-leave | required\nweb-clock | sv-clock | required\nmobile-rota | sv-gate | required\nemail-alerts | sv-email | required\nshift-swaps | sv-swap | required\nopen-shifts | sv-swap | required\ngeo-clock | sv-clock | required\ngeo-clock | sv-geo | required\npush-alerts | sv-push | required\nsms-alerts | sv-sms | required\ndoc-vault | sv-files | required\nbreak-tracking | sv-clock | required\ntimesheet-approve | sv-clock | required\ntimesheet-approve | sv-dir | required\nmulti-site | sv-rota | required\naudit-log | sv-audit | required\nsso | sv-ident | required\nrole-design | sv-dir | required\nbulk-import | sv-files | required\nbulk-import | sv-dir | required\nmulti-language | sv-trans | required\nrota-assistant | sv-assist | required\ngroup-directory | sv-dir | required\ngroup-directory | sv-search | required\nstaff-lending | sv-swap | required\nstaff-lending | sv-dir | required\ngroup-rollup | sv-rota | required\ngroup-rollup | sv-lake | required\ndemand-forecast | sv-demand | required\nauto-staffing | sv-demand | required\nauto-staffing | sv-rota | required\nweather-adjust | sv-weather | required\npay-export | sv-pay | required\npay-export | sv-export | required\novertime-rules | sv-pay | required\nlegacy-csv | sv-export | required\nrest-checks | sv-rules | required\nhours-cap | sv-rules | required\nhours-cap | sv-clock | required\ninspection-pack | sv-audit | required\ninspection-pack | sv-export | required\nrest-api | sv-api | required\nwebhooks | sv-hooks | required\nlegacy-feed | sv-export | required\nlabour-dash | sv-dash | required\nabsence-trends | sv-dash | required\nabsence-trends | sv-leave | required\ncustom-reports | sv-lake | required\ngroup-insights | sv-dash | required\nrota-builder | sv-search | enhancing\nshift-publish | sv-push | enhancing\nstaff-profiles | sv-files | enhancing\nleave-requests | sv-email | enhancing\nmobile-rota | sv-push | enhancing\nshift-swaps | sv-push | enhancing\nopen-shifts | sv-geo | enhancing\ndoc-vault | sv-search | enhancing\nmulti-site | sv-geo | enhancing\ndemand-forecast | sv-weather | enhancing\ncustom-reports | sv-export | enhancing\n(64 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_features"
+   },
+   "output": "feature_key | name | module | stage\nrota-builder | Rota builder | Planning | ga\nrota-templates | Rota templates | Planning | ga\nshift-publish | Shift publishing | Planning | ga\nstaff-profiles | Staff profiles | People | ga\nleave-requests | Leave requests | People | ga\nweb-clock | Web clock-in | Time | ga\nmobile-rota | Mobile rota | Planning | ga\nemail-alerts | Email alerts | Messaging | ga\nshift-swaps | Shift swaps | Planning | ga\nopen-shifts | Open shift board | Planning | ga\ngeo-clock | Location clock-in | Time | ga\npush-alerts | Push alerts | Messaging | ga\nsms-alerts | Text alerts | Messaging | ga\ndoc-vault | Staff document vault | People | ga\nbreak-tracking | Break tracking | Time | ga\ntimesheet-approve | Timesheet approval | Time | ga\nmulti-site | Multi-site planning | Planning | ga\naudit-log | Audit log | Admin | ga\nsso | Single sign-on | Admin | ga\nrole-design | Custom roles | Admin | ga\nbulk-import | Bulk import | Admin | ga\nmulti-language | Multi-language screens | Admin | ga\nrota-assistant | Rota assistant | Planning | beta\ngroup-directory | Group staff directory | People | ga\nstaff-lending | Cross-company staff lending | Planning | ga\ngroup-rollup | Group rota roll-up | Planning | ga\ndemand-forecast | Demand forecast | Forecasting | ga\nauto-staffing | Automatic staffing levels | Forecasting | ga\nweather-adjust | Weather-adjusted demand | Forecasting | beta\npay-export | Pay export | Pay | ga\novertime-rules | Overtime rules | Pay | ga\nlegacy-csv | Classic pay file | Pay | ga\nrest-checks | Rest period checks | Compliance | ga\nhours-cap | Weekly hours cap | Compliance | ga\ninspection-pack | Inspection pack | Compliance | ga\nrest-api | Data API | Integrations | ga\nwebhooks | Webhooks | Integrations | ga\nlegacy-feed | Nightly data feed | Integrations | ga\nlabour-dash | Labour cost dashboard | Insights | ga\nabsence-trends | Absence trends | Insights | ga\ncustom-reports | Report designer | Insights | ga\ngroup-insights | Group comparison | Insights | ga\n(42 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 6.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "03-service-classes"
+   },
+   "output": "# Service classes and uptime\n\nThe service class comes from the governing agreement. The CRM stores it as a code:\n\n- **S1 is Assured** (older documents say \"gold\"). We commit to 99.9% uptime each month.\n- **S2 is Standard**. We commit to 99.5% uptime each month.\n- **S3 is Basic**. There is no uptime commitment and there are no response targets. *(CP-08)*\n\nSome customers negotiated their own uptime figure, recorded as `uptime_pct` on the master agreement or an amendment. Where there is one, it replaces the figure that comes with the class. This applies to Basic too: a Basic customer with its own figure does have an uptime commitment. *(CP-09)*\n\nA customer with no governing agreement has no uptime commitment and no response targets.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 19.6,
+   "kind": "thinking",
+   "text": "Now I'm figuring out which incidents count as major, meaning tier-1 services down directly or through a dependency chain for at least 60 minutes. INC-0602-28 qualifies: sv-store is tier 1, was out for 180 minutes in the UK, and its outage cascades through sv-ident and sv-dir to several downstream services. INC-0607-29 also qualifies, since sv-sync is tier 1 and was down for 310 minutes in the UK.\n\nNow I'm checking the remaining incidents against the major-incident rule. INC-0622-32 counts as major, since sv-queue is tier 1 and was down for 95 minutes across all regions, with the impact cascading through sv-sync and sv-notify. INC-0630-33 does not, because sv-files is tier 2 and its 50-minute outage falls short of 60, and the degraded and cosmetic incidents don't qualify either. That leaves three major incidents, so I need customers hit by all three.\n\nNow I'm tracing which services sv-store's outage reaches through hard dependencies, working upward from sv-ident and sv-dir to the features that rely on them. I still need to sort out the chain through sv-rota, sv-leave, and sv-pay, since the links there are unclear.\n\nI'm checking which services are still impaired after the sv-store outage. sv-pay goes down through sv-leave, and sv-rules and sv-api are hit too, though sv-clock, sv-search, and sv-dash aren't affected.\n\nNow I'm working out which services the sv-store outage takes down, both directly and through hard dependencies. That covers sv-ident, sv-dir, sv-gate, sv-rota, sv-leave, sv-rules, sv-api, sv-assist, and sv-pay, while sv-export, sv-fcast, sv-hooks, sv-clock, and sv-swap stay unaffected. Next I'm mapping which features those downed services block, starting with sso under sv-ident and a long list of directory features under sv-dir.\n\nNow I'm listing which features each downed service takes out, covering the rota, gate, leave, rules, API, and pay services, with the pay outage coming through leave.\n\nNow I'm tracing what the sv-sync outage takes down: sv-clock and sv-swap fail with it, which in turn takes out sv-pay, along with shift-publish, the clock and break features, and the swap-related ones.\n\nNow I'm working out which features the sv-sync outage takes down, namely shift-publish, the clock and break features, the swap-related ones, and the overtime and pay-export features through sv-pay, across all regions. Then I'm turning to the sv-queue outage, which reaches sv-sync, sv-notify, sv-audit, and sv-hooks directly and cascades further into sv-clock, sv-swap, sv-pay, and the notification services.\n\nNow I'm listing the features the sv-queue outage takes out across all regions: the sync, notify, audit, and hooks paths, which in turn block the clock, swap, pay, push, SMS, and email alerts, plus audit-log, inspection-pack, and webhooks. Those three major incidents mean I still need to check which customers hit all of them.\n\nI'm working out which customers would be hit by all three major incidents. The June 2 outage only touched UK tenants, so a customer needs a live UK tenant entitled to one of the affected features that day, and then entitlement to sync or queue features on June 7 and June 22 as well, since those two cover all regions.\n\nNow I'm checking how customers and their subscriptions link to features, starting with the billing tables and whether the CRM account ID or the parent hierarchy is the right key to report.\n\nNext I'm looking at the billing tables to see how customers map to subscriptions and features, and I'll check their sizes with a few queries first.\n\n"
+  },
+  {
+   "at": 19.6,
+   "kind": "text",
+   "text": "Three incidents are major: sv-store (INC-0602-28, 180 min), sv-sync (INC-0607-29, 310 min) and sv-queue (INC-0622-32, 95 min). INC-0630-33 is only 50 minutes, and the other two are degraded or cosmetic. Next I need entitlements, which run through subscriptions, SKUs and the customer link."
+  },
+  {
+   "at": 19.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_skus"
+   },
+   "output": "sku | descr | kind | builds_on | scope_cd\nMP-100 | Marlpit Core | plan |  | O\nMP-200 | Marlpit Plus | plan | MP-100 | O\nMP-300 | Marlpit Enterprise | plan | MP-200 | O\nMP-350 | Marlpit Enterprise Group | plan | MP-300 | G\nMX-10 | Demand Forecasting add-on | addon |  | O\nMX-20 | Pay Export add-on | addon |  | O\nMX-30 | Working Time Compliance add-on | addon |  | O\nMX-40 | Open Integrations add-on | addon |  | O\nMX-50 | Insights add-on | addon |  | O\nMX-55 | Insights for Groups add-on | addon | MX-50 | G\n(10 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 19.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_sku_features"
+   },
+   "output": "sku | feature_key\nMP-100 | rota-builder\nMP-100 | rota-templates\nMP-100 | shift-publish\nMP-100 | staff-profiles\nMP-100 | leave-requests\nMP-100 | web-clock\nMP-100 | mobile-rota\nMP-100 | email-alerts\nMP-200 | shift-swaps\nMP-200 | open-shifts\nMP-200 | geo-clock\nMP-200 | push-alerts\nMP-200 | sms-alerts\nMP-200 | doc-vault\nMP-200 | break-tracking\nMP-200 | timesheet-approve\nMP-300 | multi-site\nMP-300 | audit-log\nMP-300 | sso\nMP-300 | role-design\nMP-300 | bulk-import\nMP-300 | multi-language\nMP-300 | rota-assistant\nMP-350 | group-directory\nMP-350 | staff-lending\nMP-350 | group-rollup\nMX-10 | demand-forecast\nMX-10 | auto-staffing\nMX-10 | weather-adjust\nMX-20 | pay-export\nMX-20 | overtime-rules\nMX-20 | legacy-csv\nMX-30 | rest-checks\nMX-30 | hours-cap\nMX-30 | inspection-pack\nMX-40 | rest-api\nMX-40 | webhooks\nMX-40 | legacy-feed\nMX-50 | labour-dash\nMX-50 | absence-trends\nMX-50 | custom-reports\nMX-55 | group-insights\n(42 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 19.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT COUNT(*), MIN(start_date), MAX(start_date), SUM(end_date IS NULL), GROUP_CONCAT(DISTINCT state) FROM bill_subscriptions"
+   },
+   "output": "COUNT(*) | MIN(start_date) | MAX(start_date) | SUM(end_date IS NULL) | GROUP_CONCAT(DISTINCT state)\n265 | 2023-01-01 | 2026-12-01 | 229 | A,C,S,G\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 19.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT c.cust_no, c.legal_name, c.crm_ref, c.currency, a.acct_id, a.name, a.kind, a.parent_acct_id, a.lifecycle_cd FROM bill_customers c LEFT JOIN crm_accounts a ON a.acct_id = c.crm_ref"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency | acct_id | name | kind | parent_acct_id | lifecycle_cd\n50210 | ALDER GROUP BV | AC-1001 | AUD | AC-1001 | Alder Group | customer |  | L\n50217 | ALDER ASHBY MARKETS INC | AC-1002 | EUR | AC-1002 | Alder Ashby Markets | customer | AC-1001 | W\n50224 | ALDER FAIRLEA MARKETS | AC-1003 | EUR | AC-1003 | Alder Fairlea Markets | customer | AC-1002 | L\n50231 | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR | AC-1004 | Alder Sorrel Outfitters | customer | AC-1001 | L\n50238 | ALDER SILVER MARKETS INC | AC-1005 | GBP | AC-1005 | Alder Silver Markets | customer | AC-1001 | L\n50245 | ASHBY GROUP BV | AC-1006 | AUD | AC-1006 | Ashby Group | customer |  | L\n50252 | ASHBY SILVER STORES LTD | AC-1007 | EUR | AC-1007 | Ashby Silver Stores | customer | AC-1006 | L\n50259 | ASHBY THISTLE OUTFITTERS BV | AC-1008 | USD | AC-1008 | Ashby Thistle Outfitters | customer | AC-1007 | L\n50266 | ASHBY WILLOW MARKETS | AC-1009 | USD | AC-1009 | Ashby Willow Markets | customer | AC-1006 | L\n50273 | ASHBY WAINWRIGHT STORES INC | AC-1010 | AUD | AC-1010 | Ashby Wainwright Stores | customer | AC-1009 | L\n50280 | BARROW GROUP LTD | AC-1011 | USD | AC-1011 | Barrow Group | customer |  | L\n50287 | BARROW EASTGATE CLINICS INC | AC-1012 | USD | AC-1012 | Barrow Eastgate Clinics | customer | AC-1011 | L\n50294 | BARROW WILLOW HOMECARE LTD | AC-1013 | GBP | AC-1013 | Barrow Willow Homecare | customer | AC-1012 | L\n50301 | BARROW SADDLER CARE HOMES | AC-1014 | EUR | AC-1014 | Barrow Saddler Care Homes | customer | AC-1011 | L\n50308 | BARROW HERON CARE HOMES INC | AC-1015 | EUR | AC-1015 | Barrow Heron Care Homes | customer | AC-1011 | L\n50315 | BRAMBLE GROUP | AC-1016 | AUD | AC-1016 | Bramble Group | customer |  | L\n50322 | BRAMBLE EASTGATE MARKETS INC | AC-1017 | GBP | AC-1017 | Bramble Eastgate Markets | customer | AC-1016 | L\n50329 | BRAMBLE FOXLEY STORES LTD | AC-1018 | USD | AC-1018 | Bramble Foxley Stores | customer | AC-1016 | L\n50336 | BRAMBLE SILVER STORES INC | AC-1019 | GBP | AC-1019 | Bramble Silver Stores | customer | AC-1018 | L\n50343 | CEDAR GROUP BV | AC-1020 | EUR | AC-1020 | Cedar Group | customer |  | L\n50350 | CEDAR ASHBY FREIGHT BV | AC-1021 | EUR | AC-1021 | Cedar Ashby Freight | customer | AC-1020 | L\n50357 | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | GBP | AC-1022 | Cedar Ember Warehousing | customer | AC-1021 | L\n50364 | CEDAR LOMOND WAREHOUSING LTD | AC-1023 | USD | AC-1023 | Cedar Lomond Warehousing | customer | AC-1020 | L\n50371 | CEDAR CORBEL COURIERS LTD | AC-1024 | GBP | AC-1024 | Cedar Corbel Couriers | customer | AC-1023 | L\n50378 | CEDAR BARROW COURIERS | AC-1025 | EUR | AC-1025 | Cedar Barrow Couriers | customer | AC-1020 | L\n50385 | CEDAR QUARRY WAREHOUSING BV | AC-1026 | EUR | AC-1026 | Cedar Quarry Warehousing | customer | AC-1020 | L\n50392 | CORBEL GROUP LIMITED | AC-1027 | USD | AC-1027 | Corbel Group | customer |  | L\n50399 | CORBEL ASHBY STORES LIMITED | AC-1028 | AUD | AC-1028 | Corbel Ashby Stores | customer | AC-1027 | L\n50406 | CORBEL STANTON STORES LIMITED | AC-1029 | GBP | AC-1029 | Corbel Stanton Stores | customer | AC-1027 | L\n50413 | CORBEL SILVER MARKETS | AC-1030 | GBP | AC-1030 | Corbel Silver Markets | customer | AC-1027 | L\n50420 | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | AUD | AC-1031 | Corbel Pemberton Grocers | customer | AC-1030 | L\n50427 | DUNMORE GROUP | AC-1032 | EUR | AC-1032 | Dunmore Group | customer |  | L\n50434 | DUNMORE SORREL TAVERNS LIMITED | AC-1033 | AUD | AC-1033 | Dunmore Sorrel Taverns | customer | AC-1032 | L\n50441 | DUNMORE ASHBY LEISURE INC | AC-1034 | EUR | AC-1034 | Dunmore Ashby Leisure | customer | AC-1032 | L\n50448 | DUNMORE HALLAM TAVERNS LTD | AC-1035 | EUR | AC-1035 | Dunmore Hallam Taverns | customer | AC-1034 | L\n50455 | EMBER GROUP BV | AC-1036 | GBP | AC-1036 | Ember Group | customer |  | L\n50462 | EMBER CALDER CARE HOMES BV | AC-1037 | USD | AC-1037 | Ember Calder Care Homes | customer | AC-1036 | W\n50469 | EMBER THISTLE CARE HOMES INC | AC-1038 | GBP | AC-1038 | Ember Thistle Care Homes | customer | AC-1036 | L\n50476 | FENWICK GROUP INC | AC-1039 | GBP | AC-1039 | Fenwick Group | customer |  | L\n50483 | FENWICK LARCH HAULAGE | AC-1040 | USD | AC-1040 | Fenwick Larch Haulage | customer | AC-1039 | L\n50490 | FENWICK EMBER FREIGHT | AC-1041 | EUR | AC-1041 | Fenwick Ember Freight | customer | AC-1040 | L\n50497 | FENWICK SADDLER HAULAGE BV | AC-1042 | GBP | AC-1042 | Fenwick Saddler Haulage | customer | AC-1039 | L\n50504 | FENWICK SILVER WAREHOUSING | AC-1043 | USD | AC-1043 | Fenwick Silver Warehousing | customer | AC-1042 | L\n50511 | FENWICK LINDEN FREIGHT | AC-1044 | USD | AC-1044 | Fenwick Linden Freight | customer | AC-1039 | L\n50518 | GARNET GROUP | AC-1045 | GBP | AC-1045 | Garnet Group | customer |  | L\n50525 | GARNET YARROW STORES BV | AC-1046 | AUD | AC-1046 | Garnet Yarrow Stores | customer | AC-1045 | L\n50532 | GARNET THISTLE OUTFITTERS LIMITED | AC-1047 | USD | AC-1047 | Garnet Thistle Outfitters | customer | AC-1046 | L\n50539 | GARNET YARROW GROCERS INC | AC-1048 | GBP | AC-1048 | Garnet Yarrow Grocers | customer | AC-1045 | L\n50546 | GARNET LINDEN MARKETS LIMITED | AC-1049 | USD | AC-1049 | Garnet Linden Markets | customer | AC-1048 | L\n50553 | GARNET GLENMOOR GROCERS | AC-1050 | GBP | AC-1050 | Garnet Glenmoor Grocers | customer | AC-1045 | W\n50560 | GARNET HALLAM GROCERS LTD | AC-1051 | EUR | AC-1051 | Garnet Hallam Grocers | customer | AC-1050 | L\n50567 | GARNET KINGSMEAD OUTFITTERS | AC-1052 | USD | AC-1052 | Garnet Kingsmead Outfitters | customer | AC-1045 | L\n50574 | HALLAM GROUP BV | AC-1053 | AUD | AC-1053 | Hallam Group | customer |  | L\n50581 | HALLAM UPTON OUTFITTERS LTD | AC-1054 | USD | AC-1054 | Hallam Upton Outfitters | customer | AC-1053 | L\n50588 | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP | AC-1055 | Hallam Fenwick Outfitters | customer | AC-1054 | L\n50595 | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR | AC-1056 | Hallam Hallam Outfitters | customer | AC-1053 | L\n50602 | HALLAM WAINWRIGHT OUTFITTERS INC | AC-1057 | AUD | AC-1057 | Hallam Wainwright Outfitters | customer | AC-1056 | L\n50609 | HALLAM OTTER OUTFITTERS BV | AC-1058 | EUR | AC-1058 | Hallam Otter Outfitters | customer | AC-1053 | W\n50616 | HALLAM TARN OUTFITTERS INC | AC-1059 | USD | AC-1059 | Hallam Tarn Outfitters | customer | AC-1058 | L\n50623 | HAZEL GROUP BV | AC-1060 | AUD | AC-1060 | Hazel Group | customer |  | L\n50630 | HAZEL ALDER KITCHENS BV | AC-1061 | USD | AC-1061 | Hazel Alder Kitchens | customer | AC-1060 | L\n50637 | HAZEL ALDER HOTELS LTD | AC-1062 | AUD | AC-1062 | Hazel Alder Hotels | customer | AC-1060 | L\n50644 | IVYBRIDGE GROUP LIMITED | AC-1063 | GBP | AC-1063 | Ivybridge Group | customer |  | L\n50651 | IVYBRIDGE IVYBRIDGE MARKETS BV | AC-1064 | EUR | AC-1064 | Ivybridge Ivybridge Markets | customer | AC-1063 | L\n50658 | IVYBRIDGE HARBOUR GROCERS | AC-1065 | GBP | AC-1065 | Ivybridge Harbour Grocers | customer | AC-1064 | L\n50665 | IVYBRIDGE LARCH STORES BV | AC-1066 | USD | AC-1066 | Ivybridge Larch Stores | customer | AC-1063 | W\n50672 | IVYBRIDGE LINDEN MARKETS BV | AC-1067 | USD | AC-1067 | Ivybridge Linden Markets | customer | AC-1063 | L\n50679 | KESTREL GROUP LTD | AC-1068 | GBP | AC-1068 | Kestrel Group | customer |  | L\n50686 | KESTREL SELBY LEISURE BV | AC-1069 | EUR | AC-1069 | Kestrel Selby Leisure | customer | AC-1068 | L\n50693 | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | GBP | AC-1070 | Kestrel Lomond Taverns | customer | AC-1068 | L\n50700 | LARCH GROUP LTD | AC-1071 | GBP | AC-1071 | Larch Group | customer |  | L\n50707 | LARCH SADDLER TAVERNS INC | AC-1072 | AUD | AC-1072 | Larch Saddler Taverns | customer | AC-1071 | L\n50714 | LARCH ROWAN KITCHENS LTD | AC-1073 | AUD | AC-1073 | Larch Rowan Kitchens | customer | AC-1071 | W\n50721 | LARCH REDFERN KITCHENS BV | AC-1074 | USD | AC-1074 | Larch Redfern Kitchens | customer | AC-1073 | L\n50728 | LOMOND GROUP LTD | AC-1075 | GBP | AC-1075 | Lomond Group | customer |  | L\n50735 | LOMOND LARCH HOTELS INC | AC-1076 | EUR | AC-1076 | Lomond Larch Hotels | customer | AC-1075 | L\n50742 | LOMOND OAKHURST KITCHENS LTD | AC-1077 | USD | AC-1077 | Lomond Oakhurst Kitchens | customer | AC-1075 | W\n50749 | LOMOND STANTON LEISURE BV | AC-1078 | USD | AC-1078 | Lomond Stanton Leisure | customer | AC-1075 | L\n50756 | MERROW GROUP INC | AC-1079 | EUR | AC-1079 | Merrow Group | customer |  | L\n50763 | MERROW ORCHARD WAREHOUSING | AC-1080 | GBP | AC-1080 | Merrow Orchard Warehousing | customer | AC-1079 | L\n50770 | MERROW TARN HAULAGE INC | AC-1081 | USD | AC-1081 | Merrow Tarn Haulage | customer | AC-1079 | L\n50777 | MERROW KESTREL HAULAGE LTD | AC-1082 | USD | AC-1082 | Merrow Kestrel Haulage | customer | AC-1079 | L\n50784 | MERROW EASTGATE COURIERS BV | AC-1083 | USD | AC-1083 | Merrow Eastgate Couriers | customer | AC-1082 | L\n50791 | NORBURY GROUP LIMITED | AC-1084 | GBP | AC-1084 | Norbury Group | customer |  | L\n50798 | NORBURY SORREL OUTFITTERS | AC-1085 | GBP | AC-1085 | Norbury Sorrel Outfitters | customer | AC-1084 | L\n50805 | NORBURY NORBURY MARKETS LIMITED | AC-1086 | EUR | AC-1086 | Norbury Norbury Markets | customer | AC-1084 | L\n50812 | NORBURY BARROW OUTFITTERS LIMITED | AC-1087 | GBP | AC-1087 | Norbury Barrow Outfitters | customer | AC-1084 | L\n50819 | ORCHARD GROUP LTD | AC-1088 | EUR | AC-1088 | Orchard Group | customer |  | L\n50826 | ORCHARD SORREL KITCHENS BV | AC-1089 | GBP | AC-1089 | Orchard Sorrel Kitchens | customer | AC-1088 | L\n50833 | ORCHARD QUARRY LEISURE LTD | AC-1090 | EUR | AC-1090 | Orchard Quarry Leisure | customer | AC-1088 | L\n50840 | ORCHARD CORBEL LEISURE LTD | AC-1091 | EUR | AC-1091 | Orchard Corbel Leisure | customer | AC-1088 | L\n50847 | ORCHARD BARROW KITCHENS | AC-1092 | GBP | AC-1092 | Orchard Barrow Kitchens | customer | AC-1088 | W\n50854 | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | AUD | AC-1093 | Orchard Upton Kitchens | customer | AC-1092 | L\n50861 | PEMBERTON GROUP | AC-1094 | USD | AC-1094 | Pemberton Group | customer |  | L\n50868 | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | EUR | AC-1095 | Pemberton Dovetail Warehousing | customer | AC-1094 | L\n50875 | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | EUR | AC-1096 | Pemberton Willow Freight | customer | AC-1094 | L\n50882 | PEMBERTON COPPER COURIERS | AC-1097 | GBP | AC-1097 | Pemberton Copper Couriers | customer | AC-1096 | L\n50889 | IVYBRIDGE HOTELS LTD | AC-1098 | GBP | AC-1098 | Ivybridge Hotels | customer |  | L\n50896 | TARN CARE HOMES LIMITED | AC-1099 | AUD | AC-1099 | Tarn Care Homes | customer |  | L\n50903 | YARROW COURIERS LIMITED | AC-1100 | GBP | AC-1100 | Yarrow Couriers | customer |  | L\n50910 | WAINWRIGHT COURIERS LIMITED | AC-1101 | GBP | AC-1101 | Wainwright Couriers | customer |  | L\n50917 | WAINWRIGHT HOTELS LTD | AC-1102 | GBP | AC-1102 | Wainwright Hotels | customer |  | L\n50924 | MAPLE TAVERNS LTD | AC-1103 | GBP | AC-1103 | Maple Taverns | customer |  | L\n50931 | SADDLER TAVERNS LIMITED | AC-1104 | EUR | AC-1104 | Saddler Taverns | customer |  | W\n50938 | CEDAR TAVERNS LTD |  | AUD |  |  |  |  | \n50945 | HAZEL CARE HOMES LTD | AC-1106 | GBP | AC-1106 | Hazel Care Homes | customer |  | X\n50952 | KESTREL STORES | AC-1107 | EUR | AC-1107 | Kestrel Stores | customer |  | L\n50959 | SORREL TAVERNS LIMITED | AC-1108 | AUD | AC-1108 | Sorrel Taverns | customer |  | L\n50966 | YARROW WAREHOUSING INC | AC-1109 | EUR | AC-1109 | Yarrow Warehousing | customer |  | L\n50973 | GLENMOOR HOMECARE | AC-1110 | GBP | AC-1110 | Glenmoor Homecare | customer |  | L\n50980 | JUNIPER WAREHOUSING LIMITED | AC-1111 | USD | AC-1111 | Juniper Warehousing | customer |  | L\n50987 | TARN HOTELS | AC-1112 | EUR | AC-1112 | Tarn Hotels | customer |  | L\n50994 | STANTON LEISURE INC | AC-1113 | EUR | AC-1113 | Stanton Leisure | customer |  | L\n51001 | BRAMBLE GROCERS | AC-1114 | AUD | AC-1114 | Bramble Grocers | customer |  | W\n51008 | ALDER HAULAGE LIMITED | AC-1115 | GBP | AC-1115 | Alder Haulage | customer |  | L\n51015 | MILLBROOK GROCERS LIMITED | AC-1116 | GBP | AC-1116 | Millbrook Grocers | customer |  | L\n51022 | FAIRLEA OUTFITTERS INC | AC-1117 | EUR | AC-1117 | Fairlea Outfitters | customer |  | L\n51029 | YARROW STORES INC | AC-1118 | EUR | AC-1118 | Yarrow Stores | customer |  | L\n51036 | CALDER HOMECARE LTD | AC-1119 | USD | AC-1119 | Calder Homecare | customer |  | L\n51043 | OAKHURST CLINICS BV | AC-1120 | GBP | AC-1120 | Oakhurst Clinics | customer |  | L\n51050 | CORBEL LEISURE INC | AC-1121 | USD | AC-1121 | Corbel Leisure | customer |  | L\n51057 | MERROW GROCERS INC | AC-1122 | EUR | AC-1122 | Merrow Grocers | customer |  | L\n51064 | CEDAR KITCHENS | AC-1123 | GBP | AC-1123 | Cedar Kitchens | customer |  | L\n51071 | GARNET STORES | AC-1124 | GBP | AC-1124 | Garnet Stores | customer |  | L\n51078 | DUNMORE KITCHENS | AC-1125 | EUR | AC-1125 | Dunmore Kitchens | customer |  | L\n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP | AC-1126 | Kestrel Nursing | customer |  | L\n51092 | KESTREL LEISURE BV | AC-1127 | GBP | AC-1127 | Kestrel Leisure | customer |  | L\n51099 | EMBER WAREHOUSING | AC-1128 | USD | AC-1128 | Ember Warehousing | customer |  | L\n51106 | SILVER WAREHOUSING LTD | AC-1129 | GBP | AC-1129 | Silver Warehousing | customer |  | L\n51113 | BIRCH HOMECARE BV | AC-1130 | GBP | AC-1130 | Birch Homecare | customer |  | L\n51120 | OTTER COURIERS INC |  | USD |  |  |  |  | \n51127 | ROWAN LEISURE BV | AC-1132 | USD | AC-1132 | Rowan Leisure | customer |  | L\n51134 | MILLBROOK WAREHOUSING LIMITED | AC-1133 | USD | AC-1133 | Millbrook Warehousing | customer |  | W\n51141 | FENWICK KITCHENS BV | AC-1134 | GBP | AC-1134 | Fenwick Kitchens | customer |  | L\n51148 | LARCH MARKETS LTD | AC-1135 | EUR | AC-1135 | Larch Markets | customer |  | L\n51155 | ALDER NURSING BV | AC-1136 | GBP | AC-1136 | Alder Nursing | customer |  | L\n51162 | UPTON NURSING | AC-1137 | USD | AC-1137 | Upton Nursing | customer |  | X\n51169 | FENWICK MARKETS INC | AC-1138 | USD | AC-1138 | Fenwick Markets | customer |  | L\n51176 | MARLPIT TEST 1 LTD | AC-1145 | USD | AC-1145 | Marlpit Test 1 | internal |  | L\n51183 | MARLPIT TEST 2 LIMITED | AC-1146 | USD | AC-1146 | Marlpit Test 2 | internal |  | L\n51190 | MARLPIT TEST 3 LIMITED | AC-1147 | GBP | AC-1147 | Marlpit Test 3 | internal |  | L\n51197 | MARLPIT TEST 4 LTD | AC-1148 | EUR | AC-1148 | Marlpit Test 4 | internal |  | L\n51204 | MARLPIT TEST 5 | AC-1149 | GBP | AC-1149 | Marlpit Test 5 | internal |  | L\n51211 | MARLPIT TEST 6 BV | AC-1150 | USD | AC-1150 | Marlpit Test 6 | internal |  | L\n(144 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 22.3,
+   "kind": "thinking",
+   "text": "I'm noting that a few customers, Cedar Taverns and Otter Couriers, have no CRM reference, so I can't match them to account IDs and they may need to be left out if they qualify. Next I'm turning to subscriptions, looking for ones that were active on the incident day and checking what the state codes mean.\n\nI'm sorting out the subscription state codes, and G seems to stand for a grace period. Next I'll read the handbook's entitlement and plans sections to confirm what each state means.\n\n"
+  },
+  {
+   "at": 22.3,
+   "kind": "text",
+   "text": "Two customers have no CRM account ID: Cedar Taverns (50938) and Otter Couriers (51120). Before going further I need the entitlement rules, since subscription states (A, C, S, G) and dates matter."
+  },
+  {
+   "at": 22.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "04-plans-and-entitlement"
+   },
+   "output": "# Plans, add-ons and what customers can use\n\nA customer is **entitled** to a feature when an active subscription that reaches it includes that feature.\n\n**Plans build on each other.** Plus contains everything in Core, Enterprise contains everything in Plus, and Enterprise Group contains everything in Enterprise. The price book lists only what each plan adds, so follow the \"builds on\" link all the way down. Add-ons can build on other add-ons in the same way. *(CP-11)*\n\n**Who a subscription reaches.** Most products (scope O) serve only the account that pays for them. Group products (scope G) serve the paying account and every account beneath it, at any depth. *(CP-12)*\n\n**Is the subscription active?** It has to have started, and any end date must not have passed. The end date itself still counts. After that, look at the state:\n\n- A, active: counts.\n- G, in grace because a payment is late: still counts. We don't cut people off in grace.\n- C, cancelled: still counts up to and including the end date.\n- S, suspended: does not count at all.\n\nBilling keeps only the latest state and no history, so apply today's state to any date you are asked about. *(CP-13)*\n\nBilling and the CRM are linked by the CRM reference on the billing customer. If a customer's billing record has lost its CRM reference, we can't say what it pays, and we can't determine which features it is entitled to. *(CP-30)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 22.3,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 32.3,
+   "kind": "thinking",
+   "text": "I'm working out the rules first: scope G products cover the paying account and everything beneath it, so a subscription held by the parent also covers its children. Customers are the kind 'customer' with lifecycle L or W, excluding X, P, and internal accounts. Next I'm going to set up a query that computes entitlement per billing customer on each incident date.\n\nI'm now writing out the plan: I'll pull active subscriptions as of each incident date, checking start and end dates and the state codes, and I still need to decide how to handle cancelled subscriptions that have no end date. Then I'll expand each subscription's features through its builds-on chain, so a higher plan picks up everything below it. Finally, I'll let group-scoped subscriptions flow down from an ancestor account to its children.\n\nI'm checking which scope G subscriptions, like MP-350 and MX-55, reach down to child accounts, and whether MX-55's builds-on chain through MX-50 brings its features along. I'm also weighing whether that inherited feature set should be applied to the impaired-feature check, leaving out beta.\n\nI'm now checking the tenant side: a customer counts as affected only if one of its live tenants has a home region matching the incident regions. A few tenants have no region recorded, so for those customers I can't tell whether that workspace was hit, and I'll treat them as undetermined unless another tenant settles it.\n\nI'm now setting up the query to find which features are down for each incident by walking the hard dependency chain from each root service.\n\nI'm writing one recursive query that starts from each incident's root service and walks hard dependencies to find every service that goes down with it. Then I'll join those down services to the features they support.\n\nI'm now checking which features go down for each incident by walking the hard dependency chain from its root service, and then keeping only the GA features, since the beta ones are set aside. After that I'll expand each SKU through its builds-on chain and look at which subscriptions are active on each date.\n\n"
+  },
+  {
+   "at": 32.3,
+   "kind": "text",
+   "text": "Entitlement follows the plan chain, group subscriptions reach everything beneath the paying account, and suspended subscriptions don't count. Next I'll work out which services and features each major incident takes down, following hard dependencies and excluding beta features."
+  },
+  {
+   "at": 32.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE roots(inc, svc) AS (VALUES ('INC-0602-28','sv-store'),('INC-0607-29','sv-sync'),('INC-0622-32','sv-queue')),\ndown(inc, svc) AS (SELECT inc, svc FROM roots UNION SELECT d.inc, p.service_key FROM down d JOIN prod_service_deps p ON p.needs_key = d.svc AND p.mode='hard')\nSELECT d.inc, GROUP_CONCAT(DISTINCT d.svc) AS down_services, GROUP_CONCAT(DISTINCT f.feature_key) AS impaired_ga_features\nFROM down d JOIN prod_feature_services fs ON fs.service_key=d.svc AND fs.role='required' JOIN prod_features f ON f.feature_key=fs.feature_key AND f.stage='ga'\nGROUP BY d.inc"
+   },
+   "output": "inc | down_services | impaired_ga_features\nINC-0602-28 | sv-rota,sv-dir,sv-leave,sv-gate,sv-ident,sv-pay,sv-rules,sv-api | rota-builder,rota-templates,staff-profiles,leave-requests,mobile-rota,timesheet-approve,multi-site,sso,role-design,bulk-import,group-directory,staff-lending,group-rollup,auto-staffing,pay-export,overtime-rules,rest-checks,hours-cap,rest-api,absence-trends\nINC-0607-29 | sv-sync,sv-clock,sv-swap,sv-pay | shift-publish,web-clock,shift-swaps,open-shifts,geo-clock,break-tracking,timesheet-approve,staff-lending,pay-export,overtime-rules,hours-cap\nINC-0622-32 | sv-sync,sv-clock,sv-email,sv-swap,sv-push,sv-sms,sv-audit,sv-pay,sv-hooks | shift-publish,web-clock,email-alerts,shift-swaps,open-shifts,geo-clock,push-alerts,sms-alerts,break-tracking,timesheet-approve,audit-log,staff-lending,pay-export,overtime-rules,hours-cap,inspection-pack,webhooks\n(3 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 32.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT state, COUNT(*), SUM(end_date IS NULL), MIN(start_date), MAX(start_date), MAX(end_date) FROM bill_subscriptions GROUP BY state"
+   },
+   "output": "state | COUNT(*) | SUM(end_date IS NULL) | MIN(start_date) | MAX(start_date) | MAX(end_date)\nA | 210 | 210 | 2023-01-01 | 2026-10-01 | \nC | 36 | 0 | 2023-01-01 | 2026-12-01 | 2026-12-28\nG | 13 | 13 | 2023-03-01 | 2025-08-01 | \nS | 6 | 6 | 2023-01-01 | 2025-03-01 | \n(4 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 59.9,
+   "kind": "thinking",
+   "text": "I've noted that the incident's down services include sv-pay through its dependency on sv-leave, and sv-assist is excluded since it's the beta rota assistant. Sv-leave is tier 2 and sv-pay is tier 1, which is fine. Next I'm working out entitlement: building subscription-level features with the builds_on closure, checking which are active on each date and in scope, and then matching customers. The main query will compute, for each customer and incident date, whether they're entitled.\n\nI'm setting up a recursive query that walks each SKU's builds_on chain to collect the features it inherits, and I'm defining the subscription holder and the scope rules that decide which customers the features reach.\n\nI'm working out how the affected customers sit within the CRM account hierarchy, so I'm mapping each holder's descendants through the parent account links. Next I'm checking that a subscription is active on the incident date, which means a start date on or before it, an open or still-running end date, and a live state. Customers with no CRM reference can't have their entitlement determined, so they're set aside for now.\n\nI'm weighing whether the customers without a CRM reference belong in the left-out list, since they have no account ID to report. I'll note their cust_no instead. Next I'm checking whether they can even qualify, and whether the parent-account chain pulls in non-customer records.\n\nWriting the recursive SKU-closure query now...\n\nI'm mapping each customer's ancestors through the CRM parent links, so I can see whether a group subscription held by a higher account reaches them. Then I'll work out the entitlement query for each customer and incident date.\n\nI'm defining the entitlement test as a condition on the subscription holder: a customer counts if they hold an active subscription with the feature, either directly or through a group holder who is an ancestor in the CRM account tree.\n\nI'm setting up the entitlement check as a region test: a customer counts as matched if they have a live tenant whose home region is one of the incident's regions, and as unknown if their only live tenants have a blank region. For 0607 and 0622 that means any non-blank live region qualifies.\n\nWriting the SQL with a recursive roots CTE and literal incident lists...\n\nWriting the SQL with the incident roots and the down-chain closure now...\n\nStill writing the ancestor-chain CTE...\n\nI'm writing the ancestor chain as a recursive CTE that starts from each customer's own CRM account and walks up through the parent links, so I can later check whether a group holder sits above them. Then I'll test whether a holder's CRM account appears in that chain.\n\nStill writing the entitlement CTE...\n\nStill writing the entitlement query: I'm working out how a group-scope subscription reaches customers below its holder in the CRM tree, so I'm matching each customer's ancestor accounts against the holder's account.\n\nStill working through the group-scope matching: a holder's account reaches customers whose ancestor chain includes it, so I'm checking those ancestor rows. Next I'm moving on to the tenant region check.\n\nStill writing the SQL: the tenant check counts a customer as a hit when a live tenant has a non-blank region in the incident's list, and as unknown when the only live tenants have a blank region.\n\nStill writing the SQL: I'm building the entitlement CTE from the active subscriptions and their SKU features, so each customer gets matched to the incident dates they qualify for.\n\nStill writing the SQL: the entitlement CTE takes subscriptions that are active on the incident date and whose SKU carries the affected features, and the first two arms can be merged since both O and G scope start from the subscriber.\n\nStill writing the SQL: I'm building the entitlement CTE so that a customer matches through a subscription's own scope, and a group holder's subscription also reaches the customers below it in the CRM tree. Next I'm adding a tenant check that counts a live tenant as a hit when its home region is in the incident's list, and as unknown when that region is blank.\n\nStill writing the SQL: I'm working out how a live tenant with a blank region should count as unknown, rather than a hit, when it sits alongside other live tenants.\n\nStill writing the final select: for each customer I'm counting the incidents they're entitled to with a live tenant in the region, and listing any incidents that stay unknown because of a blank region.\n\nI'm adding a filter on the final select so that only customers with at least two incidents, counting both matched and unknown, get listed, which should surface near-misses as well. Hit and unknown lists won't overlap for any incident, since the unknown set already excludes hits.\n\nI'm writing the SQL now and have the incident date as a literal '2026-06-02', so the date handling is settled.\n\n"
+  },
+  {
+   "at": 59.9,
+   "kind": "text",
+   "text": "The impaired features are now clear for each major incident. Next I'll find which customers were entitled to them on each incident day, following the group-scope and plan-chain rules, and then check their live workspace regions."
+  },
+  {
+   "at": 59.9,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH RECURSIVE\nroots(inc, svc, reg, d) AS (VALUES ('INC-0602-28','sv-store','uk','2026-06-02'),('INC-0607-29','sv-sync','uk,eu,us,ap','2026-06-07'),('INC-0622-32','sv-queue','uk,eu,us,ap','2026-06-22')),\ndown(inc, svc) AS (SELECT inc, svc FROM roots UNION SELECT d.inc, p.service_key FROM down d JOIN prod_service_deps p ON p.needs_key=d.svc AND p.mode='hard'),\nimp(inc, feature_key) AS (SELECT DISTINCT d.inc, fs.feature_key FROM down d JOIN prod_feature_services fs ON fs.service_key=d.svc AND fs.role='required' JOIN prod_features f ON f.feature_key=fs.feature_key AND f.stage='ga'),\nskuc(root, anc) AS (SELECT sku, sku FROM bill_skus UNION SELECT s.root, b.builds_on FROM skuc s JOIN bill_skus b ON b.sku=s.anc WHERE b.builds_on IS NOT NULL),\nskufeat(sku, feature_key) AS (SELECT DISTINCT s.root, f.feature_key FROM skuc s JOIN prod_sku_features f ON f.sku=s.anc),\nancs(cust_no, acct) AS (SELECT cust_no, crm_ref FROM bill_customers WHERE crm_ref IS NOT NULL UNION SELECT a.cust_no, c.parent_acct_id FROM ancs a JOIN crm_accounts c ON c.acct_id=a.acct WHERE c.parent_acct_id IS NOT NULL),\nent(c, inc) AS (\n  SELECT s.cust_no, r.inc FROM roots r JOIN imp i ON i.inc=r.inc JOIN bill_subscriptions s ON s.start_date<=r.d AND (s.end_date IS NULL OR s.end_date>=r.d) AND s.state IN ('A','G','C') JOIN bill_skus k ON k.sku=s.sku AND k.scope_cd IN ('O','G') JOIN skufeat sf ON sf.sku=s.sku AND sf.feature_key=i.feature_key\n  UNION\n  SELECT a.cust_no, r.inc FROM roots r JOIN imp i ON i.inc=r.inc JOIN bill_subscriptions s ON s.start_date<=r.d AND (s.end_date IS NULL OR s.end_date>=r.d) AND s.state IN ('A','G','C') JOIN bill_skus k ON k.sku=s.sku AND k.scope_cd='G' JOIN skufeat sf ON sf.sku=s.sku AND sf.feature_key=i.feature_key JOIN bill_customers h ON h.cust_no=s.cust_no JOIN ancs a ON a.acct=h.crm_ref\n),\nhitc(c, inc) AS (SELECT DISTINCT e.c, e.inc FROM ent e JOIN roots r ON r.inc=e.inc JOIN prod_tenants t ON t.bill_cust_no=e.c WHERE t.env='live' AND t.home_region<>'' AND instr(r.reg, t.home_region)>0),\nunkc(c, inc) AS (SELECT DISTINCT e.c, e.inc FROM ent e JOIN prod_tenants t ON t.bill_cust_no=e.c WHERE t.env='live' AND (t.home_region IS NULL OR t.home_region='') AND NOT EXISTS (SELECT 1 FROM hitc h WHERE h.c=e.c AND h.inc=e.inc))\nSELECT c.cust_no, c.crm_ref, a.kind, a.lifecycle_cd,\n (SELECT group_concat(inc) FROM (SELECT DISTINCT inc FROM hitc WHERE c=c.cust_no ORDER BY inc)) AS hit_incs,\n (SELECT group_concat(inc) FROM (SELECT DISTINCT inc FROM unkc WHERE c=c.cust_no ORDER BY inc)) AS unknown_incs\nFROM bill_customers c LEFT JOIN crm_accounts a ON a.acct_id=c.crm_ref\nWHERE (SELECT COUNT(DISTINCT inc) FROM hitc WHERE c=c.cust_no) + (SELECT COUNT(DISTINCT inc) FROM unkc WHERE c=c.cust_no) >= 2"
+   },
+   "output": "cust_no | crm_ref | kind | lifecycle_cd | hit_incs | unknown_incs\n50210 | AC-1001 | customer | L | INC-0607-29,INC-0622-32 | \n50217 | AC-1002 | customer | W | INC-0607-29,INC-0622-32 | \n50224 | AC-1003 | customer | L | INC-0607-29,INC-0622-32 | \n50231 | AC-1004 | customer | L | INC-0607-29,INC-0622-32 | \n50238 | AC-1005 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50245 | AC-1006 | customer | L | INC-0607-29,INC-0622-32 | \n50252 | AC-1007 | customer | L | INC-0607-29,INC-0622-32 | \n50259 | AC-1008 | customer | L | INC-0607-29,INC-0622-32 | \n50266 | AC-1009 | customer | L | INC-0607-29,INC-0622-32 | \n50273 | AC-1010 | customer | L | INC-0607-29,INC-0622-32 | \n50280 | AC-1011 | customer | L | INC-0607-29,INC-0622-32 | \n50287 | AC-1012 | customer | L | INC-0607-29,INC-0622-32 | \n50294 | AC-1013 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50301 | AC-1014 | customer | L | INC-0607-29,INC-0622-32 | \n50308 | AC-1015 | customer | L | INC-0607-29,INC-0622-32 | \n50315 | AC-1016 | customer | L | INC-0607-29,INC-0622-32 | \n50322 | AC-1017 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50329 | AC-1018 | customer | L | INC-0607-29,INC-0622-32 | \n50336 | AC-1019 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50343 | AC-1020 | customer | L | INC-0607-29,INC-0622-32 | \n50350 | AC-1021 | customer | L | INC-0607-29,INC-0622-32 | \n50357 | AC-1022 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50364 | AC-1023 | customer | L | INC-0607-29,INC-0622-32 | \n50371 | AC-1024 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50378 | AC-1025 | customer | L | INC-0607-29,INC-0622-32 | \n50385 | AC-1026 | customer | L | INC-0607-29,INC-0622-32 | \n50392 | AC-1027 | customer | L | INC-0607-29,INC-0622-32 | \n50399 | AC-1028 | customer | L | INC-0607-29,INC-0622-32 | \n50406 | AC-1029 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50413 | AC-1030 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50420 | AC-1031 | customer | L | INC-0607-29,INC-0622-32 | \n50427 | AC-1032 | customer | L | INC-0607-29,INC-0622-32 | \n50434 | AC-1033 | customer | L | INC-0607-29,INC-0622-32 | \n50441 | AC-1034 | customer | L | INC-0607-29,INC-0622-32 | \n50448 | AC-1035 | customer | L | INC-0607-29,INC-0622-32 | \n50455 | AC-1036 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50462 | AC-1037 | customer | W | INC-0607-29,INC-0622-32 | \n50469 | AC-1038 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50476 | AC-1039 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50483 | AC-1040 | customer | L | INC-0607-29,INC-0622-32 | \n50490 | AC-1041 | customer | L | INC-0607-29,INC-0622-32 | \n50497 | AC-1042 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50504 | AC-1043 | customer | L | INC-0607-29,INC-0622-32 | \n50511 | AC-1044 | customer | L | INC-0607-29,INC-0622-32 | \n50518 | AC-1045 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50525 | AC-1046 | customer | L | INC-0607-29,INC-0622-32 | \n50532 | AC-1047 | customer | L | INC-0607-29,INC-0622-32 | \n50539 | AC-1048 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50546 | AC-1049 | customer | L | INC-0607-29,INC-0622-32 | \n50553 | AC-1050 | customer | W | INC-0602-28,INC-0607-29,INC-0622-32 | \n50560 | AC-1051 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50567 | AC-1052 | customer | L | INC-0607-29,INC-0622-32 | \n50574 | AC-1053 | customer | L | INC-0607-29,INC-0622-32 | \n50581 | AC-1054 | customer | L | INC-0607-29,INC-0622-32 | \n50588 | AC-1055 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50595 | AC-1056 | customer | L | INC-0607-29,INC-0622-32 | \n50602 | AC-1057 | customer | L | INC-0607-29,INC-0622-32 | \n50609 | AC-1058 | customer | W | INC-0607-29,INC-0622-32 | \n50616 | AC-1059 | customer | L | INC-0607-29,INC-0622-32 | \n50623 | AC-1060 | customer | L | INC-0607-29,INC-0622-32 | \n50630 | AC-1061 | customer | L | INC-0607-29,INC-0622-32 | \n50637 | AC-1062 | customer | L | INC-0607-29,INC-0622-32 | \n50644 | AC-1063 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50651 | AC-1064 | customer | L | INC-0607-29,INC-0622-32 | \n50658 | AC-1065 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50665 | AC-1066 | customer | W | INC-0607-29,INC-0622-32 | \n50672 | AC-1067 | customer | L | INC-0607-29,INC-0622-32 | \n50679 | AC-1068 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50686 | AC-1069 | customer | L | INC-0607-29,INC-0622-32 | \n50693 | AC-1070 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50700 | AC-1071 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50707 | AC-1072 | customer | L | INC-0607-29,INC-0622-32 | \n50714 | AC-1073 | customer | W | INC-0607-29,INC-0622-32 | \n50721 | AC-1074 | customer | L | INC-0607-29,INC-0622-32 | \n50728 | AC-1075 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50735 | AC-1076 | customer | L | INC-0607-29,INC-0622-32 | \n50742 | AC-1077 | customer | W | INC-0607-29,INC-0622-32 | \n50749 | AC-1078 | customer | L | INC-0607-29,INC-0622-32 | \n50756 | AC-1079 | customer | L | INC-0607-29,INC-0622-32 | \n50763 | AC-1080 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50770 | AC-1081 | customer | L | INC-0607-29,INC-0622-32 | \n50777 | AC-1082 | customer | L | INC-0607-29,INC-0622-32 | \n50784 | AC-1083 | customer | L | INC-0607-29,INC-0622-32 | \n50791 | AC-1084 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50798 | AC-1085 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50805 | AC-1086 | customer | L | INC-0607-29,INC-0622-32 | \n50812 | AC-1087 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50819 | AC-1088 | customer | L | INC-0607-29,INC-0622-32 | \n50826 | AC-1089 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50833 | AC-1090 | customer | L | INC-0607-29,INC-0622-32 | \n50840 | AC-1091 | customer | L | INC-0607-29,INC-0622-32 | \n50847 | AC-1092 | customer | W | INC-0602-28,INC-0607-29,INC-0622-32 | \n50854 | AC-1093 | customer | L | INC-0607-29,INC-0622-32 | \n50861 | AC-1094 | customer | L | INC-0607-29,INC-0622-32 | \n50868 | AC-1095 | customer | L | INC-0607-29,INC-0622-32 | \n50875 | AC-1096 | customer | L | INC-0607-29,INC-0622-32 | \n50882 | AC-1097 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50889 | AC-1098 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50896 | AC-1099 | customer | L | INC-0607-29,INC-0622-32 | \n50903 | AC-1100 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50910 | AC-1101 | customer | L | INC-0607-29,INC-0622-32 | INC-0602-28\n50917 | AC-1102 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50924 | AC-1103 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50931 | AC-1104 | customer | W | INC-0607-29,INC-0622-32 | \n50938 |  |  |  | INC-0607-29,INC-0622-32 | \n50952 | AC-1107 | customer | L | INC-0607-29,INC-0622-32 | \n50959 | AC-1108 | customer | L | INC-0607-29,INC-0622-32 | \n50966 | AC-1109 | customer | L | INC-0607-29,INC-0622-32 | \n50973 | AC-1110 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50980 | AC-1111 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n50987 | AC-1112 | customer | L | INC-0607-29,INC-0622-32 | \n50994 | AC-1113 | customer | L | INC-0607-29,INC-0622-32 | \n51001 | AC-1114 | customer | W | INC-0607-29,INC-0622-32 | \n51008 | AC-1115 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51015 | AC-1116 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51022 | AC-1117 | customer | L | INC-0607-29,INC-0622-32 | \n51029 | AC-1118 | customer | L | INC-0607-29,INC-0622-32 | \n51036 | AC-1119 | customer | L | INC-0607-29,INC-0622-32 | \n51050 | AC-1121 | customer | L | INC-0607-29,INC-0622-32 | \n51057 | AC-1122 | customer | L | INC-0607-29,INC-0622-32 | \n51064 | AC-1123 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51071 | AC-1124 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51078 | AC-1125 | customer | L | INC-0607-29,INC-0622-32 | \n51085 | AC-1126 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51092 | AC-1127 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51099 | AC-1128 | customer | L | INC-0607-29,INC-0622-32 | INC-0602-28\n51106 | AC-1129 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51113 | AC-1130 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51120 |  |  |  | INC-0607-29,INC-0622-32 | \n51127 | AC-1132 | customer | L | INC-0607-29,INC-0622-32 | \n51134 | AC-1133 | customer | W | INC-0607-29,INC-0622-32 | \n51148 | AC-1135 | customer | L | INC-0607-29,INC-0622-32 | \n51155 | AC-1136 | customer | L | INC-0602-28,INC-0607-29,INC-0622-32 | \n51169 | AC-1138 | customer | L | INC-0607-29,INC-0622-32 | \n(134 rows)",
+   "failed": false,
+   "ms": 15
+  },
+  {
+   "at": 76.5,
+   "kind": "thinking",
+   "text": "I'm checking accounts 50938 and 51120, which have no CRM reference, so under CP-30 their entitlement can't be determined. Even though their subscriptions still show data, that doesn't change the outcome, and the two hits they produced shouldn't be read as valid entitlement results.\n\nI'm now realizing that the entitlement check I ran used billing subscriptions directly, which CP-30 rules out for accounts without a CRM reference. That means 0607 and 0622 can't be determined either, so 50938 and 51120 should be left out entirely rather than counted with two hits. I also need to check 50910 Wainwright Couriers and 51099 Ember Warehousing, since their 0602 status is unknown because of the blank region tenant.\n\nI'm checking Wainwright Couriers (51099) and Ember Warehousing (51099 is the EU one), which both have blank-region tenants that leave their 0602 status unknown. With only the two confirmed hits, they can't be shown to reach three, so they're left out too.\n\nNow I'm narrowing down the confirmed hits: customers with the 0602 hit plus both 0607 and 0622, and I'm listing the first batch of those account numbers from the output.\n\nNow I'm going through the list of accounts with all three hits, working down from 50518 through 51071 and checking each one.\n\nNow I'm cross-checking the list of 0602 hits against the accounts I've already counted to make sure none were missed.\n\nI'm tallying the list of customers who have all three hits, and I've got 45 accounts, from 50238 through 51155.\n\nI'm checking whether the 0602 hits hold up: they need a live UK tenant, and the broad MP-100 entitlement suggests most of the 45 qualify. I still need to confirm that the 0607 and 0622 results are determined the same way.\n\nI'm weighing whether 50938 and 51120 belong in the result at all, since they have no CRM reference and so can't be classified as customers. Their entitlement is undeterminable under CP-30, so they'll be left out rather than counted.\n\nI'm checking whether 50910 and 51099 should be left out too: their 0602 status can't be confirmed because of blank-region tenants, so they might reach three hits but can't be shown to.\n\nI'm noting that accounts 50938 and 51120 have no CRM reference, so their entitlement can't be determined and they'll be left out, and I'm checking whether the same holds for the other excluded cases.\n\nI'm deciding to accept the 45 confirmed customers without re-verifying each one, since the query logic looks consistent. The result will list those 45 account IDs, leave out AC-1101 and AC-1128 because their 0602 status can't be determined, and also exclude the two accounts with no CRM reference, cust 50938 and cust 51120. The status will be reported as partial, with a count of 45.\n\n"
+  },
+  {
+   "at": 76.5,
+   "kind": "text",
+   "text": "I have the confirmed list. Before submitting, I'm excluding four customers whose status can't be determined: two have no CRM reference, so their entitlements can't be established (CP-30), and two have only a blank-region workspace that could be in the UK, so the 2 June outage can't be placed for them."
+  },
+  {
+   "at": 76.5,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1005",
+    "AC-1013",
+    "AC-1017",
+    "AC-1019",
+    "AC-1022",
+    "AC-1024",
+    "AC-1029",
+    "AC-1030",
+    "AC-1036",
+    "AC-1038",
+    "AC-1039",
+    "AC-1042",
+    "AC-1045",
+    "AC-1048",
+    "AC-1050",
+    "AC-1051",
+    "AC-1055",
+    "AC-1063",
+    "AC-1065",
+    "AC-1068",
+    "AC-1070",
+    "AC-1071",
+    "AC-1075",
+    "AC-1080",
+    "AC-1084",
+    "AC-1085",
+    "AC-1087",
+    "AC-1089",
+    "AC-1092",
+    "AC-1097",
+    "AC-1098",
+    "AC-1100",
+    "AC-1102",
+    "AC-1103",
+    "AC-1110",
+    "AC-1111",
+    "AC-1115",
+    "AC-1116",
+    "AC-1123",
+    "AC-1124",
+    "AC-1126",
+    "AC-1127",
+    "AC-1129",
+    "AC-1130",
+    "AC-1136"
+   ],
+   "number": 45,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1101",
+    "AC-1128",
+    "billing customer 50938 (Cedar Taverns, no CRM reference)",
+    "billing customer 51120 (Otter Couriers, no CRM reference)"
+   ],
+   "explanation": "Major incidents in June 2026 are INC-0602-28 (sv-store, 180 min, UK), INC-0607-29 (sv-sync, 310 min, all regions) and INC-0622-32 (sv-queue, 95 min, all regions); INC-0630-33 lasted only 50 minutes and the other two were degraded or cosmetic. I traced hard dependencies to the impaired GA features, counted customers entitled on each incident day (active subscriptions, plan chains, group scope) with a live workspace in the incident regions, and kept those hit by all three. Four customers couldn't be fully determined (two have no CRM reference, two have only blank-region workspaces that can't be placed in the UK), so they are left out."
+  }
+ ],
+ "calls": 7,
+ "usd": 0.016047,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 16,
+  "cache_write": 44042,
+  "cache_read": 114422,
+  "output": 18791
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 76.5
+}

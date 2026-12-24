@@ -1,0 +1,529 @@
+{
+ "qid": "major2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "378899403724",
+ "tag": "main-scale/major2/D/1",
+ "setup": "D",
+ "world": "scale",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Which customers were affected by 1 or more of the major incidents that started from July to September 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1001",
+   "AC-1006",
+   "AC-1008",
+   "AC-1009",
+   "AC-1010",
+   "AC-1011",
+   "AC-1012",
+   "AC-1016",
+   "AC-1018",
+   "AC-1023",
+   "AC-1027",
+   "AC-1028",
+   "AC-1031",
+   "AC-1033",
+   "AC-1037",
+   "AC-1040",
+   "AC-1043",
+   "AC-1044",
+   "AC-1046",
+   "AC-1047",
+   "AC-1048",
+   "AC-1049",
+   "AC-1052",
+   "AC-1053",
+   "AC-1054",
+   "AC-1057",
+   "AC-1059",
+   "AC-1060",
+   "AC-1061",
+   "AC-1062",
+   "AC-1066",
+   "AC-1067",
+   "AC-1069",
+   "AC-1072",
+   "AC-1073",
+   "AC-1074",
+   "AC-1077",
+   "AC-1078",
+   "AC-1080",
+   "AC-1081",
+   "AC-1082",
+   "AC-1083",
+   "AC-1089",
+   "AC-1093",
+   "AC-1094",
+   "AC-1099",
+   "AC-1101",
+   "AC-1108",
+   "AC-1111",
+   "AC-1114",
+   "AC-1119",
+   "AC-1121",
+   "AC-1128",
+   "AC-1132",
+   "AC-1133",
+   "AC-1136",
+   "AC-1138"
+  ],
+  "number": 57,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "Major incidents are CriticalOutages (outage on a tier-1 service, directly or via the dependency chain) lasting at least 60 minutes; slowdowns are excluded. Among the July\u2013September 2026 incidents, that leaves INC-0722-37 (event queue down, us, 120 min) and INC-0831-45 (staff directory down, ap, 70 min). Affected customers are those with a usable subscription, active on the incident start day, whose product includes a committed feature impaired by the incident, and a live workspace homed in the incident's region; this gives 57 distinct accounts, all customers."
+ },
+ "steps": [
+  {
+   "at": 1.6,
+   "kind": "thinking",
+   "text": "I'm starting by figuring out what \"major incidents\" means, since the incidents table has an impact field I can filter on. The open question is how customers get linked to those incidents, whether through regions or tenants, so I'll check the ontology to see how that connection is modeled.\n\n"
+  },
+  {
+   "at": 1.6,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "major incident"
+   },
+   "output": "## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt\n\n## mp:MajorCampaign: Major campaign\nAlso called: major marketing incident\nA major campaign is one that is large, graded S1 and not exempt.\nPolicy: MA-08\nIs a kind of: mp:Campaign\nProperties from it: none declared\nLeads to: mp:Campaign\nWorked out from: mp:Campaign, mp:LargeCampaign (MA-03), mp:recordGrade, mp:recordKind\n\n## mp:MajorDispute: Major dispute\nAlso called: major legal incident\nA major dispute is one that is large, graded S1 and not exempt.\nPolicy: LE-08\nIs a kind of: mp:Dispute\nProperties from it: none declared\nLeads to: mp:Dispute\nWorked out from: mp:Dispute, mp:LargeDispute (LE-03), mp:recordGrade, mp:recordKind\n\n## mp:MajorInvoice: Major invoice\nAlso called: major receivables incident\nA major invoice is one that is large, graded S1 and not exempt.\nPolicy: RE-08\nIs a kind of: mp:Invoice\nProperties from it: none declared\nLeads to: mp:Invoice\nWorked out from: mp:Invoice, mp:LargeInvoice (RE-03), mp:recordGrade, mp:recordKind\n\n## mp:MajorVacancy: Major vacancy\nAlso called: major recruitment incident\nA major vacancy is one that is large, graded S1 and not exempt.\nPolicy: RC-08\nIs a kind of: mp:Vacancy\nProperties from it: none declared\nLeads to: mp:Vacancy\nWorked out from: mp:LargeVacancy (RC-03), mp:Vacancy, mp:recordGrade, mp:recordKind\n\nOther matches: mp:MajorAuditFinding, mp:MajorCourseBooking, mp:MajorCustomerStudy, mp:MajorEmploymentContract, mp:MajorEquipmentLoan, mp:MajorEventBooking, mp:MajorInsuranceClaim, mp:MajorPayAdjustment, mp:MajorReferralDeal",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 1.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE started_at >= '2026-07-01' AND started_at < '2026-10-01' ORDER BY started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0704-34 | Translation service display fault | sv-trans | us,ap | cosmetic | 2026-07-04T03:40 | 2026-07-04T04:30 | CHG\nINC-0710-35 | Public API slow | sv-api | uk,us | degraded | 2026-07-10T02:25 | 2026-07-10T03:15 | CAP\nINC-0714-36 | Leave ledger down | sv-leave | eu,ap | outage | 2026-07-14T08:00 | 2026-07-14T08:35 | CAP\nINC-0722-37 | Event queue down | sv-queue | us | outage | 2026-07-22T02:40 | 2026-07-22T04:40 | CHG\nINC-0724-38 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-07-24T13:40 | 2026-07-24T14:50 | BUG\nINC-0802-39 | Document store down | sv-files | eu | outage | 2026-08-02T04:10 | 2026-08-02T11:10 | CHG\nINC-0804-40 | File exporter display fault | sv-export | uk | cosmetic | 2026-08-04T08:25 | 2026-08-04T09:35 | SUP\nINC-0812-41 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-08-12T07:50 | 2026-08-12T08:25 | BUG\nINC-0818-42 | Weather feed down | sv-weather | eu,us | outage | 2026-08-18T05:20 | 2026-08-18T05:55 | EXT\nINC-0822-43 | Request gateway down | sv-gate | uk | outage | 2026-08-22T07:20 | 2026-08-22T07:55 | CHG\nINC-0829-44 | Event queue slow | sv-queue | uk,eu,us,ap | degraded | 2026-08-29T13:50 | 2026-08-29T17:50 | BUG\nINC-0831-45 | Staff directory down | sv-dir | ap | outage | 2026-08-31T05:50 | 2026-08-31T07:00 | BUG\nINC-0909-46 | Primary datastore display fault | sv-store | uk | cosmetic | 2026-09-09T02:10 | 2026-09-09T03:45 | BUG\nINC-0911-47 | Rota assistant down | sv-assist | eu,us | outage | 2026-09-11T01:00 | 2026-09-11T02:10 | CAP\nINC-0917-48 | File exporter down | sv-export | uk,eu,us,ap | outage | 2026-09-17T03:00 | 2026-09-17T04:35 | EXT\nINC-0922-49 | Clock-in intake slow | sv-clock | uk,us | degraded | 2026-09-22T12:00 | 2026-09-22T12:50 | CHG\nINC-0928-50 | Notification sender display fault | sv-notify | uk,eu,us,ap | cosmetic | 2026-09-28T12:25 | 2026-09-28T13:35 | CHG\n(17 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.1,
+   "kind": "thinking",
+   "text": "I need to confirm this is a real major incident rather than a slowdown, so I'm checking the CriticalOutage definition and what CP-28 requires, especially whether the disruption has lasted at least 60 minutes.\n\n"
+  },
+  {
+   "at": 3.1,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CriticalOutage"
+   },
+   "output": "## mp:CriticalOutage: Critical outage\nAn outage that takes down a critical service, directly or through the chain. Not every one is a major incident: that also depends on how long it lasted. See procedure FindMajorIncidents.\nPolicy: CP-28\nIs a kind of: mp:Outage\nProperties from it: none declared\nLeads to: mp:Outage (CP-18)\nWorked out from: mp:CriticalService, mp:Outage (CP-18), mp:takesDown (CP-14)\nUsed by procedures: mp:FindMajorIncidents\n\n## mp:Outage: Outage\nCounts in full towards downtime.\nPolicy: CP-18\nIs a kind of: mp:Incident\nKinds of it: mp:CriticalOutage\nProperties from it: none declared\nLeads to: mp:CriticalOutage (CP-28), mp:Incident\nWorked out from: mp:CriticalOutage (CP-28), mp:impact\nUsed by procedures: mp:CalculateUptime\n\n## mp:CriticalService: Critical service\nAlso called: tier 1\nIs a kind of: mp:Service\nProperties from it: none declared\nLeads to: mp:CriticalOutage (CP-28), mp:Service\nWorked out from: mp:tier\n\n## mp:FindMajorIncidents: Find major incidents\nAlso called: major incident\nA major incident is a CriticalOutage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: mp:CriticalOutage, mp:endedAt, mp:startedAt",
+   "failed": false,
+   "ms": 8
+  },
+  {
+   "at": 3.1,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CP-28"
+   },
+   "output": "No concept matches. Areas: Accounts, Agreements, Credits, Data protection, Departments, Equipment, Events, Facilities, Incidents, Information security, Insurance, Legal, Marketing, Partnerships, Payroll, People, Platform, Procedures, Procurement, Products, Quality, Receivables, Recruitment, Research, Retirement, Support, Training, Travel",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 3.1,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "affected customer tenant region"
+   },
+   "output": "## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:CustomerStudyRule13: Region of a customer study\nAlso called: customer study home region\nCustomer studies belong to the region where the work is done, not where the person who opened it sits.\nPolicy: RS-13\nmp:area: Research\nUses: mp:CustomerStudy\n\n## mp:recordRegion: record region\nUsed on other departments' records, not on customers or agreements.\nLinks: any -> value\nExample: <audit_finding/QA-2039> mp:recordRegion uk\n\nOther matches: mp:UnclosedIncident, mp:Region, mp:homeRegion, mp:inRegion, mp:CampaignRule13, mp:DisputeRule13, mp:InvoiceRule13, mp:VacancyRule13, mp:AuditFindingRule13",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 7.8,
+   "kind": "thinking",
+   "text": "I need the complete rules first: affected customers are those entitled to an impaired feature through their subscriptions, with a workspace homed in the incident regions on the day it started. I also need the dependency graph, so I'm checking which services are tier 1, which features they impair, and which tenants and subscriptions were active that day.\n\nI'm going through the incident list to pick out the major ones: outages lasting at least 60 minutes that hit a tier 1 service. Most entries are cosmetic, degraded, or under 60 minutes, so they drop out. The real candidates are the event queue outage, the document store outages (including the 420-minute one in the EU), the directory outage in ap, the assist outage in eu and us, and the 95-minute export outage across four regions, and I still need to check each one's service tier.\n\nI'm going to check the service dependency graph next, since a service going down can take down critical services through the chain, so I'll look at how the dependency modes work and what the data shows.\n\n"
+  },
+  {
+   "at": 7.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_services"
+   },
+   "output": "service_key | name | tier\nsv-ident | Sign-in | 1\nsv-gate | Request gateway | 1\nsv-dir | Staff directory | 1\nsv-rota | Rota engine | 1\nsv-sync | Shift sync | 1\nsv-clock | Clock-in intake | 1\nsv-store | Primary datastore | 1\nsv-queue | Event queue | 1\nsv-leave | Leave ledger | 2\nsv-swap | Swap broker | 2\nsv-notify | Notification sender | 2\nsv-push | Mobile push relay | 2\nsv-sms | Text message relay | 3\nsv-email | Email relay | 3\nsv-pay | Pay calculator | 1\nsv-export | File exporter | 2\nsv-fcast | Forecast trainer | 2\nsv-demand | Demand reader | 2\nsv-weather | Weather feed | 3\nsv-rules | Working time rules | 1\nsv-audit | Audit trail | 2\nsv-hooks | Webhook dispatcher | 2\nsv-api | Public API | 1\nsv-lake | Reporting store | 2\nsv-dash | Dashboard renderer | 2\nsv-geo | Site locator | 3\nsv-search | Search index | 3\nsv-files | Document store | 2\nsv-trans | Translation service | 3\nsv-assist | Rota assistant | 3\n(30 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps"
+   },
+   "output": "service_key | needs_key | mode\nsv-gate | sv-ident | hard\nsv-ident | sv-store | hard\nsv-dir | sv-store | hard\nsv-rota | sv-dir | hard\nsv-rota | sv-rules | soft\nsv-rota | sv-search | soft\nsv-sync | sv-queue | hard\nsv-sync | sv-geo | soft\nsv-clock | sv-sync | hard\nsv-clock | sv-geo | soft\nsv-leave | sv-dir | hard\nsv-swap | sv-sync | hard\nsv-swap | sv-notify | soft\nsv-notify | sv-queue | hard\nsv-push | sv-notify | hard\nsv-sms | sv-notify | hard\nsv-email | sv-notify | hard\nsv-pay | sv-clock | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-fcast | sv-lake | hard\nsv-fcast | sv-weather | soft\nsv-demand | sv-fcast | hard\nsv-rules | sv-dir | hard\nsv-audit | sv-queue | hard\nsv-hooks | sv-queue | hard\nsv-api | sv-gate | hard\nsv-lake | sv-export | soft\nsv-dash | sv-lake | hard\nsv-files | sv-gate | soft\nsv-assist | sv-rota | hard\nsv-assist | sv-trans | soft\nsv-search | sv-dir | soft\n(34 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 7.9,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "takesDown"
+   },
+   "output": "## mp:takesDown: takes down\nEvery service hit, directly or through the chain.\nPolicy: CP-14\nLinks: mp:Incident -> mp:Service\nExample: <incident/INC-0122-04> mp:takesDown <service/sv-pay>\nLeads to: mp:CriticalOutage (CP-28), mp:impairs (CP-15)\nWorked out from: mp:failed, mp:propsUp\n\n## mp:prefers: prefers\nAlso called: soft dependency\nLosing the other service does not take this one down.\nLinks: mp:Service -> mp:Service\nExample: <service/sv-search> mp:prefers <service/sv-dir>\n\n## mp:WindingDownCustomer: Winding-down customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:CriticalOutage: Critical outage\nAn outage that takes down a critical service, directly or through the chain. Not every one is a major incident: that also depends on how long it lasted. See procedure FindMajorIncidents.\nPolicy: CP-28\nIs a kind of: mp:Outage\nProperties from it: none declared\nLeads to: mp:Outage (CP-18)\nWorked out from: mp:CriticalService, mp:Outage (CP-18), mp:takesDown (CP-14)\nUsed by procedures: mp:FindMajorIncidents\n\n## mp:lifecycle: lifecycle code\nL live, W winding down, P prospect, X closed.\nLinks: mp:Account -> value\nExample: <account/AC-1154> mp:lifecycle P\nLeads to: mp:ClosedAccount, mp:LiveCustomer, mp:Prospect, mp:WindingDownCustomer\n\nOther matches: mp:propsUp, mp:Customer, mp:FindGoverningAgreement, mp:CampaignRule11, mp:DisputeRule11, mp:InvoiceRule11, mp:VacancyRule11, mp:AuditFindingRule11, mp:CourseBookingRule11",
+   "failed": false,
+   "ms": 7
+  },
+  {
+   "at": 9.1,
+   "kind": "thinking",
+   "text": "I need the graph to work out takesDown, CriticalOutage, and the major incidents, so next I'm querying it for the major incidents.\n\n"
+  },
+  {
+   "at": 9.1,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?svc WHERE { ?inc a mp:MajorIncident . OPTIONAL { ?inc mp:takesDown ?svc } } LIMIT 200"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 9.1,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?t WHERE { ?inc a mp:CriticalOutage . BIND(?inc AS ?t) } LIMIT 200"
+   },
+   "output": "inc | t\n<incident/INC-0714-36> | <incident/INC-0714-36>\n<incident/INC-1112-58> | <incident/INC-1112-58>\n<incident/INC-1105-57> | <incident/INC-1105-57>\n<incident/INC-1008-52> | <incident/INC-1008-52>\n<incident/INC-0831-45> | <incident/INC-0831-45>\n<incident/INC-0822-43> | <incident/INC-0822-43>\n<incident/INC-0722-37> | <incident/INC-0722-37>\n<incident/INC-0622-32> | <incident/INC-0622-32>\n<incident/INC-0607-29> | <incident/INC-0607-29>\n<incident/INC-0602-28> | <incident/INC-0602-28>\n<incident/INC-0515-25> | <incident/INC-0515-25>\n<incident/INC-0512-24> | <incident/INC-0512-24>\n<incident/INC-0502-22> | <incident/INC-0502-22>\n<incident/INC-0427-21> | <incident/INC-0427-21>\n<incident/INC-0418-20> | <incident/INC-0418-20>\n<incident/INC-0415-19> | <incident/INC-0415-19>\n<incident/INC-0408-18> | <incident/INC-0408-18>\n<incident/INC-0402-17> | <incident/INC-0402-17>\n<incident/INC-0203-06> | <incident/INC-0203-06>\n(19 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.3,
+   "kind": "thinking",
+   "text": "I'm checking whether INC-0714 really counts as critical: the leave service is a hard dependency of pay, which is tier 1, so its outage pulls pay down too. INC-0822 is also marked critical but only ran 35 minutes, so the start and end times matter. Next I'll look at the graph to pull the incident durations.\n\nI'm now going through the incidents in the July\u2013September window that are tagged CriticalOutage, and I'm looking up each one's duration and whether it truly takes a tier 1 service down. INC-0722 and INC-0831 run longer, and I'm checking the graph to confirm the durations and impact types for each candidate.\n\nI'm ruling out the remaining incidents: the ones tagged degraded or on tier 3 services don't qualify, and the only long outages left on tier 1 services are INC-0722 (120 min) and INC-0831 (70 min). Next I'm turning to which customers were affected on each incident's start day.\n\nNext I'm checking which customers were hit on each incident's start day, starting with the us region and sv-queue for INC-0722 and the ap region and sv-dir for INC-0831. I'm going to look for the graph's affected-customers lookup, which I'll try under the impairs predicate.\n\n"
+  },
+  {
+   "at": 15.3,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?p ?o WHERE { VALUES ?inc { <incident/INC-0722-37> <incident/INC-0831-45> } ?inc ?p ?o } LIMIT 200"
+   },
+   "output": "inc | p | o\n<incident/INC-0722-37> | mp:causeCode | CHG\n<incident/INC-0722-37> | mp:endedAt | 2026-07-22T04:40:00\n<incident/INC-0722-37> | mp:startedAt | 2026-07-22T02:40:00\n<incident/INC-0722-37> | mp:impact | outage\n<incident/INC-0722-37> | mp:inRegion | <region/us>\n<incident/INC-0722-37> | mp:failed | <service/sv-queue>\n<incident/INC-0722-37> | mp:recordId | INC-0722-37\n<incident/INC-0722-37> | rdfs:label | Event queue down\n<incident/INC-0722-37> | rdf:type | mp:Incident\n<incident/INC-0722-37> | mp:impairs | <feature/overtime-rules>\n<incident/INC-0722-37> | mp:impairs | <feature/pay-export>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-pay>\n<incident/INC-0722-37> | mp:impairs | <feature/hours-cap>\n<incident/INC-0722-37> | mp:impairs | <feature/timesheet-approve>\n<incident/INC-0722-37> | mp:impairs | <feature/break-tracking>\n<incident/INC-0722-37> | mp:impairs | <feature/geo-clock>\n<incident/INC-0722-37> | mp:impairs | <feature/web-clock>\n<incident/INC-0722-37> | mp:impairs | <feature/staff-lending>\n<incident/INC-0722-37> | mp:impairs | <feature/open-shifts>\n<incident/INC-0722-37> | mp:impairs | <feature/shift-swaps>\n<incident/INC-0722-37> | mp:impairs | <feature/push-alerts>\n<incident/INC-0722-37> | mp:impairs | <feature/sms-alerts>\n<incident/INC-0722-37> | mp:impairs | <feature/email-alerts>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-email>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-sms>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-push>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-swap>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-clock>\n<incident/INC-0722-37> | mp:impairs | <feature/webhooks>\n<incident/INC-0722-37> | mp:impairs | <feature/inspection-pack>\n<incident/INC-0722-37> | mp:impairs | <feature/audit-log>\n<incident/INC-0722-37> | mp:impairs | <feature/shift-publish>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-sync>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-notify>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-audit>\n<incident/INC-0722-37> | mp:takesDown | <service/sv-hooks>\n<incident/INC-0722-37> | rdf:type | mp:CriticalOutage\n<incident/INC-0722-37> | mp:takesDown | <service/sv-queue>\n<incident/INC-0722-37> | rdf:type | mp:Outage\n<incident/INC-0831-45> | mp:causeCode | BUG\n<incident/INC-0831-45> | mp:endedAt | 2026-08-31T07:00:00\n<incident/INC-0831-45> | mp:startedAt | 2026-08-31T05:50:00\n<incident/INC-0831-45> | mp:impact | outage\n<incident/INC-0831-45> | mp:inRegion | <region/ap>\n<incident/INC-0831-45> | mp:failed | <service/sv-dir>\n<incident/INC-0831-45> | mp:recordId | INC-0831-45\n<incident/INC-0831-45> | rdfs:label | Staff directory down\n<incident/INC-0831-45> | rdf:type | mp:Incident\n<incident/INC-0831-45> | mp:impairs | <feature/overtime-rules>\n<incident/INC-0831-45> | mp:impairs | <feature/pay-export>\n<incident/INC-0831-45> | mp:impairs | <feature/rota-assistant>\n<incident/INC-0831-45> | mp:takesDown | <service/sv-assist>\n<incident/INC-0831-45> | mp:takesDown | <service/sv-pay>\n<incident/INC-0831-45> | mp:impairs | <feature/hours-cap>\n<incident/INC-0831-45> | mp:impairs | <feature/rest-checks>\n<incident/INC-0831-45> | mp:impairs | <feature/absence-trends>\n<incident/INC-0831-45> | mp:impairs | <feature/leave-requests>\n<incident/INC-0831-45> | mp:impairs | <feature/auto-staffing>\n<incident/INC-0831-45> | mp:impairs | <feature/group-rollup>\n<incident/INC-0831-45> | mp:impairs | <feature/multi-site>\n<incident/INC-0831-45> | mp:impairs | <feature/rota-templates>\n<incident/INC-0831-45> | mp:impairs | <feature/rota-builder>\n<incident/INC-0831-45> | mp:takesDown | <service/sv-rota>\n<incident/INC-0831-45> | mp:takesDown | <service/sv-leave>\n<incident/INC-0831-45> | mp:takesDown | <service/sv-rules>\n<incident/INC-0831-45> | mp:impairs | <feature/staff-lending>\n<incident/INC-0831-45> | mp:impairs | <feature/group-directory>\n<incident/INC-0831-45> | mp:impairs | <feature/bulk-import>\n<incident/INC-0831-45> | mp:impairs | <feature/role-design>\n<incident/INC-0831-45> | mp:impairs | <feature/timesheet-approve>\n<incident/INC-0831-45> | mp:impairs | <feature/staff-profiles>\n<incident/INC-0831-45> | rdf:type | mp:CriticalOutage\n<incident/INC-0831-45> | mp:takesDown | <service/sv-dir>\n<incident/INC-0831-45> | rdf:type | mp:Outage\n(74 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.3,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "impairs CommittedFeature entitled benefitsFrom"
+   },
+   "output": "## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: <account/AC-1019> mp:benefitsFrom <subscription/700026>\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\n## mp:impairs: impairs\nEvery feature that lost a service it requires. Filter to CommittedFeature for impact and uptime.\nPolicy: CP-15\nLinks: mp:Incident -> mp:Feature\nExample: <incident/INC-1122-60> mp:impairs <feature/overtime-rules>\nWorked out from: mp:requiredFor, mp:takesDown (CP-14)\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:CommittedFeature: Committed feature\nA generally available feature. Only these count for incident impact and uptime.\nPolicy: CP-17\nIs a kind of: mp:Feature\nProperties from it: none declared\nLeads to: mp:Feature\nWorked out from: mp:stage\n\n## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:CheckRetirementNotice: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announcedOn to retiresOn are fewer than minimumDays for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: mp:NoticeRule, mp:benefitsFrom, mp:replacedBy\n\nOther matches: mp:enhancedBy, mp:Feature, mp:RetiringFeature, mp:aboutFeature, mp:includes, mp:BetaFeature, mp:adds, mp:Service, mp:SandboxCase",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 17.9,
+   "kind": "thinking",
+   "text": "Now I'm querying the graph for affected customers across both incidents. I need accounts that benefit from a subscription active on the start day, where that subscription's product includes the impaired committed feature, and whose live workspace sits in the incident region. I'll check which predicates the ontology provides, starting with hasWorkspace.\n\nI'm checking the remaining predicates I need, homeRegion and includes, and then I'll run the query directly.\n\n"
+  },
+  {
+   "at": 17.9,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?acct ?feat ?ws ?reg WHERE { VALUES ?inc { <incident/INC-0722-37> <incident/INC-0831-45> } ?inc mp:impairs ?feat . ?feat a mp:CommittedFeature . ?acct mp:benefitsFrom ?sub . ?sub mp:includes ?feat . ?acct mp:hasWorkspace ?ws . ?ws a mp:LiveWorkspace . ?ws mp:homeRegion ?reg . ?inc mp:inRegion ?reg . } LIMIT 200"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 9
+  },
+  {
+   "at": 19.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?p ?o WHERE { <account/AC-1001> ?p ?o } LIMIT 100"
+   },
+   "output": "p | o\nmp:billedAs | <billing/50210>\nmp:partyTo | <agreement/AGR-3089>\nmp:partyTo | <agreement/AGR-3001>\nmp:country | AU\nmp:sector | Retail\nmp:lifecycle | L\nmp:accountKind | customer\nmp:recordId | AC-1001\nrdfs:label | Alder Group\nrdf:type | mp:Account\nmp:hasWorkspace | <workspace/t-aldergrou-210>\nmp:benefitsFrom | <subscription/700003>\nmp:benefitsFrom | <subscription/700002>\nmp:benefitsFrom | <subscription/700001>\nrdf:type | mp:Customer\nmp:coverCandidate | <agreement/AGR-3001>\nrdf:type | mp:OwningAccount\nmp:holds | <subscription/700001>\nmp:holds | <subscription/700002>\nmp:holds | <subscription/700003>\nmp:owns | <account/AC-1002>\nmp:owns | <account/AC-1004>\nmp:owns | <account/AC-1005>\nrdf:type | mp:LiveCustomer\n(24 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 19.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?s ?p ?o WHERE { ?s mp:includes ?o . FILTER(?s != <x>) } LIMIT 20"
+   },
+   "output": "s | p | o\n<product/MP-350> |  | <feature/email-alerts>\n<product/MP-350> |  | <feature/mobile-rota>\n<product/MP-350> |  | <feature/web-clock>\n<product/MP-350> |  | <feature/leave-requests>\n<product/MP-350> |  | <feature/staff-profiles>\n<product/MP-350> |  | <feature/shift-publish>\n<product/MP-350> |  | <feature/rota-templates>\n<product/MP-350> |  | <feature/rota-builder>\n<product/MP-300> |  | <feature/rota-builder>\n<product/MP-300> |  | <feature/rota-templates>\n<product/MP-300> |  | <feature/shift-publish>\n<product/MP-300> |  | <feature/staff-profiles>\n<product/MP-300> |  | <feature/leave-requests>\n<product/MP-300> |  | <feature/web-clock>\n<product/MP-300> |  | <feature/mobile-rota>\n<product/MP-300> |  | <feature/email-alerts>\n<product/MP-350> |  | <feature/shift-swaps>\n<product/MP-350> |  | <feature/open-shifts>\n<product/MP-350> |  | <feature/geo-clock>\n<product/MP-350> |  | <feature/push-alerts>\n(20 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 21.3,
+   "kind": "thinking",
+   "text": "I'm pulling the workspace's home region and the subscription's start and end dates from the graph, with the subscription linked to its product and the product to the features it includes. I'll write the query around those date conditions and then list each account's entitlements for the impaired features.\n\n"
+  },
+  {
+   "at": 21.3,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?inc ?acct ?feat ?sub ?prod WHERE { VALUES ?inc { <incident/INC-0722-37> <incident/INC-0831-45> } ?inc mp:impairs ?feat . ?feat a mp:CommittedFeature . ?prod mp:includes ?feat . ?sub mp:forProduct ?prod . ?acct mp:benefitsFrom ?sub . } LIMIT 200"
+   },
+   "output": "inc | acct | feat | sub | prod\n<incident/INC-0722-37> | <account/AC-1149> | <feature/overtime-rules> | <subscription/700264> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1148> | <feature/overtime-rules> | <subscription/700261> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1147> | <feature/overtime-rules> | <subscription/700258> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1145> | <feature/overtime-rules> | <subscription/700253> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1138> | <feature/overtime-rules> | <subscription/700251> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1130> | <feature/overtime-rules> | <subscription/700233> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1119> | <feature/overtime-rules> | <subscription/700208> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1118> | <feature/overtime-rules> | <subscription/700204> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1117> | <feature/overtime-rules> | <subscription/700200> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1116> | <feature/overtime-rules> | <subscription/700198> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1114> | <feature/overtime-rules> | <subscription/700192> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1113> | <feature/overtime-rules> | <subscription/700190> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1111> | <feature/overtime-rules> | <subscription/700186> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1110> | <feature/overtime-rules> | <subscription/700183> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1103> | <feature/overtime-rules> | <subscription/700166> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1102> | <feature/overtime-rules> | <subscription/700160> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1099> | <feature/overtime-rules> | <subscription/700154> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1093> | <feature/overtime-rules> | <subscription/700142> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1088> | <feature/overtime-rules> | <subscription/700140> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1084> | <feature/overtime-rules> | <subscription/700132> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1080> | <feature/overtime-rules> | <subscription/700127> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1079> | <feature/overtime-rules> | <subscription/700126> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1075> | <feature/overtime-rules> | <subscription/700121> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1074> | <feature/overtime-rules> | <subscription/700118> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1070> | <feature/overtime-rules> | <subscription/700110> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1066> | <feature/overtime-rules> | <subscription/700103> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1064> | <feature/overtime-rules> | <subscription/700100> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1054> | <feature/overtime-rules> | <subscription/700073> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1045> | <feature/overtime-rules> | <subscription/700065> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1023> | <feature/overtime-rules> | <subscription/700034> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1018> | <feature/overtime-rules> | <subscription/700028> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1006> | <feature/overtime-rules> | <subscription/700016> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1001> | <feature/overtime-rules> | <subscription/700003> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1149> | <feature/pay-export> | <subscription/700264> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1148> | <feature/pay-export> | <subscription/700261> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1147> | <feature/pay-export> | <subscription/700258> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1145> | <feature/pay-export> | <subscription/700253> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1138> | <feature/pay-export> | <subscription/700251> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1130> | <feature/pay-export> | <subscription/700233> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1119> | <feature/pay-export> | <subscription/700208> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1118> | <feature/pay-export> | <subscription/700204> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1117> | <feature/pay-export> | <subscription/700200> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1116> | <feature/pay-export> | <subscription/700198> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1114> | <feature/pay-export> | <subscription/700192> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1113> | <feature/pay-export> | <subscription/700190> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1111> | <feature/pay-export> | <subscription/700186> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1110> | <feature/pay-export> | <subscription/700183> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1103> | <feature/pay-export> | <subscription/700166> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1102> | <feature/pay-export> | <subscription/700160> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1099> | <feature/pay-export> | <subscription/700154> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1093> | <feature/pay-export> | <subscription/700142> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1088> | <feature/pay-export> | <subscription/700140> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1084> | <feature/pay-export> | <subscription/700132> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1080> | <feature/pay-export> | <subscription/700127> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1079> | <feature/pay-export> | <subscription/700126> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1075> | <feature/pay-export> | <subscription/700121> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1074> | <feature/pay-export> | <subscription/700118> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1070> | <feature/pay-export> | <subscription/700110> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1066> | <feature/pay-export> | <subscription/700103> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1064> | <feature/pay-export> | <subscription/700100> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1054> | <feature/pay-export> | <subscription/700073> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1045> | <feature/pay-export> | <subscription/700065> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1023> | <feature/pay-export> | <subscription/700034> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1018> | <feature/pay-export> | <subscription/700028> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1006> | <feature/pay-export> | <subscription/700016> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1001> | <feature/pay-export> | <subscription/700003> | <product/MX-20>\n<incident/INC-0722-37> | <account/AC-1146> | <feature/hours-cap> | <subscription/700255> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1137> | <feature/hours-cap> | <subscription/700249> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1135> | <feature/hours-cap> | <subscription/700241> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1133> | <feature/hours-cap> | <subscription/700238> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1132> | <feature/hours-cap> | <subscription/700236> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1128> | <feature/hours-cap> | <subscription/700230> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1127> | <feature/hours-cap> | <subscription/700227> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1123> | <feature/hours-cap> | <subscription/700218> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1121> | <feature/hours-cap> | <subscription/700213> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1106> | <feature/hours-cap> | <subscription/700173> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1102> | <feature/hours-cap> | <subscription/700162> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1096> | <feature/hours-cap> | <subscription/700149> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1083> | <feature/hours-cap> | <subscription/700129> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1068> | <feature/hours-cap> | <subscription/700106> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1067> | <feature/hours-cap> | <subscription/700104> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1062> | <feature/hours-cap> | <subscription/700095> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1061> | <feature/hours-cap> | <subscription/700091> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1059> | <feature/hours-cap> | <subscription/700087> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1055> | <feature/hours-cap> | <subscription/700078> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1053> | <feature/hours-cap> | <subscription/700071> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1048> | <feature/hours-cap> | <subscription/700069> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1045> | <feature/hours-cap> | <subscription/700066> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1030> | <feature/hours-cap> | <subscription/700046> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1029> | <feature/hours-cap> | <subscription/700043> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1027> | <feature/hours-cap> | <subscription/700040> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1026> | <feature/hours-cap> | <subscription/700037> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1025> | <feature/hours-cap> | <subscription/700036> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1023> | <feature/hours-cap> | <subscription/700035> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1020> | <feature/hours-cap> | <subscription/700031> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1011> | <feature/hours-cap> | <subscription/700019> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1003> | <feature/hours-cap> | <subscription/700007> | <product/MX-30>\n<incident/INC-0722-37> | <account/AC-1093> | <feature/timesheet-approve> | <subscription/700138> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1092> | <feature/timesheet-approve> | <subscription/700138> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1091> | <feature/timesheet-approve> | <subscription/700138> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1090> | <feature/timesheet-approve> | <subscription/700138> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1089> | <feature/timesheet-approve> | <subscription/700138> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1088> | <feature/timesheet-approve> | <subscription/700138> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1083> | <feature/timesheet-approve> | <subscription/700124> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1082> | <feature/timesheet-approve> | <subscription/700124> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1081> | <feature/timesheet-approve> | <subscription/700124> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1080> | <feature/timesheet-approve> | <subscription/700124> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1079> | <feature/timesheet-approve> | <subscription/700124> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1078> | <feature/timesheet-approve> | <subscription/700119> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1077> | <feature/timesheet-approve> | <subscription/700119> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1076> | <feature/timesheet-approve> | <subscription/700119> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1075> | <feature/timesheet-approve> | <subscription/700119> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1065> | <feature/timesheet-approve> | <subscription/700096> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1067> | <feature/timesheet-approve> | <subscription/700096> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1066> | <feature/timesheet-approve> | <subscription/700096> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1064> | <feature/timesheet-approve> | <subscription/700096> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1063> | <feature/timesheet-approve> | <subscription/700096> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1047> | <feature/timesheet-approve> | <subscription/700064> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1049> | <feature/timesheet-approve> | <subscription/700064> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1051> | <feature/timesheet-approve> | <subscription/700064> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1052> | <feature/timesheet-approve> | <subscription/700064> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1050> | <feature/timesheet-approve> | <subscription/700064> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1048> | <feature/timesheet-approve> | <subscription/700064> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1046> | <feature/timesheet-approve> | <subscription/700064> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1045> | <feature/timesheet-approve> | <subscription/700064> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1041> | <feature/timesheet-approve> | <subscription/700059> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1043> | <feature/timesheet-approve> | <subscription/700059> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1044> | <feature/timesheet-approve> | <subscription/700059> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1042> | <feature/timesheet-approve> | <subscription/700059> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1040> | <feature/timesheet-approve> | <subscription/700059> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1039> | <feature/timesheet-approve> | <subscription/700059> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1038> | <feature/timesheet-approve> | <subscription/700055> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1037> | <feature/timesheet-approve> | <subscription/700055> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1036> | <feature/timesheet-approve> | <subscription/700055> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1035> | <feature/timesheet-approve> | <subscription/700049> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1034> | <feature/timesheet-approve> | <subscription/700049> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1033> | <feature/timesheet-approve> | <subscription/700049> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1032> | <feature/timesheet-approve> | <subscription/700049> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1022> | <feature/timesheet-approve> | <subscription/700029> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1024> | <feature/timesheet-approve> | <subscription/700029> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1026> | <feature/timesheet-approve> | <subscription/700029> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1025> | <feature/timesheet-approve> | <subscription/700029> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1023> | <feature/timesheet-approve> | <subscription/700029> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1021> | <feature/timesheet-approve> | <subscription/700029> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1020> | <feature/timesheet-approve> | <subscription/700029> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1019> | <feature/timesheet-approve> | <subscription/700023> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1018> | <feature/timesheet-approve> | <subscription/700023> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1017> | <feature/timesheet-approve> | <subscription/700023> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1016> | <feature/timesheet-approve> | <subscription/700023> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1013> | <feature/timesheet-approve> | <subscription/700018> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1015> | <feature/timesheet-approve> | <subscription/700018> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1014> | <feature/timesheet-approve> | <subscription/700018> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1012> | <feature/timesheet-approve> | <subscription/700018> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1011> | <feature/timesheet-approve> | <subscription/700018> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1008> | <feature/timesheet-approve> | <subscription/700015> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1010> | <feature/timesheet-approve> | <subscription/700015> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1009> | <feature/timesheet-approve> | <subscription/700015> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1007> | <feature/timesheet-approve> | <subscription/700015> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1006> | <feature/timesheet-approve> | <subscription/700015> | <product/MP-350>\n<incident/INC-0722-37> | <account/AC-1150> | <feature/timesheet-approve> | <subscription/700265> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1134> | <feature/timesheet-approve> | <subscription/700239> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1130> | <feature/timesheet-approve> | <subscription/700232> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1125> | <feature/timesheet-approve> | <subscription/700220> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1122> | <feature/timesheet-approve> | <subscription/700215> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1121> | <feature/timesheet-approve> | <subscription/700211> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1120> | <feature/timesheet-approve> | <subscription/700210> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1116> | <feature/timesheet-approve> | <subscription/700197> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1108> | <feature/timesheet-approve> | <subscription/700178> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1106> | <feature/timesheet-approve> | <subscription/700172> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1104> | <feature/timesheet-approve> | <subscription/700167> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1102> | <feature/timesheet-approve> | <subscription/700159> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1085> | <feature/timesheet-approve> | <subscription/700133> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1084> | <feature/timesheet-approve> | <subscription/700130> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1071> | <feature/timesheet-approve> | <subscription/700111> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1070> | <feature/timesheet-approve> | <subscription/700109> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1055> | <feature/timesheet-approve> | <subscription/700076> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1054> | <feature/timesheet-approve> | <subscription/700072> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1053> | <feature/timesheet-approve> | <subscription/700070> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1031> | <feature/timesheet-approve> | <subscription/700047> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1029> | <feature/timesheet-approve> | <subscription/700042> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1028> | <feature/timesheet-approve> | <subscription/700041> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1027> | <feature/timesheet-approve> | <subscription/700039> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1005> | <feature/timesheet-approve> | <subscription/700013> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1003> | <feature/timesheet-approve> | <subscription/700006> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1002> | <feature/timesheet-approve> | <subscription/700004> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1001> | <feature/timesheet-approve> | <subscription/700001> | <product/MP-300>\n<incident/INC-0722-37> | <account/AC-1149> | <feature/timesheet-approve> | <subscription/700262> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1138> | <feature/timesheet-approve> | <subscription/700250> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1137> | <feature/timesheet-approve> | <subscription/700246> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1136> | <feature/timesheet-approve> | <subscription/700243> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1135> | <feature/timesheet-approve> | <subscription/700240> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1126> | <feature/timesheet-approve> | <subscription/700222> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1123> | <feature/timesheet-approve> | <subscription/700217> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1122> | <feature/timesheet-approve> | <subscription/700214> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1119> | <feature/timesheet-approve> | <subscription/700206> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1118> | <feature/timesheet-approve> | <subscription/700201> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1112> | <feature/timesheet-approve> | <subscription/700187> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1111> | <feature/timesheet-approve> | <subscription/700184> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1109> | <feature/timesheet-approve> | <subscription/700180> | <product/MP-200>\n<incident/INC-0722-37> | <account/AC-1098> | <feature/timesheet-approve> | <subscription/700152> | <product/MP-200>\n(200 rows)",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 21.3,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?ws ?reg WHERE { ?acct mp:hasWorkspace ?ws . ?ws mp:homeRegion ?reg . FILTER(?reg IN (<region/us>, <region/ap>)) } LIMIT 200"
+   },
+   "output": "acct | ws | reg\n<account/AC-1001> | <workspace/t-aldergrou-210> | <region/ap>\n<account/AC-1006> | <workspace/t-ashbygrou-245> | <region/ap>\n<account/AC-1008> | <workspace/t-ashbythis-259> | <region/us>\n<account/AC-1009> | <workspace/t-ashbywill-266> | <region/us>\n<account/AC-1010> | <workspace/t-ashbywain-273> | <region/ap>\n<account/AC-1011> | <workspace/t-barrowgro-280> | <region/us>\n<account/AC-1012> | <workspace/t-barroweas-287> | <region/us>\n<account/AC-1015> | <workspace/t-barrowher-308x> | <region/ap>\n<account/AC-1016> | <workspace/t-bramblegr-315us> | <region/us>\n<account/AC-1016> | <workspace/t-bramblegr-315> | <region/ap>\n<account/AC-1018> | <workspace/t-bramblefo-329> | <region/us>\n<account/AC-1023> | <workspace/t-cedarlomo-364> | <region/us>\n<account/AC-1025> | <workspace/t-cedarbarr-378x> | <region/ap>\n<account/AC-1027> | <workspace/t-corbelgro-392x> | <region/us>\n<account/AC-1027> | <workspace/t-corbelgro-392> | <region/us>\n<account/AC-1028> | <workspace/t-corbelash-399> | <region/ap>\n<account/AC-1031> | <workspace/t-corbelpem-420x> | <region/us>\n<account/AC-1031> | <workspace/t-corbelpem-420> | <region/ap>\n<account/AC-1033> | <workspace/t-dunmoreso-434> | <region/ap>\n<account/AC-1037> | <workspace/t-embercald-462> | <region/us>\n<account/AC-1040> | <workspace/t-fenwickla-483> | <region/us>\n<account/AC-1043> | <workspace/t-fenwicksi-504> | <region/us>\n<account/AC-1044> | <workspace/t-fenwickli-511x> | <region/us>\n<account/AC-1044> | <workspace/t-fenwickli-511> | <region/us>\n<account/AC-1046> | <workspace/t-garnetyar-525> | <region/ap>\n<account/AC-1047> | <workspace/t-garnetthi-532> | <region/us>\n<account/AC-1048> | <workspace/t-garnetyar-539ap> | <region/ap>\n<account/AC-1049> | <workspace/t-garnetlin-546> | <region/us>\n<account/AC-1052> | <workspace/t-garnetkin-567x> | <region/us>\n<account/AC-1052> | <workspace/t-garnetkin-567> | <region/us>\n<account/AC-1053> | <workspace/t-hallamgro-574us> | <region/us>\n<account/AC-1053> | <workspace/t-hallamgro-574> | <region/ap>\n<account/AC-1054> | <workspace/t-hallamupt-581> | <region/us>\n<account/AC-1057> | <workspace/t-hallamwai-602> | <region/ap>\n<account/AC-1059> | <workspace/t-hallamtar-616> | <region/us>\n<account/AC-1060> | <workspace/t-hazelgrou-623> | <region/ap>\n<account/AC-1061> | <workspace/t-hazelalde-630> | <region/us>\n<account/AC-1062> | <workspace/t-hazelalde-637x> | <region/ap>\n<account/AC-1062> | <workspace/t-hazelalde-637> | <region/ap>\n<account/AC-1066> | <workspace/t-ivybridge-665> | <region/us>\n<account/AC-1067> | <workspace/t-ivybridge-672> | <region/us>\n<account/AC-1069> | <workspace/t-kestrelse-686ap> | <region/ap>\n<account/AC-1070> | <workspace/t-kestrello-693x> | <region/us>\n<account/AC-1072> | <workspace/t-larchsadd-707> | <region/ap>\n<account/AC-1073> | <workspace/t-larchrowa-714> | <region/ap>\n<account/AC-1074> | <workspace/t-larchredf-721> | <region/us>\n<account/AC-1077> | <workspace/t-lomondoak-742> | <region/us>\n<account/AC-1078> | <workspace/t-lomondsta-749> | <region/us>\n<account/AC-1080> | <workspace/t-merroworc-763ap> | <region/ap>\n<account/AC-1081> | <workspace/t-merrowtar-770x> | <region/us>\n<account/AC-1081> | <workspace/t-merrowtar-770> | <region/us>\n<account/AC-1082> | <workspace/t-merrowkes-777x> | <region/us>\n<account/AC-1082> | <workspace/t-merrowkes-777> | <region/us>\n<account/AC-1083> | <workspace/t-merroweas-784> | <region/us>\n<account/AC-1089> | <workspace/t-orchardso-826us> | <region/us>\n<account/AC-1093> | <workspace/t-orchardup-854> | <region/ap>\n<account/AC-1094> | <workspace/t-pemberton-861> | <region/us>\n<account/AC-1097> | <workspace/t-pemberton-882x> | <region/us>\n<account/AC-1099> | <workspace/t-tarncareh-896> | <region/ap>\n<account/AC-1101> | <workspace/t-wainwrigh-910ap> | <region/ap>\n<account/AC-1102> | <workspace/t-wainwrigh-917x> | <region/ap>\n<account/AC-1107> | <workspace/t-kestrelst-952x> | <region/us>\n<account/AC-1108> | <workspace/t-sorreltav-959> | <region/ap>\n<account/AC-1111> | <workspace/t-juniperwa-980> | <region/us>\n<account/AC-1112> | <workspace/t-tarnhotel-987x> | <region/ap>\n<account/AC-1114> | <workspace/t-bramblegr-001> | <region/ap>\n<account/AC-1116> | <workspace/t-millbrook-015x> | <region/ap>\n<account/AC-1119> | <workspace/t-calderhom-036> | <region/us>\n<account/AC-1121> | <workspace/t-corbellei-050> | <region/us>\n<account/AC-1122> | <workspace/t-merrowgro-057x> | <region/ap>\n<account/AC-1128> | <workspace/t-emberware-099> | <region/us>\n<account/AC-1132> | <workspace/t-rowanleis-127x> | <region/ap>\n<account/AC-1132> | <workspace/t-rowanleis-127> | <region/us>\n<account/AC-1133> | <workspace/t-millbrook-134> | <region/us>\n<account/AC-1135> | <workspace/t-larchmark-148x> | <region/us>\n<account/AC-1136> | <workspace/t-aldernurs-155ap> | <region/ap>\n<account/AC-1137> | <workspace/t-uptonnurs-162> | <region/us>\n<account/AC-1138> | <workspace/t-fenwickma-169x> | <region/us>\n<account/AC-1138> | <workspace/t-fenwickma-169> | <region/us>\n<account/AC-1145> | <workspace/t-marlpitte-176> | <region/us>\n<account/AC-1146> | <workspace/t-marlpitte-183> | <region/us>\n<account/AC-1150> | <workspace/t-marlpitte-211> | <region/us>\n(82 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 24.0,
+   "kind": "thinking",
+   "text": "I need to check three things at once: whether the subscription is active on both dates, whether the workspace is a live one rather than a sandbox or unplaced, and whether the region matches. The subscription's account may cover the group as a whole, so I'll look at that too. I'm starting to put together a SPARQL query with those filters.\n\nI still need the subscription's date fields, so I'm checking what properties a subscription record actually carries.\n\n"
+  },
+  {
+   "at": 24.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?p ?o WHERE { <subscription/700264> ?p ?o } LIMIT 50"
+   },
+   "output": "p | o\nmp:billingState | A\nmp:startedOn | 2023-03-01\nmp:monthlyFee | 520\nmp:forProduct | <product/MX-20>\nmp:recordId | 700264\nrdf:type | mp:Subscription\nrdf:type | mp:UsableSubscription\nrdf:type | mp:CurrentSubscription\n(8 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 24.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?ws ?p ?o WHERE { <workspace/t-marlpitte-211> ?p ?o } LIMIT 50"
+   },
+   "output": "ws | p | o\n | mp:environment | sandbox\n | mp:homeRegion | <region/us>\n | mp:usesBillingRecord | <billing/51211>\n | mp:recordId | t-marlpitte-211\n | rdfs:label | Marlpit Test 6\n | rdf:type | mp:Workspace\n | mp:workspaceOf | <account/AC-1150>\n | rdf:type | mp:SandboxWorkspace\n(8 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 27.0,
+   "kind": "thinking",
+   "text": "Workspace t-marlpitte-211 is a sandbox, so it gets excluded and I need to filter for live workspaces instead. Subscriptions carry start and end dates, so I can check whether one was active on a given day. I'll also look at whether subscription/700001 actually has an endedOn value.\n\nI'm writing the query so it filters on endedOn as an optional value. For each incident, I'm pulling the impaired committed features, then checking which accounts benefit from a subscription that was active that day and includes those features. From there I'm matching the account's live workspace in the incident's region. I still need to confirm subscriptions actually have end dates, so I'll look for the endedOn predicate.\n\n"
+  },
+  {
+   "at": 27.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?sub ?p ?o WHERE { ?sub a mp:Subscription . ?sub ?p ?o . FILTER(?p IN (mp:endedOn, mp:terminatedOn, mp:endsOn, mp:stoppedOn, mp:billingState)) } LIMIT 200"
+   },
+   "output": "sub | p | o\n<subscription/700265> | mp:billingState | A\n<subscription/700264> | mp:billingState | A\n<subscription/700263> | mp:billingState | C\n<subscription/700263> | mp:endedOn | 2026-04-28\n<subscription/700262> | mp:billingState | A\n<subscription/700261> | mp:billingState | A\n<subscription/700260> | mp:billingState | A\n<subscription/700259> | mp:billingState | A\n<subscription/700258> | mp:billingState | C\n<subscription/700258> | mp:endedOn | 2026-09-28\n<subscription/700257> | mp:billingState | A\n<subscription/700256> | mp:billingState | A\n<subscription/700255> | mp:billingState | A\n<subscription/700254> | mp:billingState | A\n<subscription/700253> | mp:billingState | A\n<subscription/700252> | mp:billingState | A\n<subscription/700251> | mp:billingState | A\n<subscription/700250> | mp:billingState | G\n<subscription/700249> | mp:billingState | C\n<subscription/700249> | mp:endedOn | 2026-01-28\n<subscription/700248> | mp:billingState | C\n<subscription/700248> | mp:endedOn | 2026-01-28\n<subscription/700247> | mp:billingState | C\n<subscription/700247> | mp:endedOn | 2026-01-28\n<subscription/700246> | mp:billingState | C\n<subscription/700246> | mp:endedOn | 2026-01-28\n<subscription/700245> | mp:billingState | C\n<subscription/700245> | mp:endedOn | 2026-04-28\n<subscription/700244> | mp:billingState | C\n<subscription/700244> | mp:endedOn | 2026-04-28\n<subscription/700243> | mp:billingState | A\n<subscription/700242> | mp:billingState | C\n<subscription/700242> | mp:endedOn | 2026-07-31\n<subscription/700241> | mp:billingState | A\n<subscription/700240> | mp:billingState | A\n<subscription/700239> | mp:billingState | S\n<subscription/700238> | mp:billingState | A\n<subscription/700237> | mp:billingState | A\n<subscription/700236> | mp:billingState | A\n<subscription/700235> | mp:billingState | A\n<subscription/700234> | mp:billingState | G\n<subscription/700233> | mp:billingState | A\n<subscription/700232> | mp:billingState | A\n<subscription/700231> | mp:billingState | A\n<subscription/700230> | mp:billingState | A\n<subscription/700229> | mp:billingState | A\n<subscription/700228> | mp:billingState | A\n<subscription/700227> | mp:billingState | A\n<subscription/700226> | mp:billingState | A\n<subscription/700225> | mp:billingState | A\n<subscription/700224> | mp:billingState | A\n<subscription/700223> | mp:billingState | A\n<subscription/700222> | mp:billingState | A\n<subscription/700221> | mp:billingState | A\n<subscription/700220> | mp:billingState | A\n<subscription/700219> | mp:billingState | A\n<subscription/700218> | mp:billingState | A\n<subscription/700217> | mp:billingState | G\n<subscription/700216> | mp:billingState | A\n<subscription/700215> | mp:billingState | A\n<subscription/700214> | mp:billingState | C\n<subscription/700214> | mp:endedOn | 2026-07-31\n<subscription/700213> | mp:billingState | A\n<subscription/700212> | mp:billingState | A\n<subscription/700211> | mp:billingState | A\n<subscription/700210> | mp:billingState | S\n<subscription/700209> | mp:billingState | C\n<subscription/700209> | mp:endedOn | 2026-05-28\n<subscription/700208> | mp:billingState | A\n<subscription/700207> | mp:billingState | A\n<subscription/700206> | mp:billingState | A\n<subscription/700205> | mp:billingState | C\n<subscription/700205> | mp:endedOn | 2026-07-31\n<subscription/700204> | mp:billingState | A\n<subscription/700203> | mp:billingState | A\n<subscription/700202> | mp:billingState | A\n<subscription/700201> | mp:billingState | A\n<subscription/700200> | mp:billingState | A\n<subscription/700199> | mp:billingState | A\n<subscription/700198> | mp:billingState | A\n<subscription/700197> | mp:billingState | G\n<subscription/700196> | mp:billingState | C\n<subscription/700196> | mp:endedOn | 2026-04-28\n<subscription/700195> | mp:billingState | A\n<subscription/700194> | mp:billingState | A\n<subscription/700193> | mp:billingState | A\n<subscription/700192> | mp:billingState | A\n<subscription/700191> | mp:billingState | A\n<subscription/700190> | mp:billingState | A\n<subscription/700189> | mp:billingState | A\n<subscription/700188> | mp:billingState | A\n<subscription/700187> | mp:billingState | A\n<subscription/700186> | mp:billingState | C\n<subscription/700186> | mp:endedOn | 2026-03-28\n<subscription/700185> | mp:billingState | C\n<subscription/700185> | mp:endedOn | 2026-08-28\n<subscription/700184> | mp:billingState | A\n<subscription/700183> | mp:billingState | A\n<subscription/700182> | mp:billingState | G\n<subscription/700181> | mp:billingState | A\n<subscription/700180> | mp:billingState | A\n<subscription/700179> | mp:billingState | A\n<subscription/700178> | mp:billingState | A\n<subscription/700177> | mp:billingState | A\n<subscription/700176> | mp:billingState | A\n<subscription/700175> | mp:billingState | C\n<subscription/700175> | mp:endedOn | 2026-05-28\n<subscription/700174> | mp:billingState | C\n<subscription/700174> | mp:endedOn | 2026-05-28\n<subscription/700173> | mp:billingState | C\n<subscription/700173> | mp:endedOn | 2026-05-28\n<subscription/700172> | mp:billingState | C\n<subscription/700172> | mp:endedOn | 2026-05-28\n<subscription/700171> | mp:billingState | A\n<subscription/700170> | mp:billingState | A\n<subscription/700169> | mp:billingState | A\n<subscription/700168> | mp:billingState | A\n<subscription/700167> | mp:billingState | A\n<subscription/700166> | mp:billingState | A\n<subscription/700165> | mp:billingState | A\n<subscription/700164> | mp:billingState | A\n<subscription/700163> | mp:billingState | A\n<subscription/700162> | mp:billingState | S\n<subscription/700161> | mp:billingState | A\n<subscription/700160> | mp:billingState | C\n<subscription/700160> | mp:endedOn | 2026-02-28\n<subscription/700159> | mp:billingState | A\n<subscription/700158> | mp:billingState | A\n<subscription/700157> | mp:billingState | A\n<subscription/700156> | mp:billingState | G\n<subscription/700155> | mp:billingState | A\n<subscription/700154> | mp:billingState | C\n<subscription/700154> | mp:endedOn | 2026-02-28\n<subscription/700153> | mp:billingState | A\n<subscription/700152> | mp:billingState | A\n<subscription/700151> | mp:billingState | A\n<subscription/700150> | mp:billingState | G\n<subscription/700149> | mp:billingState | A\n<subscription/700148> | mp:billingState | A\n<subscription/700147> | mp:billingState | A\n<subscription/700146> | mp:billingState | G\n<subscription/700145> | mp:billingState | A\n<subscription/700144> | mp:billingState | A\n<subscription/700143> | mp:billingState | A\n<subscription/700142> | mp:billingState | C\n<subscription/700142> | mp:endedOn | 2026-06-28\n<subscription/700141> | mp:billingState | A\n<subscription/700140> | mp:billingState | A\n<subscription/700139> | mp:billingState | C\n<subscription/700139> | mp:endedOn | 2026-02-28\n<subscription/700138> | mp:billingState | A\n<subscription/700137> | mp:billingState | A\n<subscription/700136> | mp:billingState | A\n<subscription/700135> | mp:billingState | G\n<subscription/700134> | mp:billingState | S\n<subscription/700133> | mp:billingState | A\n<subscription/700132> | mp:billingState | A\n<subscription/700131> | mp:billingState | A\n<subscription/700130> | mp:billingState | A\n<subscription/700129> | mp:billingState | A\n<subscription/700128> | mp:billingState | A\n<subscription/700127> | mp:billingState | A\n<subscription/700126> | mp:billingState | A\n<subscription/700125> | mp:billingState | A\n<subscription/700124> | mp:billingState | A\n<subscription/700123> | mp:billingState | A\n<subscription/700122> | mp:billingState | A\n<subscription/700121> | mp:billingState | A\n<subscription/700120> | mp:billingState | A\n<subscription/700119> | mp:billingState | A\n<subscription/700118> | mp:billingState | A\n<subscription/700117> | mp:billingState | A\n<subscription/700116> | mp:billingState | G\n<subscription/700115> | mp:billingState | A\n<subscription/700114> | mp:billingState | A\n<subscription/700113> | mp:billingState | A\n<subscription/700112> | mp:billingState | A\n<subscription/700111> | mp:billingState | A\n<subscription/700110> | mp:billingState | A\n<subscription/700109> | mp:billingState | A\n<subscription/700108> | mp:billingState | C\n<subscription/700108> | mp:endedOn | 2026-07-31\n<subscription/700107> | mp:billingState | A\n<subscription/700106> | mp:billingState | A\n<subscription/700105> | mp:billingState | A\n<subscription/700104> | mp:billingState | A\n<subscription/700103> | mp:billingState | A\n<subscription/700102> | mp:billingState | A\n<subscription/700101> | mp:billingState | C\n<subscription/700101> | mp:endedOn | 2026-09-28\n<subscription/700100> | mp:billingState | A\n<subscription/700099> | mp:billingState | A\n<subscription/700098> | mp:billingState | A\n<subscription/700097> | mp:billingState | A\n<subscription/700096> | mp:billingState | A\n<subscription/700095> | mp:billingState | A\n<subscription/700094> | mp:billingState | G\n<subscription/700093> | mp:billingState | A\n<subscription/700092> | mp:billingState | C\n<subscription/700092> | mp:endedOn | 2026-07-28\n(200 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 31.6,
+   "kind": "thinking",
+   "text": "I'm working out the full computation in SPARQL, with a day filter that checks start and end dates for each incident. I'm writing one query that puts both incident days into a VALUES clause and selects the matching incidents and accounts.\n\nThe query is continuing with the same two-incident VALUES setup, now checking which committed features each incident impairs and which accounts benefit from products that include them. I'm also adding a start-date check and an optional end-date check against that day, then requiring a live workspace in the matching region. Since the dates may be typed or plain strings, I'm planning to wrap both sides in STR() before comparing them.\n\nI'm checking that the incident regions line up with the query, so the US incident pairs with the US region and the AP incident with the AP region.\n\n"
+  },
+  {
+   "at": 31.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?inc ?acct WHERE {\n VALUES (?inc ?day ?reg) { (<incident/INC-0722-37> \"2026-07-22\" <region/us>) (<incident/INC-0831-45> \"2026-08-31\" <region/ap>) }\n ?inc mp:impairs ?feat . ?feat a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?sub . ?sub mp:forProduct ?prod . ?prod mp:includes ?feat .\n ?sub mp:startedOn ?s . FILTER(STR(?s) <= ?day)\n OPTIONAL { ?sub mp:endedOn ?e }\n FILTER(!BOUND(?e) || STR(?e) >= ?day)\n ?acct mp:hasWorkspace ?ws . ?ws a mp:LiveWorkspace . ?ws mp:homeRegion ?reg .\n FILTER(?reg = ?reg2)\n} LIMIT 200"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 168
+  },
+  {
+   "at": 33.8,
+   "kind": "thinking",
+   "text": "I caught a mistake in my filter: it referenced ?reg2, which is never bound. The right move is to drop that comparison and bind ?reg through VALUES, joining it to ?ws homeRegion instead.\n\n"
+  },
+  {
+   "at": 33.9,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?inc ?acct WHERE {\n VALUES (?inc ?day ?reg) { (<incident/INC-0722-37> \"2026-07-22\" <region/us>) (<incident/INC-0831-45> \"2026-08-31\" <region/ap>) }\n ?inc mp:impairs ?feat . ?feat a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?sub . ?sub mp:forProduct ?prod . ?prod mp:includes ?feat .\n ?sub mp:startedOn ?s . FILTER(STR(?s) <= ?day)\n OPTIONAL { ?sub mp:endedOn ?e }\n FILTER(!BOUND(?e) || STR(?e) >= ?day)\n ?acct mp:hasWorkspace ?ws . ?ws a mp:LiveWorkspace . ?ws mp:homeRegion ?reg .\n} LIMIT 200"
+   },
+   "output": "inc | acct\n<incident/INC-0831-45> | <account/AC-1001>\n<incident/INC-0831-45> | <account/AC-1006>\n<incident/INC-0722-37> | <account/AC-1008>\n<incident/INC-0722-37> | <account/AC-1009>\n<incident/INC-0831-45> | <account/AC-1010>\n<incident/INC-0722-37> | <account/AC-1011>\n<incident/INC-0722-37> | <account/AC-1012>\n<incident/INC-0831-45> | <account/AC-1016>\n<incident/INC-0722-37> | <account/AC-1016>\n<incident/INC-0722-37> | <account/AC-1018>\n<incident/INC-0722-37> | <account/AC-1023>\n<incident/INC-0722-37> | <account/AC-1027>\n<incident/INC-0831-45> | <account/AC-1028>\n<incident/INC-0831-45> | <account/AC-1031>\n<incident/INC-0831-45> | <account/AC-1033>\n<incident/INC-0722-37> | <account/AC-1037>\n<incident/INC-0722-37> | <account/AC-1040>\n<incident/INC-0722-37> | <account/AC-1043>\n<incident/INC-0722-37> | <account/AC-1044>\n<incident/INC-0831-45> | <account/AC-1046>\n<incident/INC-0722-37> | <account/AC-1047>\n<incident/INC-0831-45> | <account/AC-1048>\n<incident/INC-0722-37> | <account/AC-1049>\n<incident/INC-0722-37> | <account/AC-1052>\n<incident/INC-0831-45> | <account/AC-1053>\n<incident/INC-0722-37> | <account/AC-1053>\n<incident/INC-0722-37> | <account/AC-1054>\n<incident/INC-0831-45> | <account/AC-1057>\n<incident/INC-0722-37> | <account/AC-1059>\n<incident/INC-0831-45> | <account/AC-1060>\n<incident/INC-0722-37> | <account/AC-1061>\n<incident/INC-0831-45> | <account/AC-1062>\n<incident/INC-0722-37> | <account/AC-1066>\n<incident/INC-0722-37> | <account/AC-1067>\n<incident/INC-0831-45> | <account/AC-1069>\n<incident/INC-0831-45> | <account/AC-1072>\n<incident/INC-0831-45> | <account/AC-1073>\n<incident/INC-0722-37> | <account/AC-1074>\n<incident/INC-0722-37> | <account/AC-1077>\n<incident/INC-0722-37> | <account/AC-1078>\n<incident/INC-0831-45> | <account/AC-1080>\n<incident/INC-0722-37> | <account/AC-1081>\n<incident/INC-0722-37> | <account/AC-1082>\n<incident/INC-0722-37> | <account/AC-1083>\n<incident/INC-0722-37> | <account/AC-1089>\n<incident/INC-0831-45> | <account/AC-1093>\n<incident/INC-0722-37> | <account/AC-1094>\n<incident/INC-0831-45> | <account/AC-1099>\n<incident/INC-0831-45> | <account/AC-1101>\n<incident/INC-0831-45> | <account/AC-1108>\n<incident/INC-0722-37> | <account/AC-1111>\n<incident/INC-0831-45> | <account/AC-1114>\n<incident/INC-0722-37> | <account/AC-1119>\n<incident/INC-0722-37> | <account/AC-1121>\n<incident/INC-0722-37> | <account/AC-1128>\n<incident/INC-0722-37> | <account/AC-1132>\n<incident/INC-0722-37> | <account/AC-1133>\n<incident/INC-0831-45> | <account/AC-1136>\n<incident/INC-0722-37> | <account/AC-1138>\n(59 rows)",
+   "failed": false,
+   "ms": 157
+  },
+  {
+   "at": 36.9,
+   "kind": "thinking",
+   "text": "I'm checking the VALUES-bound region join against the homeRegion pattern, and I think it works since the variable is bound per row. The subscription window needs to cover the day in question, and I'm also wondering whether a cancelled billing state could still carry an end date that affects the match.\n\nI'm now checking whether the subscription states other than active, like suspended or grace, would change the match, since the benefitsFrom definition only says \"active that day.\" I'll look up the UsableSubscription and CurrentSubscription concepts to see if the types restrict it.\n\n"
+  },
+  {
+   "at": 36.9,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "UsableSubscription"
+   },
+   "output": "## mp:UsableSubscription: Usable subscription\nAlso called: active subscription\nActive (A), in grace (G) or cancelled (C), so not suspended (S). It is active on a day when it is usable, startedOn <= day, and day <= endedOn if there is one. Only the latest state is kept, so apply it to any date.\nPolicy: CP-13\nIs a kind of: mp:Subscription\nProperties from it: none declared\nLeads to: mp:Subscription\nWorked out from: mp:CancelledSubscription, mp:CurrentSubscription, mp:GraceSubscription\n\n## mp:CancelledSubscription: Cancelled subscription\nStill usable up to and including its end date.\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:Subscription: Subscription\nKinds of it: mp:SuspendedSubscription, mp:UsableSubscription\nProperties from it: mp:forProduct\nProperties pointing to it: mp:benefitsFrom (CP-12), mp:hasSubscription\nWorked out from: mp:SuspendedSubscription, mp:UsableSubscription (CP-13)\n\n## mp:CurrentSubscription: Current subscription\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:hasSubscription: has subscription\nLinks: mp:BillingRecord -> mp:Subscription\nExample: <billing/51211> mp:hasSubscription <subscription/700265>\nLeads to: mp:holds\n\nOther matches: mp:SuspendedSubscription, mp:GraceSubscription, mp:endedOn, mp:benefitsFrom, mp:holds, mp:CalculateCredit",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 36.9,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "LiveWorkspace"
+   },
+   "output": "## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:environment\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:SandboxWorkspace: Sandbox workspace\nAlso called: test workspace, trial workspace\nNever counts for incident impact or response targets.\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:SandboxCase (CP-25), mp:Workspace\nWorked out from: mp:environment\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:hasWorkspace: has workspace\nLinks: mp:Account -> mp:Workspace\nReverse: mp:workspaceOf\nExample: <account/AC-1001> mp:hasWorkspace <workspace/t-aldergrou-210>\nLeads to: mp:workspaceOf\nWorked out from: mp:billedAs, mp:workspaceOf, mp:workspaceOn\nUsed by procedures: mp:FindAffectedCustomers\n\nOther matches: mp:workspaceOf, mp:workspaceOn, mp:UnplacedWorkspace, mp:FindAffectedCustomers, mp:CalculateUptime, mp:lifecycle, mp:Customer, mp:SandboxCase",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 39.8,
+   "kind": "thinking",
+   "text": "I'm noting that suspended (S) subscriptions aren't usable, and my query was missing that exclusion. I'll add a filter so billingState isn't S. I also need to check that group-wide benefitsFrom subscriptions, including held ones and the owning account's, are covered, and whether the account is a LiveCustomer.\n\nI'm checking whether the customer-type requirement matters, since the affected definition doesn't mention it. I'll keep the current setup but confirm the accounts are customers, then rerun the query with the billingState filter and pull lifecycle and accountKind.\n\n"
+  },
+  {
+   "at": 40.0,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?inc ?acct WHERE {\n VALUES (?inc ?day ?reg) { (<incident/INC-0722-37> \"2026-07-22\" <region/us>) (<incident/INC-0831-45> \"2026-08-31\" <region/ap>) }\n ?inc mp:impairs ?feat . ?feat a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?sub . ?sub mp:forProduct ?prod . ?prod mp:includes ?feat .\n ?sub a mp:UsableSubscription .\n ?sub mp:startedOn ?s . FILTER(STR(?s) <= ?day)\n OPTIONAL { ?sub mp:endedOn ?e }\n FILTER(!BOUND(?e) || STR(?e) >= ?day)\n ?acct mp:hasWorkspace ?ws . ?ws a mp:LiveWorkspace . ?ws mp:homeRegion ?reg .\n} ORDER BY ?inc ?acct LIMIT 200"
+   },
+   "output": "inc | acct\n<incident/INC-0722-37> | <account/AC-1008>\n<incident/INC-0722-37> | <account/AC-1009>\n<incident/INC-0722-37> | <account/AC-1011>\n<incident/INC-0722-37> | <account/AC-1012>\n<incident/INC-0722-37> | <account/AC-1016>\n<incident/INC-0722-37> | <account/AC-1018>\n<incident/INC-0722-37> | <account/AC-1023>\n<incident/INC-0722-37> | <account/AC-1027>\n<incident/INC-0722-37> | <account/AC-1037>\n<incident/INC-0722-37> | <account/AC-1040>\n<incident/INC-0722-37> | <account/AC-1043>\n<incident/INC-0722-37> | <account/AC-1044>\n<incident/INC-0722-37> | <account/AC-1047>\n<incident/INC-0722-37> | <account/AC-1049>\n<incident/INC-0722-37> | <account/AC-1052>\n<incident/INC-0722-37> | <account/AC-1053>\n<incident/INC-0722-37> | <account/AC-1054>\n<incident/INC-0722-37> | <account/AC-1059>\n<incident/INC-0722-37> | <account/AC-1061>\n<incident/INC-0722-37> | <account/AC-1066>\n<incident/INC-0722-37> | <account/AC-1067>\n<incident/INC-0722-37> | <account/AC-1074>\n<incident/INC-0722-37> | <account/AC-1077>\n<incident/INC-0722-37> | <account/AC-1078>\n<incident/INC-0722-37> | <account/AC-1081>\n<incident/INC-0722-37> | <account/AC-1082>\n<incident/INC-0722-37> | <account/AC-1083>\n<incident/INC-0722-37> | <account/AC-1089>\n<incident/INC-0722-37> | <account/AC-1094>\n<incident/INC-0722-37> | <account/AC-1111>\n<incident/INC-0722-37> | <account/AC-1119>\n<incident/INC-0722-37> | <account/AC-1121>\n<incident/INC-0722-37> | <account/AC-1128>\n<incident/INC-0722-37> | <account/AC-1132>\n<incident/INC-0722-37> | <account/AC-1133>\n<incident/INC-0722-37> | <account/AC-1138>\n<incident/INC-0831-45> | <account/AC-1001>\n<incident/INC-0831-45> | <account/AC-1006>\n<incident/INC-0831-45> | <account/AC-1010>\n<incident/INC-0831-45> | <account/AC-1016>\n<incident/INC-0831-45> | <account/AC-1028>\n<incident/INC-0831-45> | <account/AC-1031>\n<incident/INC-0831-45> | <account/AC-1033>\n<incident/INC-0831-45> | <account/AC-1046>\n<incident/INC-0831-45> | <account/AC-1048>\n<incident/INC-0831-45> | <account/AC-1053>\n<incident/INC-0831-45> | <account/AC-1057>\n<incident/INC-0831-45> | <account/AC-1060>\n<incident/INC-0831-45> | <account/AC-1062>\n<incident/INC-0831-45> | <account/AC-1069>\n<incident/INC-0831-45> | <account/AC-1072>\n<incident/INC-0831-45> | <account/AC-1073>\n<incident/INC-0831-45> | <account/AC-1080>\n<incident/INC-0831-45> | <account/AC-1093>\n<incident/INC-0831-45> | <account/AC-1099>\n<incident/INC-0831-45> | <account/AC-1101>\n<incident/INC-0831-45> | <account/AC-1108>\n<incident/INC-0831-45> | <account/AC-1114>\n<incident/INC-0831-45> | <account/AC-1136>\n(59 rows)",
+   "failed": false,
+   "ms": 216
+  },
+  {
+   "at": 44.4,
+   "kind": "thinking",
+   "text": "I'm checking whether the count of 59 rows still holds, and it does, but the membership seems to have shifted. I'm comparing the earlier 0722 list against this one to see which entries differ.\n\nI'm confirming the 0831 list matches the earlier one, so no accounts were dropped from the group. Next I'll check whether these accounts are all live customers, and dedupe them across incidents to get the unique set.\n\n"
+  },
+  {
+   "at": 44.6,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?acct ?kind ?lc WHERE {\n VALUES (?inc ?day ?reg) { (<incident/INC-0722-37> \"2026-07-22\" <region/us>) (<incident/INC-0831-45> \"2026-08-31\" <region/ap>) }\n ?inc mp:impairs ?feat . ?feat a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?sub . ?sub mp:forProduct ?prod . ?prod mp:includes ?feat .\n ?sub a mp:UsableSubscription .\n ?sub mp:startedOn ?s . FILTER(STR(?s) <= ?day)\n OPTIONAL { ?sub mp:endedOn ?e }\n FILTER(!BOUND(?e) || STR(?e) >= ?day)\n ?acct mp:hasWorkspace ?ws . ?ws a mp:LiveWorkspace . ?ws mp:homeRegion ?reg .\n OPTIONAL { ?acct mp:accountKind ?kind } OPTIONAL { ?acct mp:lifecycle ?lc }\n} ORDER BY ?acct LIMIT 200"
+   },
+   "output": "acct | kind | lc\n<account/AC-1001> | customer | L\n<account/AC-1006> | customer | L\n<account/AC-1008> | customer | L\n<account/AC-1009> | customer | L\n<account/AC-1010> | customer | L\n<account/AC-1011> | customer | L\n<account/AC-1012> | customer | L\n<account/AC-1016> | customer | L\n<account/AC-1018> | customer | L\n<account/AC-1023> | customer | L\n<account/AC-1027> | customer | L\n<account/AC-1028> | customer | L\n<account/AC-1031> | customer | L\n<account/AC-1033> | customer | L\n<account/AC-1037> | customer | W\n<account/AC-1040> | customer | L\n<account/AC-1043> | customer | L\n<account/AC-1044> | customer | L\n<account/AC-1046> | customer | L\n<account/AC-1047> | customer | L\n<account/AC-1048> | customer | L\n<account/AC-1049> | customer | L\n<account/AC-1052> | customer | L\n<account/AC-1053> | customer | L\n<account/AC-1054> | customer | L\n<account/AC-1057> | customer | L\n<account/AC-1059> | customer | L\n<account/AC-1060> | customer | L\n<account/AC-1061> | customer | L\n<account/AC-1062> | customer | L\n<account/AC-1066> | customer | W\n<account/AC-1067> | customer | L\n<account/AC-1069> | customer | L\n<account/AC-1072> | customer | L\n<account/AC-1073> | customer | W\n<account/AC-1074> | customer | L\n<account/AC-1077> | customer | W\n<account/AC-1078> | customer | L\n<account/AC-1080> | customer | L\n<account/AC-1081> | customer | L\n<account/AC-1082> | customer | L\n<account/AC-1083> | customer | L\n<account/AC-1089> | customer | L\n<account/AC-1093> | customer | L\n<account/AC-1094> | customer | L\n<account/AC-1099> | customer | L\n<account/AC-1101> | customer | L\n<account/AC-1108> | customer | L\n<account/AC-1111> | customer | L\n<account/AC-1114> | customer | W\n<account/AC-1119> | customer | L\n<account/AC-1121> | customer | L\n<account/AC-1128> | customer | L\n<account/AC-1132> | customer | L\n<account/AC-1133> | customer | W\n<account/AC-1136> | customer | L\n<account/AC-1138> | customer | L\n(57 rows)",
+   "failed": false,
+   "ms": 223
+  },
+  {
+   "at": 50.5,
+   "kind": "thinking",
+   "text": "I'm treating the winding-down accounts as customers too, so the total is the 0722 list of 36 plus the 0831 list of 23, minus whatever overlaps. Next I'll list the 0831 accounts to check which ones are already counted.\n\nI'm checking the 0831 accounts against the 0722 list one by one, and only 1016 and 1053 turn up in both. That gives an overlap of 2, so the union is 36 + 23 \u2212 2 = 57. Next I'll pull together the full list of 57 IDs.\n\nI'm reading the ID list back against the count to make sure it adds up to 57 with no duplicates.\n\n"
+  },
+  {
+   "at": 50.5,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1001",
+    "AC-1006",
+    "AC-1008",
+    "AC-1009",
+    "AC-1010",
+    "AC-1011",
+    "AC-1012",
+    "AC-1016",
+    "AC-1018",
+    "AC-1023",
+    "AC-1027",
+    "AC-1028",
+    "AC-1031",
+    "AC-1033",
+    "AC-1037",
+    "AC-1040",
+    "AC-1043",
+    "AC-1044",
+    "AC-1046",
+    "AC-1047",
+    "AC-1048",
+    "AC-1049",
+    "AC-1052",
+    "AC-1053",
+    "AC-1054",
+    "AC-1057",
+    "AC-1059",
+    "AC-1060",
+    "AC-1061",
+    "AC-1062",
+    "AC-1066",
+    "AC-1067",
+    "AC-1069",
+    "AC-1072",
+    "AC-1073",
+    "AC-1074",
+    "AC-1077",
+    "AC-1078",
+    "AC-1080",
+    "AC-1081",
+    "AC-1082",
+    "AC-1083",
+    "AC-1089",
+    "AC-1093",
+    "AC-1094",
+    "AC-1099",
+    "AC-1101",
+    "AC-1108",
+    "AC-1111",
+    "AC-1114",
+    "AC-1119",
+    "AC-1121",
+    "AC-1128",
+    "AC-1132",
+    "AC-1133",
+    "AC-1136",
+    "AC-1138"
+   ],
+   "number": 57,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "Major incidents are CriticalOutages (outage on a tier-1 service, directly or via the dependency chain) lasting at least 60 minutes; slowdowns are excluded. Among the July\u2013September 2026 incidents, that leaves INC-0722-37 (event queue down, us, 120 min) and INC-0831-45 (staff directory down, ap, 70 min). Affected customers are those with a usable subscription, active on the incident start day, whose product includes a committed feature impaired by the incident, and a live workspace homed in the incident's region; this gives 57 distinct accounts, all customers."
+  }
+ ],
+ "calls": 16,
+ "usd": 0.013759,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 34,
+  "cache_write": 41116,
+  "cache_read": 359541,
+  "output": 10042
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 50.5
+}

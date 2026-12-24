@@ -1,0 +1,270 @@
+{
+ "qid": "retire2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "54f1b34f901f",
+ "tag": "main-ambiguity/retire2/E/1",
+ "setup": "E",
+ "world": "ambiguity",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "This is for the Account Management team, so use Account Management's definitions. Which British customers were given short notice of two or more feature retirements? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1005",
+   "AC-1013",
+   "AC-1017",
+   "AC-1019",
+   "AC-1022",
+   "AC-1024",
+   "AC-1029",
+   "AC-1036",
+   "AC-1038",
+   "AC-1039",
+   "AC-1042",
+   "AC-1045",
+   "AC-1048",
+   "AC-1055",
+   "AC-1063",
+   "AC-1065",
+   "AC-1070",
+   "AC-1071",
+   "AC-1075",
+   "AC-1080",
+   "AC-1084",
+   "AC-1085",
+   "AC-1087",
+   "AC-1089",
+   "AC-1102",
+   "AC-1116",
+   "AC-1130"
+  ],
+  "number": 27,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "Using Account Management's definitions (TM-10 live customers, GB as British, TM-12 short notice = fewer than 120 days from announcement to retirement, and the replacement exception), four retirements fall short: legacy-feed (84 days), sms-alerts (118), bulk-import (88) and doc-vault (109); absence-trends, rota-templates and legacy-csv are at 120+ days. I counted entitlement on each announcement day via benefits_from, removed legacy-feed and sms-alerts notice where the customer already held the named replacement, and kept GB live accounts with at least two owed short-notice retirements. That gives 27 accounts, most of which are owed bulk-import and doc-vault notice."
+ },
+ "steps": [
+  {
+   "at": 1.5,
+   "kind": "thinking",
+   "text": "I'm going to look up a few key terms first: \"Account Management,\" \"short notice,\" \"feature retirement,\" and \"British customers.\"\n\n"
+  },
+  {
+   "at": 1.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "short notice feature retirement"
+   },
+   "output": "## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\n## Guide: Short notice (Account Management)\nAlso called: short notice, Account Management short notice\nTo Account Management, this means fewer than 120 days between announcing a feature's retirement and the retirement date, whatever the customer's service class. The exception for a customer already entitled to the replacement still applies. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-12\n\n## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\n## Guide: Last day to give notice (Account Management)\nAlso called: last day to give notice, Account Management last day to give notice\nTo Account Management, this means 14 days earlier than the shared rule gives, to leave time for paperwork. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-11\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\nOther matches: protected_windows, committed_features, service_impairs, benefits_from, Affected customer (Product), incident_impairs, product_includes, Find who an incident affected, support_affected_customers",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 1.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Account Management British customer"
+   },
+   "output": "## View account_management_customers\nAlso called: customer, Account Management customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nWorked out from: customers (CP-01)\n\n## Guide: Short notice (Account Management)\nAlso called: short notice, Account Management short notice\nTo Account Management, this means fewer than 120 days between announcing a feature's retirement and the retirement date, whatever the customer's service class. The exception for a customer already entitled to the replacement still applies. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-12\n\n## Guide: Last day to give notice (Account Management)\nAlso called: last day to give notice, Account Management last day to give notice\nTo Account Management, this means 14 days earlier than the shared rule gives, to leave time for paperwork. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-11\n\n## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: account_management_customers (TM-10), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30), support_affected_customers (TM-04)\n\n## View finance_customers\nAlso called: customer, Finance customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nColumns: acct_id\nWorked out from: finance_active_subscriptions (TM-02)\n\nOther matches: customer_cases, accounts_above, account_workspaces, benefits_from, Find the governing agreement, cover_candidates, Calculate a service credit, support_affected_customers, Affected customer (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 1.5,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "prod_retirements"
+   },
+   "output": "## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\n## Guide: Short notice (Account Management)\nAlso called: short notice, Account Management short notice\nTo Account Management, this means fewer than 120 days between announcing a feature's retirement and the retirement date, whatever the customer's service class. The exception for a customer already entitled to the replacement still applies. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-12",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.6,
+   "kind": "thinking",
+   "text": "I need to confirm whether \"British\" customers map to country UK, and find out how that value is actually stored. Customers come from the live-only account_management_customers table, and entitlement comes from the benefits_from view. I'll look up benefits_from, the retirement table, and the country values.\n\n"
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "benefits_from"
+   },
+   "output": "## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\nOther matches: Calculate a service credit, customer_cases, Find the governing agreement, master_agreements",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_retirements"
+   },
+   "output": "feature_key | announced_on | retires_on | replaced_by\nlegacy-csv | 2026-09-14 | 2027-01-31 | rest-api\nlegacy-feed | 2026-10-05 | 2026-12-28 | custom-reports\nsms-alerts | 2026-10-19 | 2027-02-14 | push-alerts\nrota-templates | 2026-08-03 | 2026-12-31 | multi-site\nbulk-import | 2026-11-02 | 2027-01-29 | \nabsence-trends | 2026-07-20 | 2026-12-31 | group-insights\ndoc-vault | 2026-09-28 | 2027-01-15 | \n(7 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT country, lifecycle_cd, COUNT(*) FROM crm_accounts GROUP BY country, lifecycle_cd"
+   },
+   "output": "country | lifecycle_cd | COUNT(*)\nAU | L | 14\nAU | P | 1\nAU | W | 1\nCA | L | 8\nCA | W | 1\nDE | L | 20\nDE | P | 1\nDE | W | 3\nGB | L | 48\nGB | P | 1\nGB | W | 2\nGB | X | 1\nIE | L | 9\nNL | L | 6\nSG | L | 5\nSG | P | 1\nSG | W | 1\nUS | L | 27\nUS | W | 3\nUS | X | 1\n(20 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 8.4,
+   "kind": "thinking",
+   "text": "I'm confirming that British customers map to the GB country and that only the customers in account_management_customers are in scope. Next I need entitlement as of the announcement day, checking the product_includes links and which subscriptions are usable under the CP-13 rules. I'm also checking whether each retirement falls under 120 days' notice, starting with legacy-csv's 139-day window.\n\nChecking the remaining retirements against the 120-day threshold: sms-alerts (118 days) and doc-vault (109 days) fall under it, along with legacy-feed (84) and bulk-import (88). Only legacy-feed and sms-alerts have a named replacement that the customer may already be entitled to, so those are the cases I need to verify against the entitlement data.\n\nI'm checking the entitlement data next, starting with the product_includes links and the benefits_from view for the relevant features and SKUs, to see which customers were entitled on the announcement day.\n\n"
+  },
+  {
+   "at": 8.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT sku, feature_key FROM product_includes WHERE feature_key IN ('legacy-feed','sms-alerts','bulk-import','doc-vault','custom-reports','push-alerts')"
+   },
+   "output": "sku | feature_key\nMP-200 | push-alerts\nMP-300 | push-alerts\nMP-350 | push-alerts\nMP-200 | sms-alerts\nMP-300 | sms-alerts\nMP-350 | sms-alerts\nMP-200 | doc-vault\nMP-300 | doc-vault\nMP-350 | doc-vault\nMP-300 | bulk-import\nMP-350 | bulk-import\nMX-40 | legacy-feed\nMX-50 | custom-reports\nMX-55 | custom-reports\n(14 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 8.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT b.acct_id, b.sub_no, b.sku, b.start_date, b.end_date, b.own, c.country, c.lifecycle_cd FROM benefits_from b JOIN crm_accounts c ON c.acct_id=b.acct_id WHERE c.country='GB'"
+   },
+   "output": "acct_id | sub_no | sku | start_date | end_date | own | country | lifecycle_cd\nAC-1005 | 700012 | MP-200 | 2023-01-01 | 2026-06-30 | 1 | GB | L\nAC-1005 | 700013 | MP-300 | 2026-07-01 |  | 1 | GB | L\nAC-1005 | 700014 | MX-10 | 2024-04-01 |  | 1 | GB | L\nAC-1022 | 700032 | MX-50 | 2024-11-01 |  | 1 | GB | L\nAC-1022 | 700033 | MX-10 | 2025-07-01 |  | 1 | GB | L\nAC-1029 | 700042 | MP-300 | 2023-06-01 |  | 1 | GB | L\nAC-1029 | 700043 | MX-30 | 2024-04-01 |  | 1 | GB | L\nAC-1030 | 700044 | MP-100 | 2025-11-01 |  | 1 | GB | L\nAC-1030 | 700045 | MX-10 | 2024-06-01 |  | 1 | GB | L\nAC-1030 | 700046 | MX-30 | 2024-09-01 |  | 1 | GB | L\nAC-1036 | 700055 | MP-350 | 2025-03-01 |  | 1 | GB | L\nAC-1036 | 700056 | MX-50 | 2025-03-01 |  | 1 | GB | L\nAC-1036 | 700057 | MX-10 | 2024-01-01 |  | 1 | GB | L\nAC-1036 | 700058 | MX-55 | 2025-05-01 |  | 1 | GB | L\nAC-1039 | 700059 | MP-350 | 2024-10-01 |  | 1 | GB | L\nAC-1039 | 700060 | MX-10 | 2025-08-01 |  | 1 | GB | L\nAC-1039 | 700061 | MX-40 | 2025-08-01 |  | 1 | GB | L\nAC-1039 | 700062 | MX-55 | 2024-11-01 |  | 1 | GB | L\nAC-1042 | 700063 | MX-50 | 2024-08-01 | 2026-09-28 | 1 | GB | L\nAC-1045 | 700064 | MP-350 | 2023-03-01 |  | 1 | GB | L\nAC-1045 | 700065 | MX-20 | 2025-03-01 |  | 1 | GB | L\nAC-1045 | 700066 | MX-30 | 2025-06-01 |  | 1 | GB | L\nAC-1045 | 700067 | MX-55 | 2023-11-01 |  | 1 | GB | L\nAC-1048 | 700068 | MX-50 | 2024-01-01 | 2026-10-28 | 1 | GB | L\nAC-1048 | 700069 | MX-30 | 2024-01-01 |  | 1 | GB | L\nAC-1055 | 700075 | MP-200 | 2024-01-01 | 2026-03-31 | 1 | GB | L\nAC-1055 | 700076 | MP-300 | 2026-04-01 |  | 1 | GB | L\nAC-1055 | 700077 | MX-50 | 2023-03-01 | 2026-03-28 | 1 | GB | L\nAC-1055 | 700078 | MX-30 | 2024-08-01 |  | 1 | GB | L\nAC-1063 | 700096 | MP-350 | 2025-04-01 |  | 1 | GB | L\nAC-1063 | 700097 | MX-10 | 2024-12-01 |  | 1 | GB | L\nAC-1063 | 700098 | MX-50 | 2025-09-01 |  | 1 | GB | L\nAC-1063 | 700099 | MX-55 | 2023-03-01 |  | 1 | GB | L\nAC-1065 | 700101 | MX-40 | 2023-07-01 | 2026-09-28 | 1 | GB | L\nAC-1065 | 700102 | MX-50 | 2024-07-01 |  | 1 | GB | L\nAC-1068 | 700105 | MP-200 | 2025-01-01 |  | 1 | GB | L\nAC-1068 | 700106 | MX-30 | 2025-02-01 |  | 1 | GB | L\nAC-1070 | 700108 | MP-200 | 2025-12-01 | 2026-07-31 | 1 | GB | L\nAC-1070 | 700109 | MP-300 | 2026-08-01 |  | 1 | GB | L\nAC-1070 | 700110 | MX-20 | 2023-11-01 |  | 1 | GB | L\nAC-1071 | 700111 | MP-300 | 2025-11-01 |  | 1 | GB | L\nAC-1071 | 700112 | MX-50 | 2024-09-01 |  | 1 | GB | L\nAC-1075 | 700119 | MP-350 | 2024-04-01 |  | 1 | GB | L\nAC-1075 | 700120 | MX-40 | 2023-07-01 |  | 1 | GB | L\nAC-1075 | 700121 | MX-20 | 2024-01-01 |  | 1 | GB | L\nAC-1075 | 700122 | MX-55 | 2024-12-01 |  | 1 | GB | L\nAC-1080 | 700127 | MX-20 | 2023-02-01 |  | 1 | GB | L\nAC-1084 | 700130 | MP-300 | 2024-07-01 |  | 1 | GB | L\nAC-1084 | 700131 | MX-10 | 2025-11-01 |  | 1 | GB | L\nAC-1084 | 700132 | MX-20 | 2023-02-01 |  | 1 | GB | L\nAC-1085 | 700133 | MP-300 | 2025-08-01 |  | 1 | GB | L\nAC-1087 | 700136 | MP-200 | 2025-03-01 |  | 1 | GB | L\nAC-1087 | 700137 | MX-40 | 2025-11-01 |  | 1 | GB | L\nAC-1097 | 700150 | MP-200 | 2023-04-01 |  | 1 | GB | L\nAC-1097 | 700151 | MX-10 | 2024-03-01 |  | 1 | GB | L\nAC-1098 | 700152 | MP-200 | 2023-02-01 |  | 1 | GB | L\nAC-1100 | 700155 | MP-100 | 2025-01-01 |  | 1 | GB | L\nAC-1100 | 700156 | MX-40 | 2023-12-01 |  | 1 | GB | L\nAC-1101 | 700157 | MP-100 | 2025-07-01 |  | 1 | GB | L\nAC-1101 | 700158 | MX-10 | 2025-05-01 |  | 1 | GB | L\nAC-1102 | 700159 | MP-300 | 2025-05-01 |  | 1 | GB | L\nAC-1102 | 700160 | MX-20 | 2024-10-01 | 2026-02-28 | 1 | GB | L\nAC-1102 | 700161 | MX-50 | 2023-08-01 |  | 1 | GB | L\nAC-1103 | 700163 | MP-100 | 2023-04-01 |  | 1 | GB | L\nAC-1103 | 700164 | MX-10 | 2024-09-01 |  | 1 | GB | L\nAC-1103 | 700165 | MX-50 | 2023-01-01 |  | 1 | GB | L\nAC-1103 | 700166 | MX-20 | 2025-02-01 |  | 1 | GB | L\nAC-1106 | 700172 | MP-300 | 2023-02-01 | 2026-05-28 | 1 | GB | X\nAC-1106 | 700173 | MX-30 | 2023-04-01 | 2026-05-28 | 1 | GB | X\nAC-1106 | 700174 | MX-40 | 2024-07-01 | 2026-05-28 | 1 | GB | X\nAC-1106 | 700175 | MX-50 | 2023-11-01 | 2026-05-28 | 1 | GB | X\nAC-1110 | 700181 | MP-100 | 2024-03-01 |  | 1 | GB | L\nAC-1110 | 700182 | MX-40 | 2023-03-01 |  | 1 | GB | L\nAC-1110 | 700183 | MX-20 | 2025-08-01 |  | 1 | GB | L\nAC-1115 | 700193 | MP-100 | 2025-01-01 |  | 1 | GB | L\nAC-1115 | 700194 | MX-40 | 2024-11-01 |  | 1 | GB | L\nAC-1115 | 700195 | MX-10 | 2024-04-01 |  | 1 | GB | L\nAC-1115 | 700196 | MX-50 | 2025-01-01 | 2026-04-28 | 1 | GB | L\nAC-1116 | 700197 | MP-300 | 2025-06-01 |  | 1 | GB | L\nAC-1116 | 700198 | MX-20 | 2024-03-01 |  | 1 | GB | L\nAC-1123 | 700217 | MP-200 | 2024-05-01 |  | 1 | GB | L\nAC-1123 | 700218 | MX-30 | 2024-03-01 |  | 1 | GB | L\nAC-1124 | 700219 | MP-100 | 2023-01-01 |  | 1 | GB | L\nAC-1126 | 700222 | MP-200 | 2025-01-01 |  | 1 | GB | L\nAC-1126 | 700223 | MX-10 | 2023-05-01 |  | 1 | GB | L\nAC-1126 | 700224 | MX-50 | 2025-10-01 |  | 1 | GB | L\nAC-1127 | 700225 | MP-100 | 2025-06-01 |  | 1 | GB | L\nAC-1127 | 700226 | MX-40 | 2025-06-01 |  | 1 | GB | L\nAC-1127 | 700227 | MX-30 | 2023-04-01 |  | 1 | GB | L\nAC-1129 | 700231 | MP-100 | 2023-09-01 |  | 1 | GB | L\nAC-1130 | 700232 | MP-300 | 2025-10-01 |  | 1 | GB | L\nAC-1130 | 700233 | MX-20 | 2023-10-01 |  | 1 | GB | L\nAC-1136 | 700242 | MP-100 | 2025-12-01 | 2026-07-31 | 1 | GB | L\nAC-1136 | 700243 | MP-200 | 2026-08-01 |  | 1 | GB | L\nAC-1136 | 700244 | MX-50 | 2025-12-01 | 2026-04-28 | 1 | GB | L\nAC-1136 | 700245 | MX-10 | 2023-05-01 | 2026-04-28 | 1 | GB | L\nAC-1147 | 700256 | MP-100 | 2023-06-01 |  | 1 | GB | L\nAC-1147 | 700257 | MX-10 | 2025-08-01 |  | 1 | GB | L\nAC-1147 | 700258 | MX-20 | 2023-05-01 | 2026-09-28 | 1 | GB | L\nAC-1149 | 700262 | MP-200 | 2025-03-01 |  | 1 | GB | L\nAC-1149 | 700263 | MX-50 | 2024-11-01 | 2026-04-28 | 1 | GB | L\nAC-1149 | 700264 | MX-20 | 2023-03-01 |  | 1 | GB | L\nAC-1013 | 700018 | MP-350 | 2023-08-01 |  | 0 | GB | L\nAC-1017 | 700023 | MP-350 | 2025-10-01 |  | 0 | GB | L\nAC-1019 | 700023 | MP-350 | 2025-10-01 |  | 0 | GB | L\nAC-1017 | 700026 | MX-55 | 2024-08-01 |  | 0 | GB | L\nAC-1019 | 700026 | MX-55 | 2024-08-01 |  | 0 | GB | L\nAC-1022 | 700029 | MP-350 | 2024-01-01 |  | 0 | GB | L\nAC-1024 | 700029 | MP-350 | 2024-01-01 |  | 0 | GB | L\nAC-1038 | 700055 | MP-350 | 2025-03-01 |  | 0 | GB | L\nAC-1038 | 700058 | MX-55 | 2025-05-01 |  | 0 | GB | L\nAC-1042 | 700059 | MP-350 | 2024-10-01 |  | 0 | GB | L\nAC-1042 | 700062 | MX-55 | 2024-11-01 |  | 0 | GB | L\nAC-1048 | 700064 | MP-350 | 2023-03-01 |  | 0 | GB | L\nAC-1050 | 700064 | MP-350 | 2023-03-01 |  | 0 | GB | W\nAC-1048 | 700067 | MX-55 | 2023-11-01 |  | 0 | GB | L\nAC-1050 | 700067 | MX-55 | 2023-11-01 |  | 0 | GB | W\nAC-1065 | 700096 | MP-350 | 2025-04-01 |  | 0 | GB | L\nAC-1065 | 700099 | MX-55 | 2023-03-01 |  | 0 | GB | L\nAC-1080 | 700124 | MP-350 | 2023-01-01 |  | 0 | GB | L\nAC-1089 | 700138 | MP-350 | 2024-12-01 |  | 0 | GB | L\nAC-1092 | 700138 | MP-350 | 2024-12-01 |  | 0 | GB | W\nAC-1089 | 700141 | MX-55 | 2024-12-01 |  | 0 | GB | L\nAC-1092 | 700141 | MX-55 | 2024-12-01 |  | 0 | GB | W\n(124 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 13.6,
+   "kind": "thinking",
+   "text": "I'm looking at the benefits_from view, which is complicated, so I'm narrowing to the features that matter and their announcement dates. legacy-feed was announced 2026-10-05 and is replaced by custom-reports, and the MX-40 SKU maps to it. sms-alerts, announced 2026-10-19, replaces push-alerts, with the MP-200, MP-300 and MP-350 SKUs listed against it.\n\nI'm mapping the cases now: legacy-feed (announced 2026-10-05, replaced by custom-reports) and sms-alerts (2026-10-19, replaced by push-alerts) each need an entitlement check on their announcement day. bulk-import and doc-vault have no replacement, so they only need a short-notice check if the customer was entitled, with the day counts I already worked out. I'll write the query against benefits_from, joining product_includes, using the view's own start and end dates.\n\n"
+  },
+  {
+   "at": 13.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "\nWITH r AS (SELECT feature_key, announced_on, retires_on, replaced_by FROM prod_retirements WHERE feature_key IN ('legacy-feed','sms-alerts','bulk-import','doc-vault')),\nent AS (\n  SELECT r.feature_key, b.acct_id, b.sub_no, b.sku, b.start_date, b.end_date, b.own, r.announced_on\n  FROM r JOIN product_includes pi ON pi.feature_key=r.feature_key\n  JOIN benefits_from b ON b.sku=pi.sku\n  WHERE b.start_date <= r.announced_on AND (b.end_date IS NULL OR b.end_date >= r.announced_on)\n)\nSELECT e.*, c.name, c.country, c.lifecycle_cd FROM ent e JOIN crm_accounts c ON c.acct_id=e.acct_id WHERE c.country='GB' AND c.lifecycle_cd='L' ORDER BY e.feature_key, e.acct_id\n"
+   },
+   "output": "feature_key | acct_id | sub_no | sku | start_date | end_date | own | announced_on | name | country | lifecycle_cd\nbulk-import | AC-1005 | 700013 | MP-300 | 2026-07-01 |  | 1 | 2026-11-02 | Alder Silver Markets | GB | L\nbulk-import | AC-1013 | 700018 | MP-350 | 2023-08-01 |  | 0 | 2026-11-02 | Barrow Willow Homecare | GB | L\nbulk-import | AC-1017 | 700023 | MP-350 | 2025-10-01 |  | 0 | 2026-11-02 | Bramble Eastgate Markets | GB | L\nbulk-import | AC-1019 | 700023 | MP-350 | 2025-10-01 |  | 0 | 2026-11-02 | Bramble Silver Stores | GB | L\nbulk-import | AC-1022 | 700029 | MP-350 | 2024-01-01 |  | 0 | 2026-11-02 | Cedar Ember Warehousing | GB | L\nbulk-import | AC-1024 | 700029 | MP-350 | 2024-01-01 |  | 0 | 2026-11-02 | Cedar Corbel Couriers | GB | L\nbulk-import | AC-1029 | 700042 | MP-300 | 2023-06-01 |  | 1 | 2026-11-02 | Corbel Stanton Stores | GB | L\nbulk-import | AC-1036 | 700055 | MP-350 | 2025-03-01 |  | 1 | 2026-11-02 | Ember Group | GB | L\nbulk-import | AC-1038 | 700055 | MP-350 | 2025-03-01 |  | 0 | 2026-11-02 | Ember Thistle Care Homes | GB | L\nbulk-import | AC-1039 | 700059 | MP-350 | 2024-10-01 |  | 1 | 2026-11-02 | Fenwick Group | GB | L\nbulk-import | AC-1042 | 700059 | MP-350 | 2024-10-01 |  | 0 | 2026-11-02 | Fenwick Saddler Haulage | GB | L\nbulk-import | AC-1045 | 700064 | MP-350 | 2023-03-01 |  | 1 | 2026-11-02 | Garnet Group | GB | L\nbulk-import | AC-1048 | 700064 | MP-350 | 2023-03-01 |  | 0 | 2026-11-02 | Garnet Yarrow Grocers | GB | L\nbulk-import | AC-1055 | 700076 | MP-300 | 2026-04-01 |  | 1 | 2026-11-02 | Hallam Fenwick Outfitters | GB | L\nbulk-import | AC-1063 | 700096 | MP-350 | 2025-04-01 |  | 1 | 2026-11-02 | Ivybridge Group | GB | L\nbulk-import | AC-1065 | 700096 | MP-350 | 2025-04-01 |  | 0 | 2026-11-02 | Ivybridge Harbour Grocers | GB | L\nbulk-import | AC-1070 | 700109 | MP-300 | 2026-08-01 |  | 1 | 2026-11-02 | Kestrel Lomond Taverns | GB | L\nbulk-import | AC-1071 | 700111 | MP-300 | 2025-11-01 |  | 1 | 2026-11-02 | Larch Group | GB | L\nbulk-import | AC-1075 | 700119 | MP-350 | 2024-04-01 |  | 1 | 2026-11-02 | Lomond Group | GB | L\nbulk-import | AC-1080 | 700124 | MP-350 | 2023-01-01 |  | 0 | 2026-11-02 | Merrow Orchard Warehousing | GB | L\nbulk-import | AC-1084 | 700130 | MP-300 | 2024-07-01 |  | 1 | 2026-11-02 | Norbury Group | GB | L\nbulk-import | AC-1085 | 700133 | MP-300 | 2025-08-01 |  | 1 | 2026-11-02 | Norbury Sorrel Outfitters | GB | L\nbulk-import | AC-1089 | 700138 | MP-350 | 2024-12-01 |  | 0 | 2026-11-02 | Orchard Sorrel Kitchens | GB | L\nbulk-import | AC-1102 | 700159 | MP-300 | 2025-05-01 |  | 1 | 2026-11-02 | Wainwright Hotels | GB | L\nbulk-import | AC-1116 | 700197 | MP-300 | 2025-06-01 |  | 1 | 2026-11-02 | Millbrook Grocers | GB | L\nbulk-import | AC-1130 | 700232 | MP-300 | 2025-10-01 |  | 1 | 2026-11-02 | Birch Homecare | GB | L\ndoc-vault | AC-1005 | 700013 | MP-300 | 2026-07-01 |  | 1 | 2026-09-28 | Alder Silver Markets | GB | L\ndoc-vault | AC-1013 | 700018 | MP-350 | 2023-08-01 |  | 0 | 2026-09-28 | Barrow Willow Homecare | GB | L\ndoc-vault | AC-1017 | 700023 | MP-350 | 2025-10-01 |  | 0 | 2026-09-28 | Bramble Eastgate Markets | GB | L\ndoc-vault | AC-1019 | 700023 | MP-350 | 2025-10-01 |  | 0 | 2026-09-28 | Bramble Silver Stores | GB | L\ndoc-vault | AC-1022 | 700029 | MP-350 | 2024-01-01 |  | 0 | 2026-09-28 | Cedar Ember Warehousing | GB | L\ndoc-vault | AC-1024 | 700029 | MP-350 | 2024-01-01 |  | 0 | 2026-09-28 | Cedar Corbel Couriers | GB | L\ndoc-vault | AC-1029 | 700042 | MP-300 | 2023-06-01 |  | 1 | 2026-09-28 | Corbel Stanton Stores | GB | L\ndoc-vault | AC-1036 | 700055 | MP-350 | 2025-03-01 |  | 1 | 2026-09-28 | Ember Group | GB | L\ndoc-vault | AC-1038 | 700055 | MP-350 | 2025-03-01 |  | 0 | 2026-09-28 | Ember Thistle Care Homes | GB | L\ndoc-vault | AC-1039 | 700059 | MP-350 | 2024-10-01 |  | 1 | 2026-09-28 | Fenwick Group | GB | L\ndoc-vault | AC-1042 | 700059 | MP-350 | 2024-10-01 |  | 0 | 2026-09-28 | Fenwick Saddler Haulage | GB | L\ndoc-vault | AC-1045 | 700064 | MP-350 | 2023-03-01 |  | 1 | 2026-09-28 | Garnet Group | GB | L\ndoc-vault | AC-1048 | 700064 | MP-350 | 2023-03-01 |  | 0 | 2026-09-28 | Garnet Yarrow Grocers | GB | L\ndoc-vault | AC-1055 | 700076 | MP-300 | 2026-04-01 |  | 1 | 2026-09-28 | Hallam Fenwick Outfitters | GB | L\ndoc-vault | AC-1063 | 700096 | MP-350 | 2025-04-01 |  | 1 | 2026-09-28 | Ivybridge Group | GB | L\ndoc-vault | AC-1065 | 700096 | MP-350 | 2025-04-01 |  | 0 | 2026-09-28 | Ivybridge Harbour Grocers | GB | L\ndoc-vault | AC-1068 | 700105 | MP-200 | 2025-01-01 |  | 1 | 2026-09-28 | Kestrel Group | GB | L\ndoc-vault | AC-1070 | 700109 | MP-300 | 2026-08-01 |  | 1 | 2026-09-28 | Kestrel Lomond Taverns | GB | L\ndoc-vault | AC-1071 | 700111 | MP-300 | 2025-11-01 |  | 1 | 2026-09-28 | Larch Group | GB | L\ndoc-vault | AC-1075 | 700119 | MP-350 | 2024-04-01 |  | 1 | 2026-09-28 | Lomond Group | GB | L\ndoc-vault | AC-1080 | 700124 | MP-350 | 2023-01-01 |  | 0 | 2026-09-28 | Merrow Orchard Warehousing | GB | L\ndoc-vault | AC-1084 | 700130 | MP-300 | 2024-07-01 |  | 1 | 2026-09-28 | Norbury Group | GB | L\ndoc-vault | AC-1085 | 700133 | MP-300 | 2025-08-01 |  | 1 | 2026-09-28 | Norbury Sorrel Outfitters | GB | L\ndoc-vault | AC-1087 | 700136 | MP-200 | 2025-03-01 |  | 1 | 2026-09-28 | Norbury Barrow Outfitters | GB | L\ndoc-vault | AC-1089 | 700138 | MP-350 | 2024-12-01 |  | 0 | 2026-09-28 | Orchard Sorrel Kitchens | GB | L\ndoc-vault | AC-1097 | 700150 | MP-200 | 2023-04-01 |  | 1 | 2026-09-28 | Pemberton Copper Couriers | GB | L\ndoc-vault | AC-1098 | 700152 | MP-200 | 2023-02-01 |  | 1 | 2026-09-28 | Ivybridge Hotels | GB | L\ndoc-vault | AC-1102 | 700159 | MP-300 | 2025-05-01 |  | 1 | 2026-09-28 | Wainwright Hotels | GB | L\ndoc-vault | AC-1116 | 700197 | MP-300 | 2025-06-01 |  | 1 | 2026-09-28 | Millbrook Grocers | GB | L\ndoc-vault | AC-1123 | 700217 | MP-200 | 2024-05-01 |  | 1 | 2026-09-28 | Cedar Kitchens | GB | L\ndoc-vault | AC-1126 | 700222 | MP-200 | 2025-01-01 |  | 1 | 2026-09-28 | Kestrel Nursing | GB | L\ndoc-vault | AC-1130 | 700232 | MP-300 | 2025-10-01 |  | 1 | 2026-09-28 | Birch Homecare | GB | L\ndoc-vault | AC-1136 | 700243 | MP-200 | 2026-08-01 |  | 1 | 2026-09-28 | Alder Nursing | GB | L\ndoc-vault | AC-1149 | 700262 | MP-200 | 2025-03-01 |  | 1 | 2026-09-28 | Marlpit Test 5 | GB | L\nlegacy-feed | AC-1039 | 700061 | MX-40 | 2025-08-01 |  | 1 | 2026-10-05 | Fenwick Group | GB | L\nlegacy-feed | AC-1075 | 700120 | MX-40 | 2023-07-01 |  | 1 | 2026-10-05 | Lomond Group | GB | L\nlegacy-feed | AC-1087 | 700137 | MX-40 | 2025-11-01 |  | 1 | 2026-10-05 | Norbury Barrow Outfitters | GB | L\nlegacy-feed | AC-1100 | 700156 | MX-40 | 2023-12-01 |  | 1 | 2026-10-05 | Yarrow Couriers | GB | L\nlegacy-feed | AC-1110 | 700182 | MX-40 | 2023-03-01 |  | 1 | 2026-10-05 | Glenmoor Homecare | GB | L\nlegacy-feed | AC-1115 | 700194 | MX-40 | 2024-11-01 |  | 1 | 2026-10-05 | Alder Haulage | GB | L\nlegacy-feed | AC-1127 | 700226 | MX-40 | 2025-06-01 |  | 1 | 2026-10-05 | Kestrel Leisure | GB | L\nsms-alerts | AC-1005 | 700013 | MP-300 | 2026-07-01 |  | 1 | 2026-10-19 | Alder Silver Markets | GB | L\nsms-alerts | AC-1013 | 700018 | MP-350 | 2023-08-01 |  | 0 | 2026-10-19 | Barrow Willow Homecare | GB | L\nsms-alerts | AC-1017 | 700023 | MP-350 | 2025-10-01 |  | 0 | 2026-10-19 | Bramble Eastgate Markets | GB | L\nsms-alerts | AC-1019 | 700023 | MP-350 | 2025-10-01 |  | 0 | 2026-10-19 | Bramble Silver Stores | GB | L\nsms-alerts | AC-1022 | 700029 | MP-350 | 2024-01-01 |  | 0 | 2026-10-19 | Cedar Ember Warehousing | GB | L\nsms-alerts | AC-1024 | 700029 | MP-350 | 2024-01-01 |  | 0 | 2026-10-19 | Cedar Corbel Couriers | GB | L\nsms-alerts | AC-1029 | 700042 | MP-300 | 2023-06-01 |  | 1 | 2026-10-19 | Corbel Stanton Stores | GB | L\nsms-alerts | AC-1036 | 700055 | MP-350 | 2025-03-01 |  | 1 | 2026-10-19 | Ember Group | GB | L\nsms-alerts | AC-1038 | 700055 | MP-350 | 2025-03-01 |  | 0 | 2026-10-19 | Ember Thistle Care Homes | GB | L\nsms-alerts | AC-1039 | 700059 | MP-350 | 2024-10-01 |  | 1 | 2026-10-19 | Fenwick Group | GB | L\nsms-alerts | AC-1042 | 700059 | MP-350 | 2024-10-01 |  | 0 | 2026-10-19 | Fenwick Saddler Haulage | GB | L\nsms-alerts | AC-1045 | 700064 | MP-350 | 2023-03-01 |  | 1 | 2026-10-19 | Garnet Group | GB | L\nsms-alerts | AC-1048 | 700064 | MP-350 | 2023-03-01 |  | 0 | 2026-10-19 | Garnet Yarrow Grocers | GB | L\nsms-alerts | AC-1055 | 700076 | MP-300 | 2026-04-01 |  | 1 | 2026-10-19 | Hallam Fenwick Outfitters | GB | L\nsms-alerts | AC-1063 | 700096 | MP-350 | 2025-04-01 |  | 1 | 2026-10-19 | Ivybridge Group | GB | L\nsms-alerts | AC-1065 | 700096 | MP-350 | 2025-04-01 |  | 0 | 2026-10-19 | Ivybridge Harbour Grocers | GB | L\nsms-alerts | AC-1068 | 700105 | MP-200 | 2025-01-01 |  | 1 | 2026-10-19 | Kestrel Group | GB | L\nsms-alerts | AC-1070 | 700109 | MP-300 | 2026-08-01 |  | 1 | 2026-10-19 | Kestrel Lomond Taverns | GB | L\nsms-alerts | AC-1071 | 700111 | MP-300 | 2025-11-01 |  | 1 | 2026-10-19 | Larch Group | GB | L\nsms-alerts | AC-1075 | 700119 | MP-350 | 2024-04-01 |  | 1 | 2026-10-19 | Lomond Group | GB | L\nsms-alerts | AC-1080 | 700124 | MP-350 | 2023-01-01 |  | 0 | 2026-10-19 | Merrow Orchard Warehousing | GB | L\nsms-alerts | AC-1084 | 700130 | MP-300 | 2024-07-01 |  | 1 | 2026-10-19 | Norbury Group | GB | L\nsms-alerts | AC-1085 | 700133 | MP-300 | 2025-08-01 |  | 1 | 2026-10-19 | Norbury Sorrel Outfitters | GB | L\nsms-alerts | AC-1087 | 700136 | MP-200 | 2025-03-01 |  | 1 | 2026-10-19 | Norbury Barrow Outfitters | GB | L\nsms-alerts | AC-1089 | 700138 | MP-350 | 2024-12-01 |  | 0 | 2026-10-19 | Orchard Sorrel Kitchens | GB | L\nsms-alerts | AC-1097 | 700150 | MP-200 | 2023-04-01 |  | 1 | 2026-10-19 | Pemberton Copper Couriers | GB | L\nsms-alerts | AC-1098 | 700152 | MP-200 | 2023-02-01 |  | 1 | 2026-10-19 | Ivybridge Hotels | GB | L\nsms-alerts | AC-1102 | 700159 | MP-300 | 2025-05-01 |  | 1 | 2026-10-19 | Wainwright Hotels | GB | L\nsms-alerts | AC-1116 | 700197 | MP-300 | 2025-06-01 |  | 1 | 2026-10-19 | Millbrook Grocers | GB | L\nsms-alerts | AC-1123 | 700217 | MP-200 | 2024-05-01 |  | 1 | 2026-10-19 | Cedar Kitchens | GB | L\nsms-alerts | AC-1126 | 700222 | MP-200 | 2025-01-01 |  | 1 | 2026-10-19 | Kestrel Nursing | GB | L\nsms-alerts | AC-1130 | 700232 | MP-300 | 2025-10-01 |  | 1 | 2026-10-19 | Birch Homecare | GB | L\nsms-alerts | AC-1136 | 700243 | MP-200 | 2026-08-01 |  | 1 | 2026-10-19 | Alder Nursing | GB | L\nsms-alerts | AC-1149 | 700262 | MP-200 | 2025-03-01 |  | 1 | 2026-10-19 | Marlpit Test 5 | GB | L\n(101 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 13.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "\nWITH r AS (SELECT feature_key, announced_on, retires_on, replaced_by FROM prod_retirements WHERE feature_key IN ('legacy-feed','sms-alerts','bulk-import','doc-vault')),\nrep AS (\n  SELECT r.feature_key, b.acct_id, b.sub_no, b.sku, b.start_date, b.end_date\n  FROM r JOIN product_includes pi ON pi.feature_key=r.replaced_by\n  JOIN benefits_from b ON b.sku=pi.sku\n  WHERE b.start_date <= r.announced_on AND (b.end_date IS NULL OR b.end_date >= r.announced_on)\n)\nSELECT * FROM rep ORDER BY feature_key, acct_id\n"
+   },
+   "output": "feature_key | acct_id | sub_no | sku | start_date | end_date\nlegacy-feed | AC-1016 | 700026 | MX-55 | 2024-08-01 | \nlegacy-feed | AC-1017 | 700026 | MX-55 | 2024-08-01 | \nlegacy-feed | AC-1018 | 700026 | MX-55 | 2024-08-01 | \nlegacy-feed | AC-1019 | 700026 | MX-55 | 2024-08-01 | \nlegacy-feed | AC-1022 | 700032 | MX-50 | 2024-11-01 | \nlegacy-feed | AC-1032 | 700051 | MX-50 | 2024-09-01 | \nlegacy-feed | AC-1032 | 700052 | MX-55 | 2024-06-01 | \nlegacy-feed | AC-1033 | 700052 | MX-55 | 2024-06-01 | \nlegacy-feed | AC-1034 | 700052 | MX-55 | 2024-06-01 | \nlegacy-feed | AC-1035 | 700052 | MX-55 | 2024-06-01 | \nlegacy-feed | AC-1036 | 700056 | MX-50 | 2025-03-01 | \nlegacy-feed | AC-1036 | 700058 | MX-55 | 2025-05-01 | \nlegacy-feed | AC-1037 | 700058 | MX-55 | 2025-05-01 | \nlegacy-feed | AC-1038 | 700058 | MX-55 | 2025-05-01 | \nlegacy-feed | AC-1039 | 700062 | MX-55 | 2024-11-01 | \nlegacy-feed | AC-1040 | 700062 | MX-55 | 2024-11-01 | \nlegacy-feed | AC-1041 | 700062 | MX-55 | 2024-11-01 | \nlegacy-feed | AC-1042 | 700062 | MX-55 | 2024-11-01 | \nlegacy-feed | AC-1043 | 700062 | MX-55 | 2024-11-01 | \nlegacy-feed | AC-1044 | 700062 | MX-55 | 2024-11-01 | \nlegacy-feed | AC-1045 | 700067 | MX-55 | 2023-11-01 | \nlegacy-feed | AC-1046 | 700067 | MX-55 | 2023-11-01 | \nlegacy-feed | AC-1047 | 700067 | MX-55 | 2023-11-01 | \nlegacy-feed | AC-1048 | 700068 | MX-50 | 2024-01-01 | 2026-10-28\nlegacy-feed | AC-1048 | 700067 | MX-55 | 2023-11-01 | \nlegacy-feed | AC-1049 | 700067 | MX-55 | 2023-11-01 | \nlegacy-feed | AC-1050 | 700067 | MX-55 | 2023-11-01 | \nlegacy-feed | AC-1051 | 700067 | MX-55 | 2023-11-01 | \nlegacy-feed | AC-1052 | 700067 | MX-55 | 2023-11-01 | \nlegacy-feed | AC-1058 | 700085 | MX-50 | 2023-06-01 | \nlegacy-feed | AC-1063 | 700098 | MX-50 | 2025-09-01 | \nlegacy-feed | AC-1063 | 700099 | MX-55 | 2023-03-01 | \nlegacy-feed | AC-1064 | 700099 | MX-55 | 2023-03-01 | \nlegacy-feed | AC-1065 | 700102 | MX-50 | 2024-07-01 | \nlegacy-feed | AC-1065 | 700099 | MX-55 | 2023-03-01 | \nlegacy-feed | AC-1066 | 700099 | MX-55 | 2023-03-01 | \nlegacy-feed | AC-1067 | 700099 | MX-55 | 2023-03-01 | \nlegacy-feed | AC-1071 | 700112 | MX-50 | 2024-09-01 | \nlegacy-feed | AC-1072 | 700114 | MX-50 | 2024-11-01 | \nlegacy-feed | AC-1075 | 700122 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1076 | 700122 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1077 | 700122 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1078 | 700122 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1088 | 700141 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1089 | 700141 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1090 | 700141 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1091 | 700141 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1092 | 700141 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1093 | 700143 | MX-50 | 2024-04-01 | \nlegacy-feed | AC-1093 | 700141 | MX-55 | 2024-12-01 | \nlegacy-feed | AC-1102 | 700161 | MX-50 | 2023-08-01 | \nlegacy-feed | AC-1103 | 700165 | MX-50 | 2023-01-01 | \nlegacy-feed | AC-1104 | 700169 | MX-50 | 2025-08-01 | \nlegacy-feed | AC-1121 | 700212 | MX-50 | 2024-11-01 | \nlegacy-feed | AC-1126 | 700224 | MX-50 | 2025-10-01 | \nsms-alerts | AC-1001 | 700001 | MP-300 | 2023-08-01 | \nsms-alerts | AC-1002 | 700004 | MP-300 | 2025-11-01 | \nsms-alerts | AC-1003 | 700006 | MP-300 | 2024-05-01 | \nsms-alerts | AC-1004 | 700010 | MP-200 | 2026-07-01 | \nsms-alerts | AC-1005 | 700013 | MP-300 | 2026-07-01 | \nsms-alerts | AC-1006 | 700015 | MP-350 | 2023-09-01 | \nsms-alerts | AC-1007 | 700015 | MP-350 | 2023-09-01 | \nsms-alerts | AC-1008 | 700015 | MP-350 | 2023-09-01 | \nsms-alerts | AC-1009 | 700015 | MP-350 | 2023-09-01 | \nsms-alerts | AC-1010 | 700015 | MP-350 | 2023-09-01 | \nsms-alerts | AC-1011 | 700018 | MP-350 | 2023-08-01 | \nsms-alerts | AC-1012 | 700018 | MP-350 | 2023-08-01 | \nsms-alerts | AC-1013 | 700018 | MP-350 | 2023-08-01 | \nsms-alerts | AC-1014 | 700018 | MP-350 | 2023-08-01 | \nsms-alerts | AC-1015 | 700018 | MP-350 | 2023-08-01 | \nsms-alerts | AC-1016 | 700023 | MP-350 | 2025-10-01 | \nsms-alerts | AC-1017 | 700023 | MP-350 | 2025-10-01 | \nsms-alerts | AC-1018 | 700023 | MP-350 | 2025-10-01 | \nsms-alerts | AC-1019 | 700023 | MP-350 | 2025-10-01 | \nsms-alerts | AC-1020 | 700029 | MP-350 | 2024-01-01 | \nsms-alerts | AC-1021 | 700029 | MP-350 | 2024-01-01 | \nsms-alerts | AC-1022 | 700029 | MP-350 | 2024-01-01 | \nsms-alerts | AC-1023 | 700029 | MP-350 | 2024-01-01 | \nsms-alerts | AC-1024 | 700029 | MP-350 | 2024-01-01 | \nsms-alerts | AC-1025 | 700029 | MP-350 | 2024-01-01 | \nsms-alerts | AC-1026 | 700029 | MP-350 | 2024-01-01 | \nsms-alerts | AC-1027 | 700039 | MP-300 | 2023-12-01 | \nsms-alerts | AC-1028 | 700041 | MP-300 | 2025-01-01 | \nsms-alerts | AC-1029 | 700042 | MP-300 | 2023-06-01 | \nsms-alerts | AC-1031 | 700047 | MP-300 | 2024-04-01 | \nsms-alerts | AC-1032 | 700049 | MP-350 | 2024-08-01 | \nsms-alerts | AC-1033 | 700049 | MP-350 | 2024-08-01 | \nsms-alerts | AC-1034 | 700049 | MP-350 | 2024-08-01 | \nsms-alerts | AC-1035 | 700049 | MP-350 | 2024-08-01 | \nsms-alerts | AC-1036 | 700055 | MP-350 | 2025-03-01 | \nsms-alerts | AC-1037 | 700055 | MP-350 | 2025-03-01 | \nsms-alerts | AC-1038 | 700055 | MP-350 | 2025-03-01 | \nsms-alerts | AC-1039 | 700059 | MP-350 | 2024-10-01 | \nsms-alerts | AC-1040 | 700059 | MP-350 | 2024-10-01 | \nsms-alerts | AC-1041 | 700059 | MP-350 | 2024-10-01 | \nsms-alerts | AC-1042 | 700059 | MP-350 | 2024-10-01 | \nsms-alerts | AC-1043 | 700059 | MP-350 | 2024-10-01 | \nsms-alerts | AC-1044 | 700059 | MP-350 | 2024-10-01 | \nsms-alerts | AC-1045 | 700064 | MP-350 | 2023-03-01 | \nsms-alerts | AC-1046 | 700064 | MP-350 | 2023-03-01 | \nsms-alerts | AC-1047 | 700064 | MP-350 | 2023-03-01 | \nsms-alerts | AC-1048 | 700064 | MP-350 | 2023-03-01 | \nsms-alerts | AC-1049 | 700064 | MP-350 | 2023-03-01 | \nsms-alerts | AC-1050 | 700064 | MP-350 | 2023-03-01 | \nsms-alerts | AC-1051 | 700064 | MP-350 | 2023-03-01 | \nsms-alerts | AC-1052 | 700064 | MP-350 | 2023-03-01 | \nsms-alerts | AC-1053 | 700070 | MP-300 | 2025-02-01 | \nsms-alerts | AC-1054 | 700072 | MP-300 | 2024-03-01 | \nsms-alerts | AC-1055 | 700076 | MP-300 | 2026-04-01 | \nsms-alerts | AC-1056 | 700080 | MP-200 | 2026-10-01 | \nsms-alerts | AC-1057 | 700083 | MP-200 | 2026-06-01 | \nsms-alerts | AC-1059 | 700086 | MP-200 | 2025-05-01 | \nsms-alerts | AC-1062 | 700093 | MP-200 | 2025-07-01 | \nsms-alerts | AC-1063 | 700096 | MP-350 | 2025-04-01 | \nsms-alerts | AC-1064 | 700096 | MP-350 | 2025-04-01 | \nsms-alerts | AC-1065 | 700096 | MP-350 | 2025-04-01 | \nsms-alerts | AC-1066 | 700096 | MP-350 | 2025-04-01 | \nsms-alerts | AC-1067 | 700096 | MP-350 | 2025-04-01 | \nsms-alerts | AC-1068 | 700105 | MP-200 | 2025-01-01 | \nsms-alerts | AC-1070 | 700109 | MP-300 | 2026-08-01 | \nsms-alerts | AC-1071 | 700111 | MP-300 | 2025-11-01 | \nsms-alerts | AC-1074 | 700117 | MP-200 | 2024-06-01 | \nsms-alerts | AC-1075 | 700119 | MP-350 | 2024-04-01 | \nsms-alerts | AC-1076 | 700119 | MP-350 | 2024-04-01 | \nsms-alerts | AC-1077 | 700119 | MP-350 | 2024-04-01 | \nsms-alerts | AC-1078 | 700119 | MP-350 | 2024-04-01 | \nsms-alerts | AC-1079 | 700124 | MP-350 | 2023-01-01 | \nsms-alerts | AC-1080 | 700124 | MP-350 | 2023-01-01 | \nsms-alerts | AC-1081 | 700124 | MP-350 | 2023-01-01 | \nsms-alerts | AC-1082 | 700124 | MP-350 | 2023-01-01 | \nsms-alerts | AC-1083 | 700124 | MP-350 | 2023-01-01 | \nsms-alerts | AC-1084 | 700130 | MP-300 | 2024-07-01 | \nsms-alerts | AC-1085 | 700133 | MP-300 | 2025-08-01 | \nsms-alerts | AC-1086 | 700135 | MP-200 | 2024-05-01 | \nsms-alerts | AC-1087 | 700136 | MP-200 | 2025-03-01 | \nsms-alerts | AC-1088 | 700138 | MP-350 | 2024-12-01 | \nsms-alerts | AC-1089 | 700138 | MP-350 | 2024-12-01 | \nsms-alerts | AC-1090 | 700138 | MP-350 | 2024-12-01 | \nsms-alerts | AC-1091 | 700138 | MP-350 | 2024-12-01 | \nsms-alerts | AC-1092 | 700138 | MP-350 | 2024-12-01 | \nsms-alerts | AC-1093 | 700138 | MP-350 | 2024-12-01 | \nsms-alerts | AC-1096 | 700148 | MP-200 | 2023-12-01 | \nsms-alerts | AC-1097 | 700150 | MP-200 | 2023-04-01 | \nsms-alerts | AC-1098 | 700152 | MP-200 | 2023-02-01 | \nsms-alerts | AC-1102 | 700159 | MP-300 | 2025-05-01 | \nsms-alerts | AC-1104 | 700167 | MP-300 | 2025-03-01 | \nsms-alerts | AC-1108 | 700178 | MP-300 | 2025-02-01 | \nsms-alerts | AC-1109 | 700180 | MP-200 | 2024-07-01 | \nsms-alerts | AC-1111 | 700184 | MP-200 | 2025-01-01 | \nsms-alerts | AC-1112 | 700187 | MP-200 | 2024-09-01 | \nsms-alerts | AC-1116 | 700197 | MP-300 | 2025-06-01 | \nsms-alerts | AC-1118 | 700201 | MP-200 | 2024-07-01 | \nsms-alerts | AC-1119 | 700206 | MP-200 | 2026-08-01 | \nsms-alerts | AC-1121 | 700211 | MP-300 | 2024-07-01 | \nsms-alerts | AC-1122 | 700215 | MP-300 | 2026-08-01 | \nsms-alerts | AC-1123 | 700217 | MP-200 | 2024-05-01 | \nsms-alerts | AC-1125 | 700220 | MP-300 | 2023-01-01 | \nsms-alerts | AC-1126 | 700222 | MP-200 | 2025-01-01 | \nsms-alerts | AC-1130 | 700232 | MP-300 | 2025-10-01 | \nsms-alerts | AC-1135 | 700240 | MP-200 | 2023-08-01 | \nsms-alerts | AC-1136 | 700243 | MP-200 | 2026-08-01 | \nsms-alerts | AC-1138 | 700250 | MP-200 | 2023-04-01 | \nsms-alerts | AC-1149 | 700262 | MP-200 | 2025-03-01 | \nsms-alerts | AC-1150 | 700265 | MP-300 | 2025-07-01 | \n(164 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 18.6,
+   "kind": "thinking",
+   "text": "The first query came back with every feature, but only the GB live customers matter, so I'll run one query that narrows to those and applies the short-notice exceptions. Among the GB live features, legacy-feed has an 84-day notice window, which is short, with custom-reports as the replacement and an exception if the customer was already entitled to custom-reports on 2026-10-05. sms-alerts also falls in the short-notice group, with its window running from 2026-10-19 to 2027-02-14.\n\nI'm checking the remaining short-notice features against the 120-day threshold: bulk-import and doc-vault qualify, while legacy-csv, rota-templates, and absence-trends fall outside it. I also need to count, per GB live account, how many short-notice retirements it's owed after exceptions, so I'll write one query to do that.\n\n"
+  },
+  {
+   "at": 18.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "\nWITH r AS (\n  SELECT feature_key, announced_on, replaced_by FROM prod_retirements\n  WHERE CAST(julianday(retires_on)-julianday(announced_on) AS INTEGER) < 120\n),\nent AS (\n  SELECT DISTINCT r.feature_key, r.announced_on, r.replaced_by, b.acct_id\n  FROM r JOIN product_includes pi ON pi.feature_key=r.feature_key\n  JOIN benefits_from b ON b.sku=pi.sku\n  WHERE b.start_date <= r.announced_on AND (b.end_date IS NULL OR b.end_date >= r.announced_on)\n),\nrep AS (\n  SELECT DISTINCT r.feature_key, b.acct_id\n  FROM r JOIN product_includes pi ON pi.feature_key=r.replaced_by\n  JOIN benefits_from b ON b.sku=pi.sku\n  WHERE b.start_date <= r.announced_on AND (b.end_date IS NULL OR b.end_date >= r.announced_on)\n),\nowed AS (\n  SELECT e.acct_id, e.feature_key FROM ent e\n  WHERE NOT EXISTS (SELECT 1 FROM rep p WHERE p.feature_key=e.feature_key AND p.acct_id=e.acct_id)\n)\nSELECT o.acct_id, c.name, COUNT(DISTINCT o.feature_key) AS n, GROUP_CONCAT(o.feature_key) AS feats\nFROM owed o JOIN account_management_customers c ON c.acct_id=o.acct_id\nWHERE c.country='GB'\nGROUP BY o.acct_id HAVING n>=2 ORDER BY o.acct_id\n"
+   },
+   "output": "acct_id | name | n | feats\nAC-1005 | Alder Silver Markets | 2 | bulk-import,doc-vault\nAC-1013 | Barrow Willow Homecare | 2 | bulk-import,doc-vault\nAC-1017 | Bramble Eastgate Markets | 2 | bulk-import,doc-vault\nAC-1019 | Bramble Silver Stores | 2 | bulk-import,doc-vault\nAC-1022 | Cedar Ember Warehousing | 2 | bulk-import,doc-vault\nAC-1024 | Cedar Corbel Couriers | 2 | bulk-import,doc-vault\nAC-1029 | Corbel Stanton Stores | 2 | bulk-import,doc-vault\nAC-1036 | Ember Group | 2 | bulk-import,doc-vault\nAC-1038 | Ember Thistle Care Homes | 2 | bulk-import,doc-vault\nAC-1039 | Fenwick Group | 2 | bulk-import,doc-vault\nAC-1042 | Fenwick Saddler Haulage | 2 | bulk-import,doc-vault\nAC-1045 | Garnet Group | 2 | bulk-import,doc-vault\nAC-1048 | Garnet Yarrow Grocers | 2 | bulk-import,doc-vault\nAC-1055 | Hallam Fenwick Outfitters | 2 | bulk-import,doc-vault\nAC-1063 | Ivybridge Group | 2 | bulk-import,doc-vault\nAC-1065 | Ivybridge Harbour Grocers | 2 | bulk-import,doc-vault\nAC-1070 | Kestrel Lomond Taverns | 2 | bulk-import,doc-vault\nAC-1071 | Larch Group | 2 | bulk-import,doc-vault\nAC-1075 | Lomond Group | 2 | bulk-import,doc-vault\nAC-1080 | Merrow Orchard Warehousing | 2 | bulk-import,doc-vault\nAC-1084 | Norbury Group | 2 | bulk-import,doc-vault\nAC-1085 | Norbury Sorrel Outfitters | 2 | bulk-import,doc-vault\nAC-1087 | Norbury Barrow Outfitters | 2 | doc-vault,legacy-feed\nAC-1089 | Orchard Sorrel Kitchens | 2 | bulk-import,doc-vault\nAC-1102 | Wainwright Hotels | 2 | bulk-import,doc-vault\nAC-1116 | Millbrook Grocers | 2 | bulk-import,doc-vault\nAC-1130 | Birch Homecare | 2 | bulk-import,doc-vault\n(27 rows)",
+   "failed": false,
+   "ms": 9
+  },
+  {
+   "at": 18.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "\nSELECT acct_id, name, country, lifecycle_cd, parent_acct_id FROM crm_accounts WHERE acct_id IN ('AC-1005','AC-1013') OR country='GB' AND lifecycle_cd<>'L'\n"
+   },
+   "output": "acct_id | name | country | lifecycle_cd | parent_acct_id\nAC-1005 | Alder Silver Markets | GB | L | AC-1001\nAC-1013 | Barrow Willow Homecare | GB | L | AC-1012\nAC-1050 | Garnet Glenmoor Grocers | GB | W | AC-1045\nAC-1092 | Orchard Barrow Kitchens | GB | W | AC-1088\nAC-1106 | Hazel Care Homes | GB | X | \nAC-1151 | Dovetail Hotels | GB | P | \n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 24.7,
+   "kind": "thinking",
+   "text": "I'm checking whether the query returned 27 rows, since the header says 27 but I only count 24 in the listing. Counting the IDs one by one gives 27, so the count matches. Next I'm looking at the exception check, where the replacement for bulk-import and doc-vault seems to be missing.\n\nI'm checking the exception rule for legacy-feed and sms-alerts against AC-1087, which has legacy-feed and doc-vault but no sms-alerts. Its MP-200 entitles it to push-alerts, so the sms-alerts exception applies and no notice is needed there. For legacy-feed, its MX-40 doesn't meet the MX-50/55 requirement for custom-reports, so a notice is owed. I'm also confirming that accounts entitled through group-wide benefits and child accounts like AC-1005 are handled correctly.\n\nI'm confirming that every MP-200 and higher holder is already covered for push-alerts, so none of them owe a notice for sms-alerts. For the MX-40 holders, the legacy-feed notice applies if they lack an MX-50 or MX-55. I also checked that MP-200 doesn't include bulk-import, though it does include doc-vault, and the 27 IDs answer stands.\n\n"
+  },
+  {
+   "at": 24.7,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1005",
+    "AC-1013",
+    "AC-1017",
+    "AC-1019",
+    "AC-1022",
+    "AC-1024",
+    "AC-1029",
+    "AC-1036",
+    "AC-1038",
+    "AC-1039",
+    "AC-1042",
+    "AC-1045",
+    "AC-1048",
+    "AC-1055",
+    "AC-1063",
+    "AC-1065",
+    "AC-1070",
+    "AC-1071",
+    "AC-1075",
+    "AC-1080",
+    "AC-1084",
+    "AC-1085",
+    "AC-1087",
+    "AC-1089",
+    "AC-1102",
+    "AC-1116",
+    "AC-1130"
+   ],
+   "number": 27,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "Using Account Management's definitions (TM-10 live customers, GB as British, TM-12 short notice = fewer than 120 days from announcement to retirement, and the replacement exception), four retirements fall short: legacy-feed (84 days), sms-alerts (118), bulk-import (88) and doc-vault (109); absence-trends, rota-templates and legacy-csv are at 120+ days. I counted entitlement on each announcement day via benefits_from, removed legacy-feed and sms-alerts notice where the customer already held the named replacement, and kept GB live accounts with at least two owed short-notice retirements. That gives 27 accounts, most of which are owed bulk-import and doc-vault notice."
+  }
+ ],
+ "calls": 6,
+ "usd": 0.006546,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 14,
+  "cache_write": 26667,
+  "cache_read": 55524,
+  "output": 5311
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 24.7
+}

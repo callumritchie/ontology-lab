@@ -1,0 +1,369 @@
+{
+ "qid": "fees1",
+ "rep": 1,
+ "grade": {
+  "outcome": "wrong",
+  "why": "said 223130, correct is 214350.0"
+ },
+ "run_id": "b94b655a42b9",
+ "tag": "main-scale/fees1/D/1",
+ "setup": "D",
+ "world": "scale",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "Among the customers affected by incident INC-0512-24, take those we bill in GBP. What do their own subscriptions that were active on the day it started add up to in monthly fees?",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [],
+  "number": 223130,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "INC-0512-24 (started 2026-05-12 09:00, regions uk/eu/us/ap) impairs 17 committed (GA) features. Using the affected-customer rule (CP-16/17): accounts with a usable subscription active on 2026-05-12 whose product includes an impaired feature, plus a live workspace in an incident region. Restricting to accounts whose billing record is GBP leaves 45 accounts. Summing the monthly fees of the subscriptions each account holds itself (mp:holds, CP-12, not group-wide ones inherited from above) and that were usable on 2026-05-12 gives 223,130 across 87 subscriptions."
+ },
+ "steps": [
+  {
+   "at": 2.2,
+   "kind": "thinking",
+   "text": "I'm starting with the incident and the relevant tables, since I need to work out how the incident links to customers. The incident row has a service key and regions, and tenants carry a home region and billing customer number. I'm wondering whether \"affected\" means tenants that use the service, which would mean checking the ontology. The phrase \"their own subscriptions\" could mean direct subscriptions only, excluding parent and child accounts, so I'll look at the data to settle it.\n\n"
+  },
+  {
+   "at": 2.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM sup_incidents WHERE inc_ref='INC-0512-24'"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd\nINC-0512-24 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-05-12T09:00 | 2026-05-12T10:35 | BUG\n(1 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 2.2,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "incident affected customers"
+   },
+   "output": "## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:UnclosedIncident: Unclosed incident\nNo end time recorded, so its length, and anything that depends on its length, cannot be determined. That includes monthly uptime for the customers it affected.\nPolicy: CP-29\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:Incident, mp:endedAt\nUsed by procedures: mp:CalculateUptime\n\n## mp:CalculateUptime: Calculate monthly uptime\nAlso called: breach, SLA breach, availability\nFor one customer and calendar month: take incidents that started in the month and affected the customer, leaving out ExcusedIncident. Minutes = length minus overlap with ProtectedWindow for the same service and region, then times countsAtRate. With live workspaces in several affected regions, use the region with the most minutes for that incident. Then add up the incidents. Uptime = 100 - 100 * minutes / minutes in the month. Breach if below the commitment in force on the last day of the month. No commitment, no breach.\nPolicy: CP-18, CP-19, CP-20, CP-21\nUses: mp:ExcusedIncident, mp:Outage, mp:ProtectedWindow, mp:Slowdown, mp:UnclosedIncident\n\n## mp:MajorCustomerStudy: Major customer study\nAlso called: major research incident\nA major customer study is one that is large, graded S1 and not exempt.\nPolicy: RS-08\nIs a kind of: mp:CustomerStudy\nProperties from it: none declared\nLeads to: mp:CustomerStudy\nWorked out from: mp:CustomerStudy, mp:LargeCustomerStudy (RS-03), mp:recordGrade, mp:recordKind\n\n## mp:ExcusedIncident: Excused incident\nCaused by the customer's own systems (CUS) or by events outside anyone's control (EXT). Doesn't count towards downtime. A supplier failure (SUP) is not excused.\nPolicy: CP-20\nIs a kind of: mp:Incident\nProperties from it: none declared\nLeads to: mp:Incident\nWorked out from: mp:causeCode\nUsed by procedures: mp:CalculateUptime\n\nOther matches: mp:Incident, mp:FindMajorIncidents, mp:MajorCampaign, mp:MajorDispute, mp:MajorInvoice, mp:MajorVacancy, mp:MajorAuditFinding, mp:MajorCourseBooking, mp:MajorEmploymentContract",
+   "failed": false,
+   "ms": 8
+  },
+  {
+   "at": 3.5,
+   "kind": "thinking",
+   "text": "I need the details of the CP-16 and CP-17 policies. I'll look at FindAffectedCustomers, the CP-16/17 policy itself, LiveWorkspace, CommittedFeature, and impairs, and pull up more as I go.\n\n"
+  },
+  {
+   "at": 3.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CP-16"
+   },
+   "output": "No concept matches. Areas: Accounts, Agreements, Credits, Data protection, Departments, Equipment, Events, Facilities, Incidents, Information security, Insurance, Legal, Marketing, Partnerships, Payroll, People, Platform, Procedures, Procurement, Products, Quality, Receivables, Recruitment, Research, Retirement, Support, Training, Travel",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 3.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CP-17"
+   },
+   "output": "No concept matches. Areas: Accounts, Agreements, Credits, Data protection, Departments, Equipment, Events, Facilities, Incidents, Information security, Insurance, Legal, Marketing, Partnerships, Payroll, People, Platform, Procedures, Procurement, Products, Quality, Receivables, Recruitment, Research, Retirement, Support, Training, Travel",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 3.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "LiveWorkspace"
+   },
+   "output": "## mp:LiveWorkspace: Live workspace\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:Workspace\nWorked out from: mp:environment\n\n## mp:LiveCustomer: Live customer\nProperties from it: none declared\nLeads to: mp:Customer (CP-01)\nWorked out from: mp:accountKind, mp:lifecycle\n\n## mp:SandboxWorkspace: Sandbox workspace\nAlso called: test workspace, trial workspace\nNever counts for incident impact or response targets.\nIs a kind of: mp:Workspace\nProperties from it: none declared\nLeads to: mp:SandboxCase (CP-25), mp:Workspace\nWorked out from: mp:environment\n\n## mp:Workspace: Workspace\nAlso called: tenant\nKinds of it: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace\nProperties from it: mp:homeRegion, mp:usesBillingRecord\nProperties pointing to it: mp:hasWorkspace, mp:raisedIn\nLeads to: mp:UnplacedWorkspace (CP-16)\nWorked out from: mp:LiveWorkspace, mp:SandboxWorkspace, mp:UnplacedWorkspace (CP-16)\n\n## mp:hasWorkspace: has workspace\nLinks: mp:Account -> mp:Workspace\nReverse: mp:workspaceOf\nExample: <account/AC-1001> mp:hasWorkspace <workspace/t-aldergrou-210>\nLeads to: mp:workspaceOf\nWorked out from: mp:billedAs, mp:workspaceOf, mp:workspaceOn\nUsed by procedures: mp:FindAffectedCustomers\n\nOther matches: mp:workspaceOf, mp:workspaceOn, mp:UnplacedWorkspace, mp:FindAffectedCustomers, mp:CalculateUptime, mp:lifecycle, mp:Customer, mp:SandboxCase",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 3.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CommittedFeature"
+   },
+   "output": "## mp:CommittedFeature: Committed feature\nA generally available feature. Only these count for incident impact and uptime.\nPolicy: CP-17\nIs a kind of: mp:Feature\nProperties from it: none declared\nLeads to: mp:Feature\nWorked out from: mp:stage\n\n## mp:impairs: impairs\nEvery feature that lost a service it requires. Filter to CommittedFeature for impact and uptime.\nPolicy: CP-15\nLinks: mp:Incident -> mp:Feature\nExample: <incident/INC-1122-60> mp:impairs <feature/overtime-rules>\nWorked out from: mp:requiredFor, mp:takesDown (CP-14)\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:FindAffectedCustomers: Find who an incident affected\nAlso called: impact\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired CommittedFeature and has a LiveWorkspace whose homeRegion is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: mp:benefitsFrom, mp:hasWorkspace, mp:impairs, mp:inRegion, mp:includes\n\n## mp:Feature: Feature\nKinds of it: mp:BetaFeature, mp:CommittedFeature, mp:RetiringFeature\nProperties from it: mp:enhancedBy, mp:requires\nProperties pointing to it: mp:aboutFeature, mp:adds, mp:impairs (CP-15), mp:includes (CP-11), mp:replacedBy\nWorked out from: mp:BetaFeature (CP-17), mp:CommittedFeature (CP-17), mp:RetiringFeature\n\n## mp:RetiringFeature: Retiring feature\nIs a kind of: mp:Feature\nProperties from it: none declared\nProperties pointing to it: mp:retires\nLeads to: mp:Feature\n\nOther matches: mp:aboutFeature, mp:BetaFeature, mp:benefitsFrom, mp:adds, mp:Service, mp:includes, mp:enhancedBy, mp:CheckRetirementNotice",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 5.1,
+   "kind": "thinking",
+   "text": "I'm going to query the graph broadly to find the incident and its properties. First I'll check which features the incident impairs through mp:impairs, then which customers benefit from those features via benefitsFrom, which may depend on agreements or SKUs.\n\n"
+  },
+  {
+   "at": 5.1,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?p ?o WHERE { <incident/INC-0512-24> ?p ?o }"
+   },
+   "output": "p | o\nmp:causeCode | BUG\nmp:endedAt | 2026-05-12T10:35:00\nmp:startedAt | 2026-05-12T09:00:00\nmp:impact | outage\nmp:inRegion | <region/ap>\nmp:inRegion | <region/us>\nmp:inRegion | <region/eu>\nmp:inRegion | <region/uk>\nmp:failed | <service/sv-queue>\nmp:recordId | INC-0512-24\nrdfs:label | Event queue down\nrdf:type | mp:Incident\nmp:impairs | <feature/overtime-rules>\nmp:impairs | <feature/pay-export>\nmp:takesDown | <service/sv-pay>\nmp:impairs | <feature/hours-cap>\nmp:impairs | <feature/timesheet-approve>\nmp:impairs | <feature/break-tracking>\nmp:impairs | <feature/geo-clock>\nmp:impairs | <feature/web-clock>\nmp:impairs | <feature/staff-lending>\nmp:impairs | <feature/open-shifts>\nmp:impairs | <feature/shift-swaps>\nmp:impairs | <feature/push-alerts>\nmp:impairs | <feature/sms-alerts>\nmp:impairs | <feature/email-alerts>\nmp:takesDown | <service/sv-email>\nmp:takesDown | <service/sv-sms>\nmp:takesDown | <service/sv-push>\nmp:takesDown | <service/sv-swap>\nmp:takesDown | <service/sv-clock>\nmp:impairs | <feature/webhooks>\nmp:impairs | <feature/inspection-pack>\nmp:impairs | <feature/audit-log>\nmp:impairs | <feature/shift-publish>\nmp:takesDown | <service/sv-sync>\nmp:takesDown | <service/sv-notify>\nmp:takesDown | <service/sv-audit>\nmp:takesDown | <service/sv-hooks>\nrdf:type | mp:CriticalOutage\nmp:takesDown | <service/sv-queue>\nrdf:type | mp:Outage\n(42 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 5.1,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?f ?stage WHERE { <incident/INC-0512-24> mp:impairs ?f . OPTIONAL {?f mp:stage ?stage} }"
+   },
+   "output": "f | stage\n<feature/overtime-rules> | ga\n<feature/pay-export> | ga\n<feature/hours-cap> | ga\n<feature/timesheet-approve> | ga\n<feature/break-tracking> | ga\n<feature/geo-clock> | ga\n<feature/web-clock> | ga\n<feature/staff-lending> | ga\n<feature/open-shifts> | ga\n<feature/shift-swaps> | ga\n<feature/push-alerts> | ga\n<feature/sms-alerts> | ga\n<feature/email-alerts> | ga\n<feature/webhooks> | ga\n<feature/inspection-pack> | ga\n<feature/audit-log> | ga\n<feature/shift-publish> | ga\n(17 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.7,
+   "kind": "thinking",
+   "text": "I need to find the customers entitled to the impaired committed feature on 2026-05-12 (benefitsFrom) who have a LiveWorkspace in any of the four regions, so I'm looking up the benefitsFrom definition and how entitlement works.\n\n"
+  },
+  {
+   "at": 6.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "benefitsFrom"
+   },
+   "output": "## mp:benefitsFrom: benefits from\nAlso called: entitled to, entitlement\nAny subscription that reaches the account: its own, or a group-wide one held by an account above. Entitled to a feature on a day = benefitsFrom a subscription active that day whose product includes the feature.\nPolicy: CP-12\nLinks: mp:Account -> mp:Subscription\nExample: <account/AC-1019> mp:benefitsFrom <subscription/700026>\nWorked out from: mp:GroupWideProduct (CP-12), mp:forProduct, mp:holds, mp:ultimatelyOwnedBy (CP-02)\nUsed by procedures: mp:CheckRetirementNotice, mp:FindAffectedCustomers\n\n## mp:includes: includes\nEvery feature in the product, including those from the products it builds on.\nPolicy: CP-11\nLinks: mp:Product -> mp:Feature\nExample: <product/MP-350> mp:includes <feature/email-alerts>\nWorked out from: mp:adds, mp:buildsOn\nUsed by procedures: mp:FindAffectedCustomers\n\n## mp:SandboxCase: Sandbox case\nRaised from a sandbox workspace, so it has no response target and can't miss one.\nPolicy: CP-25\nProperties from it: none declared\nWorked out from: mp:SandboxWorkspace, mp:SupportCase, mp:raisedIn\nUsed by procedures: mp:CheckResponseTarget\n\n## mp:OpenEndedAgreement: Open-ended agreement\nA master agreement with no end date, either on itself or from an amendment.\nIs a kind of: mp:MasterAgreement\nProperties from it: none declared\nLeads to: mp:MasterAgreement (CP-03)\nWorked out from: mp:MasterAgreement (CP-03), mp:amends, mp:endsOn, mp:newEndsOn\n\n## mp:CampaignRule09: Approving a campaign\nAlso called: campaign approval limit\nA line manager may approve a campaign with a budget below 500. Anything from 500 up needs the marketing director.\nPolicy: MA-09\nmp:area: Marketing\nUses: mp:Campaign\n\nOther matches: mp:Amendment, mp:VacancyRule09, mp:InvoiceRule09, mp:DisputeRule09, mp:CampaignRule11, mp:DisputeRule11, mp:InvoiceRule11, mp:VacancyRule11, mp:CourseBookingRule09",
+   "failed": false,
+   "ms": 8
+  },
+  {
+   "at": 6.7,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "CP-15"
+   },
+   "output": "No concept matches. Areas: Accounts, Agreements, Credits, Data protection, Departments, Equipment, Events, Facilities, Incidents, Information security, Insurance, Legal, Marketing, Partnerships, Payroll, People, Platform, Procedures, Procurement, Products, Quality, Receivables, Recruitment, Research, Retirement, Support, Training, Travel",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 9.2,
+   "kind": "thinking",
+   "text": "I'm working out which accounts have subscriptions active on 2026-05-12 with impaired-feature products and a LiveWorkspace in the target regions. I also need to separate the customer's own subscriptions from those inherited from a parent group, since the question specifically asks for \"their own.\"\n\nI'm checking whether the subscriptions are held directly by the customer, since that's what \"their own\" points to. I'll pull the fee and currency from the billing tables, and I want to confirm the graph predicates for the SPARQL query first.\n\n"
+  },
+  {
+   "at": 9.3,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?acct ?ws ?region WHERE {\n <incident/INC-0512-24> mp:impairs ?f .\n ?f a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?sub .\n ?sub mp:forProduct ?prod .\n ?prod mp:includes ?f .\n ?acct mp:hasWorkspace ?ws .\n ?ws a mp:LiveWorkspace .\n ?ws mp:homeRegion ?region .\n FILTER(?region IN (<region/uk>, <region/eu>, <region/us>, <region/ap>))\n}"
+   },
+   "output": "acct | ws | region\n<account/AC-1138> | <workspace/t-fenwickma-169> | <region/us>\n<account/AC-1130> | <workspace/t-birchhome-113> | <region/uk>\n<account/AC-1119> | <workspace/t-calderhom-036> | <region/us>\n<account/AC-1118> | <workspace/t-yarrowsto-029> | <region/eu>\n<account/AC-1117> | <workspace/t-fairleaou-022> | <region/eu>\n<account/AC-1116> | <workspace/t-millbrook-015> | <region/uk>\n<account/AC-1114> | <workspace/t-bramblegr-001> | <region/ap>\n<account/AC-1113> | <workspace/t-stantonle-994> | <region/eu>\n<account/AC-1111> | <workspace/t-juniperwa-980uk> | <region/uk>\n<account/AC-1111> | <workspace/t-juniperwa-980> | <region/us>\n<account/AC-1110> | <workspace/t-glenmoorh-973> | <region/uk>\n<account/AC-1103> | <workspace/t-mapletave-924> | <region/uk>\n<account/AC-1102> | <workspace/t-wainwrigh-917> | <region/uk>\n<account/AC-1099> | <workspace/t-tarncareh-896> | <region/ap>\n<account/AC-1093> | <workspace/t-orchardup-854> | <region/ap>\n<account/AC-1088> | <workspace/t-orchardgr-819> | <region/eu>\n<account/AC-1084> | <workspace/t-norburygr-791> | <region/uk>\n<account/AC-1080> | <workspace/t-merroworc-763ap> | <region/ap>\n<account/AC-1080> | <workspace/t-merroworc-763> | <region/uk>\n<account/AC-1079> | <workspace/t-merrowgro-756> | <region/eu>\n<account/AC-1075> | <workspace/t-lomondgro-728> | <region/uk>\n<account/AC-1074> | <workspace/t-larchredf-721> | <region/us>\n<account/AC-1070> | <workspace/t-kestrello-693> | <region/uk>\n<account/AC-1066> | <workspace/t-ivybridge-665> | <region/us>\n<account/AC-1064> | <workspace/t-ivybridge-651> | <region/eu>\n<account/AC-1054> | <workspace/t-hallamupt-581> | <region/us>\n<account/AC-1045> | <workspace/t-garnetgro-518> | <region/uk>\n<account/AC-1023> | <workspace/t-cedarlomo-364> | <region/us>\n<account/AC-1018> | <workspace/t-bramblefo-329> | <region/us>\n<account/AC-1006> | <workspace/t-ashbygrou-245> | <region/ap>\n<account/AC-1001> | <workspace/t-aldergrou-210> | <region/ap>\n<account/AC-1137> | <workspace/t-uptonnurs-162> | <region/us>\n<account/AC-1135> | <workspace/t-larchmark-148> | <region/eu>\n<account/AC-1133> | <workspace/t-millbrook-134> | <region/us>\n<account/AC-1132> | <workspace/t-rowanleis-127> | <region/us>\n<account/AC-1128> | <workspace/t-emberware-099> | <region/us>\n<account/AC-1127> | <workspace/t-kestrelle-092> | <region/uk>\n<account/AC-1123> | <workspace/t-cedarkitc-064> | <region/uk>\n<account/AC-1121> | <workspace/t-corbellei-050> | <region/us>\n<account/AC-1106> | <workspace/t-hazelcare-945> | <region/uk>\n<account/AC-1096> | <workspace/t-pemberton-875> | <region/eu>\n<account/AC-1083> | <workspace/t-merroweas-784> | <region/us>\n<account/AC-1068> | <workspace/t-kestrelgr-679> | <region/uk>\n<account/AC-1067> | <workspace/t-ivybridge-672> | <region/us>\n<account/AC-1062> | <workspace/t-hazelalde-637> | <region/ap>\n<account/AC-1061> | <workspace/t-hazelalde-630> | <region/us>\n<account/AC-1059> | <workspace/t-hallamtar-616> | <region/us>\n<account/AC-1055> | <workspace/t-hallamfen-588> | <region/uk>\n<account/AC-1053> | <workspace/t-hallamgro-574us> | <region/us>\n<account/AC-1053> | <workspace/t-hallamgro-574> | <region/ap>\n<account/AC-1048> | <workspace/t-garnetyar-539ap> | <region/ap>\n<account/AC-1048> | <workspace/t-garnetyar-539> | <region/uk>\n<account/AC-1030> | <workspace/t-corbelsil-413> | <region/uk>\n<account/AC-1029> | <workspace/t-corbelsta-406eu> | <region/eu>\n<account/AC-1029> | <workspace/t-corbelsta-406> | <region/uk>\n<account/AC-1027> | <workspace/t-corbelgro-392> | <region/us>\n<account/AC-1026> | <workspace/t-cedarquar-385> | <region/eu>\n<account/AC-1025> | <workspace/t-cedarbarr-378> | <region/eu>\n<account/AC-1020> | <workspace/t-cedargrou-343> | <region/eu>\n<account/AC-1011> | <workspace/t-barrowgro-280> | <region/us>\n<account/AC-1003> | <workspace/t-alderfair-224> | <region/eu>\n<account/AC-1092> | <workspace/t-orchardba-847> | <region/uk>\n<account/AC-1091> | <workspace/t-orchardco-840> | <region/eu>\n<account/AC-1090> | <workspace/t-orchardqu-833> | <region/eu>\n<account/AC-1089> | <workspace/t-orchardso-826us> | <region/us>\n<account/AC-1089> | <workspace/t-orchardso-826> | <region/uk>\n<account/AC-1082> | <workspace/t-merrowkes-777> | <region/us>\n<account/AC-1081> | <workspace/t-merrowtar-770> | <region/us>\n<account/AC-1078> | <workspace/t-lomondsta-749> | <region/us>\n<account/AC-1077> | <workspace/t-lomondoak-742> | <region/us>\n<account/AC-1076> | <workspace/t-lomondlar-735> | <region/eu>\n<account/AC-1065> | <workspace/t-ivybridge-658> | <region/uk>\n<account/AC-1063> | <workspace/t-ivybridge-644> | <region/uk>\n<account/AC-1047> | <workspace/t-garnetthi-532> | <region/us>\n<account/AC-1049> | <workspace/t-garnetlin-546eu> | <region/eu>\n<account/AC-1049> | <workspace/t-garnetlin-546> | <region/us>\n<account/AC-1051> | <workspace/t-garnethal-560uk> | <region/uk>\n<account/AC-1051> | <workspace/t-garnethal-560> | <region/eu>\n<account/AC-1052> | <workspace/t-garnetkin-567> | <region/us>\n<account/AC-1050> | <workspace/t-garnetgle-553> | <region/uk>\n<account/AC-1046> | <workspace/t-garnetyar-525> | <region/ap>\n<account/AC-1041> | <workspace/t-fenwickem-490> | <region/eu>\n<account/AC-1043> | <workspace/t-fenwicksi-504> | <region/us>\n<account/AC-1044> | <workspace/t-fenwickli-511> | <region/us>\n<account/AC-1042> | <workspace/t-fenwicksa-497> | <region/uk>\n<account/AC-1040> | <workspace/t-fenwickla-483> | <region/us>\n<account/AC-1039> | <workspace/t-fenwickgr-476> | <region/uk>\n<account/AC-1038> | <workspace/t-emberthis-469> | <region/uk>\n<account/AC-1037> | <workspace/t-embercald-462> | <region/us>\n<account/AC-1036> | <workspace/t-embergrou-455> | <region/uk>\n<account/AC-1035> | <workspace/t-dunmoreha-448> | <region/eu>\n<account/AC-1034> | <workspace/t-dunmoreas-441> | <region/eu>\n<account/AC-1033> | <workspace/t-dunmoreso-434> | <region/ap>\n<account/AC-1032> | <workspace/t-dunmoregr-427> | <region/eu>\n<account/AC-1022> | <workspace/t-cedarembe-357> | <region/uk>\n<account/AC-1024> | <workspace/t-cedarcorb-371> | <region/uk>\n<account/AC-1021> | <workspace/t-cedarashb-350> | <region/eu>\n<account/AC-1019> | <workspace/t-bramblesi-336> | <region/uk>\n<account/AC-1017> | <workspace/t-brambleea-322> | <region/uk>\n<account/AC-1016> | <workspace/t-bramblegr-315us> | <region/us>\n<account/AC-1016> | <workspace/t-bramblegr-315> | <region/ap>\n<account/AC-1013> | <workspace/t-barrowwil-294> | <region/uk>\n<account/AC-1015> | <workspace/t-barrowher-308> | <region/eu>\n<account/AC-1014> | <workspace/t-barrowsad-301> | <region/eu>\n<account/AC-1012> | <workspace/t-barroweas-287> | <region/us>\n<account/AC-1008> | <workspace/t-ashbythis-259> | <region/us>\n<account/AC-1010> | <workspace/t-ashbywain-273eu> | <region/eu>\n<account/AC-1010> | <workspace/t-ashbywain-273> | <region/ap>\n<account/AC-1009> | <workspace/t-ashbywill-266> | <region/us>\n<account/AC-1007> | <workspace/t-ashbysilv-252> | <region/eu>\n<account/AC-1134> | <workspace/t-fenwickki-141> | <region/uk>\n<account/AC-1125> | <workspace/t-dunmoreki-078> | <region/eu>\n<account/AC-1122> | <workspace/t-merrowgro-057> | <region/eu>\n<account/AC-1120> | <workspace/t-oakhurstc-043> | <region/uk>\n<account/AC-1108> | <workspace/t-sorreltav-959eu> | <region/eu>\n<account/AC-1108> | <workspace/t-sorreltav-959> | <region/ap>\n<account/AC-1104> | <workspace/t-saddlerta-931> | <region/eu>\n<account/AC-1085> | <workspace/t-norburyso-798> | <region/uk>\n<account/AC-1071> | <workspace/t-larchgrou-700> | <region/uk>\n<account/AC-1031> | <workspace/t-corbelpem-420> | <region/ap>\n<account/AC-1028> | <workspace/t-corbelash-399> | <region/ap>\n<account/AC-1005> | <workspace/t-aldersilv-238> | <region/uk>\n<account/AC-1002> | <workspace/t-alderashb-217> | <region/eu>\n<account/AC-1136> | <workspace/t-aldernurs-155ap> | <region/ap>\n<account/AC-1136> | <workspace/t-aldernurs-155> | <region/uk>\n<account/AC-1126> | <workspace/t-kestrelnu-085> | <region/uk>\n<account/AC-1112> | <workspace/t-tarnhotel-987> | <region/eu>\n<account/AC-1109> | <workspace/t-yarrowwar-966> | <region/eu>\n<account/AC-1098> | <workspace/t-ivybridge-889> | <region/uk>\n<account/AC-1097> | <workspace/t-pemberton-882> | <region/uk>\n<account/AC-1087> | <workspace/t-norburyba-812> | <region/uk>\n<account/AC-1086> | <workspace/t-norburyno-805> | <region/eu>\n<account/AC-1057> | <workspace/t-hallamwai-602> | <region/ap>\n<account/AC-1056> | <workspace/t-hallamhal-595> | <region/eu>\n<account/AC-1004> | <workspace/t-aldersorr-231> | <region/eu>\n<account/AC-1129> | <workspace/t-silverwar-106> | <region/uk>\n<account/AC-1124> | <workspace/t-garnetsto-071> | <region/uk>\n<account/AC-1115> | <workspace/t-alderhaul-008> | <region/uk>\n<account/AC-1107> | <workspace/t-kestrelst-952> | <region/eu>\n<account/AC-1101> | <workspace/t-wainwrigh-910ap> | <region/ap>\n<account/AC-1100> | <workspace/t-yarrowcou-903> | <region/uk>\n<account/AC-1095> | <workspace/t-pemberton-868> | <region/eu>\n<account/AC-1094> | <workspace/t-pemberton-861> | <region/us>\n<account/AC-1073> | <workspace/t-larchrowa-714eu> | <region/eu>\n<account/AC-1073> | <workspace/t-larchrowa-714> | <region/ap>\n<account/AC-1072> | <workspace/t-larchsadd-707> | <region/ap>\n<account/AC-1069> | <workspace/t-kestrelse-686ap> | <region/ap>\n<account/AC-1069> | <workspace/t-kestrelse-686> | <region/eu>\n<account/AC-1060> | <workspace/t-hazelgrou-623> | <region/ap>\n<account/AC-1058> | <workspace/t-hallamott-609> | <region/eu>\n(150 rows)",
+   "failed": false,
+   "ms": 26
+  },
+  {
+   "at": 11.8,
+   "kind": "thinking",
+   "text": "I'm checking the query against the requirements: the active-on-day condition and the live workspace filter are still missing, and the subscription needs to be active on 2026-05-12. The committed-feature filter is fine, and I don't need a live-customer condition. I'll add the date condition and then look at the subscription.\n\nI'm looking at the subscription records next to see which date property marks when one starts. Rather than building the whole query in SQL, I'll stay with the graph, since the group-wide product and ultimate ownership inference needs it.\n\n"
+  },
+  {
+   "at": 11.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?p ?o WHERE { <subscription/700026> ?p ?o }"
+   },
+   "output": "p | o\nmp:billingState | A\nmp:startedOn | 2024-08-01\nmp:monthlyFee | 3780\nmp:forProduct | <product/MX-55>\nmp:recordId | 700026\nrdf:type | mp:Subscription\nrdf:type | mp:UsableSubscription\nrdf:type | mp:CurrentSubscription\n(8 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 11.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?a ?sub ?prod WHERE { ?a mp:benefitsFrom ?sub . ?sub mp:forProduct ?prod . FILTER(?a = <account/AC-1019>) }"
+   },
+   "output": "a | sub | prod\n<account/AC-1019> | <subscription/700026> | <product/MX-55>\n<account/AC-1019> | <subscription/700023> | <product/MP-350>\n(2 rows)",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 14.8,
+   "kind": "thinking",
+   "text": "I'm checking the subscription start and end dates, and I'm also looking at the bill_subscriptions table for that information. I'm going to write one query that finds affected accounts with an active subscription on 2026-05-12, where the product includes the impaired feature and the home region matches. Then I'll pull the customer's own subscriptions.\n\nI'm still working out where the customer's home region and currency come from. I'm going to tie the account to its billing record through a cross-reference, and I'll start by getting the account-level set with its dates.\n\n"
+  },
+  {
+   "at": 14.8,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?acct WHERE {\n <incident/INC-0512-24> mp:impairs ?f .\n ?f a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?sub .\n ?sub mp:forProduct ?prod .\n ?prod mp:includes ?f .\n ?sub mp:startedOn ?s .\n FILTER(?s <= \"2026-05-12\"^^xsd:date)\n FILTER NOT EXISTS { ?sub mp:endedOn ?e . FILTER(?e < \"2026-05-12\"^^xsd:date) }\n ?acct mp:hasWorkspace ?ws .\n ?ws a mp:LiveWorkspace .\n ?ws mp:homeRegion ?region .\n FILTER(?region IN (<region/uk>, <region/eu>, <region/us>, <region/ap>))\n}"
+   },
+   "output": "acct\n<account/AC-1138>\n<account/AC-1130>\n<account/AC-1119>\n<account/AC-1118>\n<account/AC-1117>\n<account/AC-1116>\n<account/AC-1114>\n<account/AC-1113>\n<account/AC-1110>\n<account/AC-1103>\n<account/AC-1093>\n<account/AC-1088>\n<account/AC-1084>\n<account/AC-1080>\n<account/AC-1079>\n<account/AC-1075>\n<account/AC-1074>\n<account/AC-1070>\n<account/AC-1066>\n<account/AC-1064>\n<account/AC-1054>\n<account/AC-1045>\n<account/AC-1023>\n<account/AC-1018>\n<account/AC-1006>\n<account/AC-1001>\n<account/AC-1135>\n<account/AC-1133>\n<account/AC-1132>\n<account/AC-1128>\n<account/AC-1127>\n<account/AC-1123>\n<account/AC-1121>\n<account/AC-1106>\n<account/AC-1102>\n<account/AC-1096>\n<account/AC-1083>\n<account/AC-1068>\n<account/AC-1067>\n<account/AC-1062>\n<account/AC-1061>\n<account/AC-1059>\n<account/AC-1055>\n<account/AC-1053>\n<account/AC-1048>\n<account/AC-1030>\n<account/AC-1029>\n<account/AC-1027>\n<account/AC-1026>\n<account/AC-1025>\n<account/AC-1020>\n<account/AC-1011>\n<account/AC-1003>\n<account/AC-1092>\n<account/AC-1091>\n<account/AC-1090>\n<account/AC-1089>\n<account/AC-1082>\n<account/AC-1081>\n<account/AC-1078>\n<account/AC-1077>\n<account/AC-1076>\n<account/AC-1065>\n<account/AC-1063>\n<account/AC-1047>\n<account/AC-1049>\n<account/AC-1051>\n<account/AC-1052>\n<account/AC-1050>\n<account/AC-1046>\n<account/AC-1041>\n<account/AC-1043>\n<account/AC-1044>\n<account/AC-1042>\n<account/AC-1040>\n<account/AC-1039>\n<account/AC-1038>\n<account/AC-1037>\n<account/AC-1036>\n<account/AC-1035>\n<account/AC-1034>\n<account/AC-1033>\n<account/AC-1032>\n<account/AC-1022>\n<account/AC-1024>\n<account/AC-1021>\n<account/AC-1019>\n<account/AC-1017>\n<account/AC-1016>\n<account/AC-1013>\n<account/AC-1015>\n<account/AC-1014>\n<account/AC-1012>\n<account/AC-1008>\n<account/AC-1010>\n<account/AC-1009>\n<account/AC-1007>\n<account/AC-1134>\n<account/AC-1125>\n<account/AC-1120>\n<account/AC-1108>\n<account/AC-1104>\n<account/AC-1085>\n<account/AC-1071>\n<account/AC-1031>\n<account/AC-1028>\n<account/AC-1002>\n<account/AC-1126>\n<account/AC-1122>\n<account/AC-1112>\n<account/AC-1111>\n<account/AC-1109>\n<account/AC-1098>\n<account/AC-1097>\n<account/AC-1087>\n<account/AC-1086>\n<account/AC-1005>\n<account/AC-1136>\n<account/AC-1129>\n<account/AC-1124>\n<account/AC-1115>\n<account/AC-1107>\n<account/AC-1101>\n<account/AC-1100>\n<account/AC-1099>\n<account/AC-1095>\n<account/AC-1094>\n<account/AC-1073>\n<account/AC-1072>\n<account/AC-1069>\n<account/AC-1060>\n<account/AC-1058>\n<account/AC-1057>\n<account/AC-1056>\n<account/AC-1004>\n(135 rows)",
+   "failed": false,
+   "ms": 28
+  },
+  {
+   "at": 17.4,
+   "kind": "thinking",
+   "text": "I'm comparing the 135 rows against the earlier 150 account-workspace pairs, since the date filter seems to have dropped some. I need to check which end-date predicate the subscriptions actually have, and look at a few subscriptions in the bill table. I also want to confirm how the \"LiveWorkspace\" environment and the \"Customer\" versus \"LiveCustomer\" definitions relate.\n\nI'm now checking the graph's subscription predicates more broadly, looking for any that carry end dates. Subscription 700026 has a state, a start date and a fee but no end date, so I'll query the bill_subscriptions table for start and end dates and states.\n\n"
+  },
+  {
+   "at": 17.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.*, c.legal_name, c.crm_ref, c.currency FROM bill_subscriptions s JOIN bill_customers c USING(cust_no) WHERE s.sub_no IN (700026,700023) OR s.end_date IS NOT NULL LIMIT 200"
+   },
+   "output": "sub_no | cust_no | sku | monthly_fee | start_date | end_date | state | legal_name | crm_ref | currency\n700009 | 50231 | MP-100 | 1040.0 | 2023-06-01 | 2026-06-30 | C | ALDER SORREL OUTFITTERS BV | AC-1004 | EUR\n700012 | 50238 | MP-200 | 2560.0 | 2023-01-01 | 2026-06-30 | C | ALDER SILVER MARKETS INC | AC-1005 | GBP\n700020 | 50280 | MX-40 | 310.0 | 2026-12-01 | 2026-04-28 | C | BARROW GROUP LTD | AC-1011 | USD\n700023 | 50315 | MP-350 | 17630.0 | 2025-10-01 |  | A | BRAMBLE GROUP | AC-1016 | AUD\n700026 | 50315 | MX-55 | 3780.0 | 2024-08-01 |  | A | BRAMBLE GROUP | AC-1016 | AUD\n700063 | 50497 | MX-50 | 840.0 | 2024-08-01 | 2026-09-28 | C | FENWICK SADDLER HAULAGE BV | AC-1042 | GBP\n700068 | 50539 | MX-50 | 1140.0 | 2024-01-01 | 2026-10-28 | C | GARNET YARROW GROCERS INC | AC-1048 | GBP\n700075 | 50588 | MP-200 | 3070.0 | 2024-01-01 | 2026-03-31 | C | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP\n700077 | 50588 | MX-50 | 990.0 | 2023-03-01 | 2026-03-28 | C | HALLAM FENWICK OUTFITTERS BV | AC-1055 | GBP\n700079 | 50595 | MP-100 | 690.0 | 2023-06-01 | 2026-09-30 | C | HALLAM HALLAM OUTFITTERS INC | AC-1056 | EUR\n700082 | 50602 | MP-100 | 1090.0 | 2023-03-01 | 2026-05-31 | C | HALLAM WAINWRIGHT OUTFITTERS INC | AC-1057 | AUD\n700087 | 50616 | MX-30 | 520.0 | 2024-05-01 | 2026-12-28 | C | HALLAM TARN OUTFITTERS INC | AC-1059 | USD\n700092 | 50630 | MX-40 | 990.0 | 2023-04-01 | 2026-07-28 | C | HAZEL ALDER KITCHENS BV | AC-1061 | USD\n700101 | 50658 | MX-40 | 420.0 | 2023-07-01 | 2026-09-28 | C | IVYBRIDGE HARBOUR GROCERS | AC-1065 | GBP\n700108 | 50693 | MP-200 | 2800.0 | 2025-12-01 | 2026-07-31 | C | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | GBP\n700139 | 50819 | MX-10 | 690.0 | 2025-06-01 | 2026-02-28 | C | ORCHARD GROUP LTD | AC-1088 | EUR\n700142 | 50854 | MX-20 | 340.0 | 2023-06-01 | 2026-06-28 | C | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | AUD\n700154 | 50896 | MX-20 | 770.0 | 2024-05-01 | 2026-02-28 | C | TARN CARE HOMES LIMITED | AC-1099 | AUD\n700160 | 50917 | MX-20 | 890.0 | 2024-10-01 | 2026-02-28 | C | WAINWRIGHT HOTELS LTD | AC-1102 | GBP\n700172 | 50945 | MP-300 | 6550.0 | 2023-02-01 | 2026-05-28 | C | HAZEL CARE HOMES LTD | AC-1106 | GBP\n700173 | 50945 | MX-30 | 880.0 | 2023-04-01 | 2026-05-28 | C | HAZEL CARE HOMES LTD | AC-1106 | GBP\n700174 | 50945 | MX-40 | 410.0 | 2024-07-01 | 2026-05-28 | C | HAZEL CARE HOMES LTD | AC-1106 | GBP\n700175 | 50945 | MX-50 | 940.0 | 2023-11-01 | 2026-05-28 | C | HAZEL CARE HOMES LTD | AC-1106 | GBP\n700185 | 50980 | MX-50 | 520.0 | 2025-04-01 | 2026-08-28 | C | JUNIPER WAREHOUSING LIMITED | AC-1111 | USD\n700186 | 50980 | MX-20 | 200.0 | 2023-10-01 | 2026-03-28 | C | JUNIPER WAREHOUSING LIMITED | AC-1111 | USD\n700196 | 51008 | MX-50 | 950.0 | 2025-01-01 | 2026-04-28 | C | ALDER HAULAGE LIMITED | AC-1115 | GBP\n700205 | 51036 | MP-100 | 1100.0 | 2024-09-01 | 2026-07-31 | C | CALDER HOMECARE LTD | AC-1119 | USD\n700209 | 51036 | MX-50 | 800.0 | 2023-03-01 | 2026-05-28 | C | CALDER HOMECARE LTD | AC-1119 | USD\n700214 | 51057 | MP-200 | 2150.0 | 2025-01-01 | 2026-07-31 | C | MERROW GROCERS INC | AC-1122 | EUR\n700242 | 51155 | MP-100 | 440.0 | 2025-12-01 | 2026-07-31 | C | ALDER NURSING BV | AC-1136 | GBP\n700244 | 51155 | MX-50 | 470.0 | 2025-12-01 | 2026-04-28 | C | ALDER NURSING BV | AC-1136 | GBP\n700245 | 51155 | MX-10 | 770.0 | 2023-05-01 | 2026-04-28 | C | ALDER NURSING BV | AC-1136 | GBP\n700246 | 51162 | MP-200 | 1380.0 | 2023-07-01 | 2026-01-28 | C | UPTON NURSING | AC-1137 | USD\n700247 | 51162 | MX-40 | 360.0 | 2024-01-01 | 2026-01-28 | C | UPTON NURSING | AC-1137 | USD\n700248 | 51162 | MX-10 | 580.0 | 2025-06-01 | 2026-01-28 | C | UPTON NURSING | AC-1137 | USD\n700249 | 51162 | MX-30 | 1070.0 | 2025-06-01 | 2026-01-28 | C | UPTON NURSING | AC-1137 | USD\n700258 | 51190 | MX-20 | 240.0 | 2023-05-01 | 2026-09-28 | C | MARLPIT TEST 3 LIMITED | AC-1147 | GBP\n700263 | 51204 | MX-50 | 1030.0 | 2024-11-01 | 2026-04-28 | C | MARLPIT TEST 5 | AC-1149 | GBP\n(38 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 17.4,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?p WHERE { ?s a mp:Subscription . ?s ?p ?o }"
+   },
+   "output": "p\nmp:billingState\nmp:startedOn\nmp:monthlyFee\nmp:forProduct\nmp:recordId\nrdf:type\nmp:endedOn\n(7 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 19.4,
+   "kind": "thinking",
+   "text": "The bill table turns out to have data quality problems, like end dates falling before start dates and odd state codes, while the graph already holds the inference. I need to be careful with the \"active\" concept, so I'll check how the CurrentSubscription and ActiveSubscription definitions are set up.\n\n"
+  },
+  {
+   "at": 19.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "active subscription"
+   },
+   "output": "## mp:UsableSubscription: Usable subscription\nAlso called: active subscription\nActive (A), in grace (G) or cancelled (C), so not suspended (S). It is active on a day when it is usable, startedOn <= day, and day <= endedOn if there is one. Only the latest state is kept, so apply it to any date.\nPolicy: CP-13\nIs a kind of: mp:Subscription\nProperties from it: none declared\nLeads to: mp:Subscription\nWorked out from: mp:CancelledSubscription, mp:CurrentSubscription, mp:GraceSubscription\n\n## mp:Subscription: Subscription\nKinds of it: mp:SuspendedSubscription, mp:UsableSubscription\nProperties from it: mp:forProduct\nProperties pointing to it: mp:benefitsFrom (CP-12), mp:hasSubscription\nWorked out from: mp:SuspendedSubscription, mp:UsableSubscription (CP-13)\n\n## mp:CurrentSubscription: Current subscription\nProperties from it: none declared\nLeads to: mp:UsableSubscription (CP-13)\nWorked out from: mp:billingState\n\n## mp:hasSubscription: has subscription\nLinks: mp:BillingRecord -> mp:Subscription\nExample: <billing/51211> mp:hasSubscription <subscription/700265>\nLeads to: mp:holds\n\n## mp:SuspendedSubscription: Suspended subscription\nGives no entitlement at all.\nIs a kind of: mp:Subscription\nProperties from it: none declared\nLeads to: mp:Subscription\nWorked out from: mp:billingState\n\nOther matches: mp:CancelledSubscription, mp:GraceSubscription, mp:benefitsFrom, mp:holds, mp:CalculateCredit, mp:ActiveCampaign, mp:ActiveDispute, mp:ActiveInvoice, mp:ActiveVacancy",
+   "failed": false,
+   "ms": 7
+  },
+  {
+   "at": 19.5,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "GroupWideProduct"
+   },
+   "output": "## mp:GroupWideProduct: Group-wide product\nServes the paying account and every account beneath it, at any depth. Other products serve only the account that pays.\nPolicy: CP-12\nIs a kind of: mp:Product\nProperties from it: none declared\nLeads to: mp:Product, mp:benefitsFrom (CP-12)\nWorked out from: mp:scopeCode\n\n## mp:groupCover: group cover\nY or N.\nLinks: any -> value\nExample: <agreement/AGR-3180> mp:groupCover N\nLeads to: mp:GroupCoverAgreement\n\n## mp:Product: Product\nAlso called: SKU\nKinds of it: mp:AddOn, mp:GroupWideProduct, mp:Plan\nProperties from it: mp:buildsOn, mp:includes\nProperties pointing to it: mp:buildsOn, mp:forProduct\nWorked out from: mp:AddOn, mp:GroupWideProduct (CP-12), mp:Plan\n\n## mp:forProduct: for product\nLinks: mp:Subscription -> mp:Product\nExample: <subscription/700265> mp:forProduct <product/MP-300>\nLeads to: mp:benefitsFrom (CP-12)\n\n## mp:productKind: product kind\nLinks: any -> value\nExample: <product/MX-55> mp:productKind addon\nLeads to: mp:AddOn, mp:Plan\n\nOther matches: mp:GroupCoverAgreement, mp:ultimatelyOwnedBy, mp:includes, mp:adds, mp:scopeCode, mp:coverCandidate, mp:benefitsFrom",
+   "failed": false,
+   "ms": 6
+  },
+  {
+   "at": 23.6,
+   "kind": "thinking",
+   "text": "I'm defining \"active\" as states A, G, or C, excluding suspended, with the start and end dates bracketing the day. My graph query only excludes on the end date, so it's missing the state filter. I also need to check whether benefitsFrom already limits itself to usable subscriptions or whether it lets suspended ones through.\n\nI'm switching the check to the UsableSubscription type explicitly, and then I'll compare the startedOn and endedOn dates against the day. For the GBP side, I'm mapping each affected account to its billing record and summing the monthly fees of the usable subscriptions that are active that day.\n\n"
+  },
+  {
+   "at": 23.7,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?acct WHERE {\n <incident/INC-0512-24> mp:impairs ?f .\n ?f a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?sub .\n ?sub a mp:UsableSubscription .\n ?sub mp:forProduct ?prod .\n ?prod mp:includes ?f .\n ?sub mp:startedOn ?s .\n FILTER(?s <= \"2026-05-12\"^^xsd:date)\n FILTER NOT EXISTS { ?sub mp:endedOn ?e . FILTER(?e < \"2026-05-12\"^^xsd:date) }\n ?acct mp:hasWorkspace ?ws .\n ?ws a mp:LiveWorkspace .\n ?ws mp:homeRegion ?region .\n FILTER(?region IN (<region/uk>, <region/eu>, <region/us>, <region/ap>))\n}"
+   },
+   "output": "acct\n<account/AC-1138>\n<account/AC-1130>\n<account/AC-1119>\n<account/AC-1118>\n<account/AC-1117>\n<account/AC-1116>\n<account/AC-1114>\n<account/AC-1113>\n<account/AC-1110>\n<account/AC-1103>\n<account/AC-1093>\n<account/AC-1088>\n<account/AC-1084>\n<account/AC-1080>\n<account/AC-1079>\n<account/AC-1075>\n<account/AC-1074>\n<account/AC-1070>\n<account/AC-1066>\n<account/AC-1064>\n<account/AC-1045>\n<account/AC-1023>\n<account/AC-1018>\n<account/AC-1006>\n<account/AC-1001>\n<account/AC-1135>\n<account/AC-1133>\n<account/AC-1132>\n<account/AC-1128>\n<account/AC-1127>\n<account/AC-1123>\n<account/AC-1121>\n<account/AC-1106>\n<account/AC-1096>\n<account/AC-1083>\n<account/AC-1068>\n<account/AC-1067>\n<account/AC-1062>\n<account/AC-1061>\n<account/AC-1059>\n<account/AC-1055>\n<account/AC-1053>\n<account/AC-1048>\n<account/AC-1030>\n<account/AC-1029>\n<account/AC-1027>\n<account/AC-1026>\n<account/AC-1025>\n<account/AC-1020>\n<account/AC-1011>\n<account/AC-1003>\n<account/AC-1092>\n<account/AC-1091>\n<account/AC-1090>\n<account/AC-1089>\n<account/AC-1082>\n<account/AC-1081>\n<account/AC-1078>\n<account/AC-1077>\n<account/AC-1076>\n<account/AC-1065>\n<account/AC-1063>\n<account/AC-1047>\n<account/AC-1049>\n<account/AC-1051>\n<account/AC-1052>\n<account/AC-1050>\n<account/AC-1046>\n<account/AC-1041>\n<account/AC-1043>\n<account/AC-1044>\n<account/AC-1042>\n<account/AC-1040>\n<account/AC-1039>\n<account/AC-1038>\n<account/AC-1037>\n<account/AC-1036>\n<account/AC-1035>\n<account/AC-1034>\n<account/AC-1033>\n<account/AC-1032>\n<account/AC-1022>\n<account/AC-1024>\n<account/AC-1021>\n<account/AC-1019>\n<account/AC-1017>\n<account/AC-1016>\n<account/AC-1013>\n<account/AC-1015>\n<account/AC-1014>\n<account/AC-1012>\n<account/AC-1008>\n<account/AC-1010>\n<account/AC-1009>\n<account/AC-1007>\n<account/AC-1125>\n<account/AC-1108>\n<account/AC-1104>\n<account/AC-1102>\n<account/AC-1085>\n<account/AC-1071>\n<account/AC-1054>\n<account/AC-1031>\n<account/AC-1028>\n<account/AC-1002>\n<account/AC-1126>\n<account/AC-1122>\n<account/AC-1112>\n<account/AC-1111>\n<account/AC-1109>\n<account/AC-1098>\n<account/AC-1097>\n<account/AC-1087>\n<account/AC-1086>\n<account/AC-1005>\n<account/AC-1136>\n<account/AC-1129>\n<account/AC-1124>\n<account/AC-1115>\n<account/AC-1107>\n<account/AC-1101>\n<account/AC-1100>\n<account/AC-1099>\n<account/AC-1095>\n<account/AC-1094>\n<account/AC-1073>\n<account/AC-1072>\n<account/AC-1069>\n<account/AC-1060>\n<account/AC-1058>\n<account/AC-1057>\n<account/AC-1056>\n<account/AC-1004>\n(133 rows)",
+   "failed": false,
+   "ms": 32
+  },
+  {
+   "at": 23.7,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?bill ?cur WHERE { ?acct mp:hasWorkspace ?ws . ?ws mp:usesBillingRecord ?bill . OPTIONAL { ?bill mp:currency ?cur } } LIMIT 20"
+   },
+   "output": "acct | bill | cur\n<account/AC-1001> | <billing/50210> | AUD\n<account/AC-1002> | <billing/50217> | EUR\n<account/AC-1003> | <billing/50224> | EUR\n<account/AC-1004> | <billing/50231> | EUR\n<account/AC-1004> | <billing/50231> | EUR\n<account/AC-1005> | <billing/50238> | GBP\n<account/AC-1006> | <billing/50245> | AUD\n<account/AC-1007> | <billing/50252> | EUR\n<account/AC-1008> | <billing/50259> | USD\n<account/AC-1009> | <billing/50266> | USD\n<account/AC-1010> | <billing/50273> | AUD\n<account/AC-1010> | <billing/50273> | AUD\n<account/AC-1010> | <billing/50273> | AUD\n<account/AC-1011> | <billing/50280> | USD\n<account/AC-1012> | <billing/50287> | USD\n<account/AC-1013> | <billing/50294> | GBP\n<account/AC-1014> | <billing/50301> | EUR\n<account/AC-1015> | <billing/50308> | EUR\n<account/AC-1015> | <billing/50308> | EUR\n<account/AC-1016> | <billing/50315> | AUD\n(20 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 26.0,
+   "kind": "thinking",
+   "text": "I'm narrowing things down to 133 affected accounts and linking them to billing through the CRM reference. I'm checking whether any of them have several billing records, since workspaces might point at different ones. Next I want the GBP billing totals: summing the monthly fees of active UsableSubscription records held by each account on 2026-05-12, following the \"holds\" link.\n\nI'm checking the definition of \"holds\" to confirm whether it runs from the account to the subscription, then I'll run the full GBP fee query.\n\n"
+  },
+  {
+   "at": 26.0,
+   "kind": "tool",
+   "tool": "look_up_concept",
+   "input": {
+    "term": "holds"
+   },
+   "output": "## mp:holds: holds\nA subscription the account pays for itself. Use this for monthly fees.\nLinks: any -> value\nExample: <account/AC-1001> mp:holds <subscription/700001>\nLeads to: mp:benefitsFrom (CP-12)\nWorked out from: mp:billedAs, mp:hasSubscription\nUsed by procedures: mp:CalculateCredit\n\n## mp:CalculateCredit: Calculate a service credit\nAlso called: refund, compensation\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take creditPct from the matching CreditBand, limited to the creditCapPct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthlyFee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: mp:CreditBand, mp:creditCapPct, mp:holds, mp:monthlyFee",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 29.1,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT ?acct ?bill ?cur (SUM(?fee) AS ?total) (COUNT(?sub) AS ?n) WHERE {\n <incident/INC-0512-24> mp:impairs ?f .\n ?f a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?bsub .\n ?bsub a mp:UsableSubscription .\n ?bsub mp:forProduct ?prod .\n ?prod mp:includes ?f .\n ?bsub mp:startedOn ?s .\n FILTER(?s <= \"2026-05-12\"^^xsd:date)\n FILTER NOT EXISTS { ?bsub mp:endedOn ?e . FILTER(?e < \"2026-05-12\"^^xsd:date) }\n ?acct mp:hasWorkspace ?ws .\n ?ws a mp:LiveWorkspace .\n ?ws mp:homeRegion ?region .\n FILTER(?region IN (<region/uk>, <region/eu>, <region/us>, <region/ap>))\n ?acct mp:hasWorkspace ?ws2 . ?ws2 mp:usesBillingRecord ?bill . ?bill mp:currency ?cur .\n FILTER(?cur = \"GBP\")\n OPTIONAL { ?bill mp:hasSubscription ?sub . ?sub a mp:UsableSubscription ; mp:startedOn ?ss ; mp:monthlyFee ?fee . FILTER(?ss <= \"2026-05-12\"^^xsd:date) FILTER NOT EXISTS { ?sub mp:endedOn ?ee . FILTER(?ee < \"2026-05-12\"^^xsd:date) } }\n} GROUP BY ?acct ?bill ?cur ORDER BY ?acct"
+   },
+   "output": "acct | bill | cur | total | n\n<account/AC-1005> | <billing/50238> | GBP | 37100 | 20\n<account/AC-1013> | <billing/50294> | GBP |  | 0\n<account/AC-1017> | <billing/50322> | GBP |  | 0\n<account/AC-1019> | <billing/50336> | GBP |  | 0\n<account/AC-1022> | <billing/50357> | GBP | 10200 | 24\n<account/AC-1024> | <billing/50371> | GBP |  | 0\n<account/AC-1029> | <billing/50406> | GBP | 372840 | 104\n<account/AC-1030> | <billing/50413> | GBP | 8450 | 15\n<account/AC-1036> | <billing/50455> | GBP | 239880 | 48\n<account/AC-1038> | <billing/50469> | GBP |  | 0\n<account/AC-1039> | <billing/50476> | GBP | 217100 | 52\n<account/AC-1042> | <billing/50497> | GBP | 10080 | 12\n<account/AC-1045> | <billing/50518> | GBP | 427360 | 64\n<account/AC-1048> | <billing/50539> | GBP | 86240 | 112\n<account/AC-1050> | <billing/50553> | GBP |  | 0\n<account/AC-1055> | <billing/50588> | GBP | 105430 | 26\n<account/AC-1063> | <billing/50644> | GBP | 327480 | 48\n<account/AC-1065> | <billing/50658> | GBP | 20670 | 26\n<account/AC-1068> | <billing/50679> | GBP | 37680 | 24\n<account/AC-1070> | <billing/50693> | GBP | 73680 | 48\n<account/AC-1071> | <billing/50700> | GBP | 111100 | 22\n<account/AC-1075> | <billing/50728> | GBP | 205950 | 60\n<account/AC-1080> | <billing/50763> | GBP | 20160 | 56\n<account/AC-1084> | <billing/50791> | GBP | 113750 | 39\n<account/AC-1085> | <billing/50798> | GBP | 47520 | 11\n<account/AC-1087> | <billing/50812> | GBP | 49060 | 22\n<account/AC-1089> | <billing/50826> | GBP |  | 0\n<account/AC-1092> | <billing/50847> | GBP |  | 0\n<account/AC-1097> | <billing/50882> | GBP | 88800 | 40\n<account/AC-1098> | <billing/50889> | GBP | 14000 | 10\n<account/AC-1100> | <billing/50903> | GBP | 6920 | 8\n<account/AC-1101> | <billing/50910> | GBP | 12780 | 12\n<account/AC-1102> | <billing/50917> | GBP | 188320 | 44\n<account/AC-1103> | <billing/50924> | GBP | 14550 | 20\n<account/AC-1106> | <billing/50945> | GBP | 122920 | 56\n<account/AC-1110> | <billing/50973> | GBP | 13620 | 18\n<account/AC-1115> | <billing/51008> | GBP | 5120 | 12\n<account/AC-1116> | <billing/51015> | GBP | 183040 | 52\n<account/AC-1123> | <billing/51064> | GBP | 49440 | 48\n<account/AC-1124> | <billing/51071> | GBP | 1560 | 3\n<account/AC-1126> | <billing/51085> | GBP | 87800 | 60\n<account/AC-1127> | <billing/51092> | GBP | 7620 | 18\n<account/AC-1129> | <billing/51106> | GBP | 1320 | 3\n<account/AC-1130> | <billing/51113> | GBP | 121550 | 26\n<account/AC-1136> | <billing/51155> | GBP | 5280 | 12\n(45 rows)",
+   "failed": false,
+   "ms": 48
+  },
+  {
+   "at": 33.7,
+   "kind": "thinking",
+   "text": "The OPTIONAL join is fanning out across the rows of several variables at once, so every row that has multiple features, subscriptions, or workspaces multiplies the SUM. I need to deduplicate, and I'm thinking the cleaner route is to first pull the set of affected accounts with DISTINCT and aggregate from that.\n\nI'm also weighing whether to use mp:holds to link the billing record to its subscription, so I'll try a per-subscription DISTINCT subquery. I still need to check whether any account has more than one billing record.\n\n"
+  },
+  {
+   "at": 33.7,
+   "kind": "tool",
+   "tool": "query_graph",
+   "input": {
+    "sparql": "SELECT DISTINCT ?acct ?bill ?sub ?fee WHERE {\n { SELECT DISTINCT ?acct WHERE {\n <incident/INC-0512-24> mp:impairs ?f .\n ?f a mp:CommittedFeature .\n ?acct mp:benefitsFrom ?bsub .\n ?bsub a mp:UsableSubscription .\n ?bsub mp:forProduct ?prod .\n ?prod mp:includes ?f .\n ?bsub mp:startedOn ?s .\n FILTER(?s <= \"2026-05-12\"^^xsd:date)\n FILTER NOT EXISTS { ?bsub mp:endedOn ?e . FILTER(?e < \"2026-05-12\"^^xsd:date) }\n ?acct mp:hasWorkspace ?ws .\n ?ws a mp:LiveWorkspace .\n ?ws mp:homeRegion ?region .\n FILTER(?region IN (<region/uk>, <region/eu>, <region/us>, <region/ap>))\n } }\n ?acct mp:hasWorkspace ?ws2 . ?ws2 mp:usesBillingRecord ?bill . ?bill mp:currency ?cur . FILTER(?cur = \"GBP\")\n ?acct mp:holds ?sub . ?sub a mp:UsableSubscription ; mp:startedOn ?ss ; mp:monthlyFee ?fee .\n FILTER(?ss <= \"2026-05-12\"^^xsd:date)\n FILTER NOT EXISTS { ?sub mp:endedOn ?ee . FILTER(?ee < \"2026-05-12\"^^xsd:date) }\n} ORDER BY ?acct ?sub"
+   },
+   "output": "acct | bill | sub | fee\n<account/AC-1005> | <billing/50238> | <subscription/700012> | 2560\n<account/AC-1005> | <billing/50238> | <subscription/700014> | 1150\n<account/AC-1022> | <billing/50357> | <subscription/700032> | 530\n<account/AC-1022> | <billing/50357> | <subscription/700033> | 320\n<account/AC-1029> | <billing/50406> | <subscription/700042> | 6890\n<account/AC-1029> | <billing/50406> | <subscription/700043> | 280\n<account/AC-1030> | <billing/50413> | <subscription/700044> | 710\n<account/AC-1030> | <billing/50413> | <subscription/700045> | 450\n<account/AC-1030> | <billing/50413> | <subscription/700046> | 530\n<account/AC-1036> | <billing/50455> | <subscription/700055> | 17400\n<account/AC-1036> | <billing/50455> | <subscription/700056> | 520\n<account/AC-1036> | <billing/50455> | <subscription/700057> | 410\n<account/AC-1036> | <billing/50455> | <subscription/700058> | 1660\n<account/AC-1039> | <billing/50476> | <subscription/700059> | 11630\n<account/AC-1039> | <billing/50476> | <subscription/700060> | 920\n<account/AC-1039> | <billing/50476> | <subscription/700061> | 610\n<account/AC-1039> | <billing/50476> | <subscription/700062> | 3540\n<account/AC-1042> | <billing/50497> | <subscription/700063> | 840\n<account/AC-1045> | <billing/50518> | <subscription/700064> | 22400\n<account/AC-1045> | <billing/50518> | <subscription/700065> | 640\n<account/AC-1045> | <billing/50518> | <subscription/700066> | 600\n<account/AC-1045> | <billing/50518> | <subscription/700067> | 3070\n<account/AC-1048> | <billing/50539> | <subscription/700068> | 1140\n<account/AC-1048> | <billing/50539> | <subscription/700069> | 400\n<account/AC-1055> | <billing/50588> | <subscription/700076> | 7350\n<account/AC-1055> | <billing/50588> | <subscription/700078> | 760\n<account/AC-1063> | <billing/50644> | <subscription/700096> | 21790\n<account/AC-1063> | <billing/50644> | <subscription/700097> | 1260\n<account/AC-1063> | <billing/50644> | <subscription/700098> | 390\n<account/AC-1063> | <billing/50644> | <subscription/700099> | 3850\n<account/AC-1065> | <billing/50658> | <subscription/700101> | 420\n<account/AC-1065> | <billing/50658> | <subscription/700102> | 1170\n<account/AC-1068> | <billing/50679> | <subscription/700105> | 2630\n<account/AC-1068> | <billing/50679> | <subscription/700106> | 510\n<account/AC-1070> | <billing/50693> | <subscription/700108> | 2800\n<account/AC-1070> | <billing/50693> | <subscription/700110> | 270\n<account/AC-1071> | <billing/50700> | <subscription/700111> | 9390\n<account/AC-1071> | <billing/50700> | <subscription/700112> | 710\n<account/AC-1075> | <billing/50728> | <subscription/700119> | 9930\n<account/AC-1075> | <billing/50728> | <subscription/700120> | 390\n<account/AC-1075> | <billing/50728> | <subscription/700121> | 450\n<account/AC-1075> | <billing/50728> | <subscription/700122> | 2960\n<account/AC-1080> | <billing/50763> | <subscription/700127> | 360\n<account/AC-1084> | <billing/50791> | <subscription/700130> | 7590\n<account/AC-1084> | <billing/50791> | <subscription/700131> | 510\n<account/AC-1084> | <billing/50791> | <subscription/700132> | 650\n<account/AC-1085> | <billing/50798> | <subscription/700133> | 4320\n<account/AC-1087> | <billing/50812> | <subscription/700136> | 3590\n<account/AC-1087> | <billing/50812> | <subscription/700137> | 870\n<account/AC-1097> | <billing/50882> | <subscription/700150> | 3030\n<account/AC-1097> | <billing/50882> | <subscription/700151> | 1410\n<account/AC-1098> | <billing/50889> | <subscription/700152> | 1400\n<account/AC-1100> | <billing/50903> | <subscription/700155> | 830\n<account/AC-1100> | <billing/50903> | <subscription/700156> | 900\n<account/AC-1101> | <billing/50910> | <subscription/700157> | 1000\n<account/AC-1101> | <billing/50910> | <subscription/700158> | 1130\n<account/AC-1102> | <billing/50917> | <subscription/700159> | 8260\n<account/AC-1102> | <billing/50917> | <subscription/700161> | 300\n<account/AC-1103> | <billing/50924> | <subscription/700163> | 1130\n<account/AC-1103> | <billing/50924> | <subscription/700164> | 600\n<account/AC-1103> | <billing/50924> | <subscription/700165> | 360\n<account/AC-1103> | <billing/50924> | <subscription/700166> | 820\n<account/AC-1106> | <billing/50945> | <subscription/700172> | 6550\n<account/AC-1106> | <billing/50945> | <subscription/700173> | 880\n<account/AC-1106> | <billing/50945> | <subscription/700174> | 410\n<account/AC-1106> | <billing/50945> | <subscription/700175> | 940\n<account/AC-1110> | <billing/50973> | <subscription/700181> | 1160\n<account/AC-1110> | <billing/50973> | <subscription/700182> | 810\n<account/AC-1110> | <billing/50973> | <subscription/700183> | 300\n<account/AC-1115> | <billing/51008> | <subscription/700193> | 500\n<account/AC-1115> | <billing/51008> | <subscription/700194> | 370\n<account/AC-1115> | <billing/51008> | <subscription/700195> | 410\n<account/AC-1116> | <billing/51015> | <subscription/700197> | 6320\n<account/AC-1116> | <billing/51015> | <subscription/700198> | 720\n<account/AC-1123> | <billing/51064> | <subscription/700217> | 1540\n<account/AC-1123> | <billing/51064> | <subscription/700218> | 520\n<account/AC-1124> | <billing/51071> | <subscription/700219> | 520\n<account/AC-1126> | <billing/51085> | <subscription/700222> | 2600\n<account/AC-1126> | <billing/51085> | <subscription/700223> | 1330\n<account/AC-1126> | <billing/51085> | <subscription/700224> | 460\n<account/AC-1127> | <billing/51092> | <subscription/700225> | 680\n<account/AC-1127> | <billing/51092> | <subscription/700226> | 300\n<account/AC-1127> | <billing/51092> | <subscription/700227> | 290\n<account/AC-1129> | <billing/51106> | <subscription/700231> | 440\n<account/AC-1130> | <billing/51113> | <subscription/700232> | 8630\n<account/AC-1130> | <billing/51113> | <subscription/700233> | 720\n<account/AC-1136> | <billing/51155> | <subscription/700242> | 440\n(87 rows)",
+   "failed": false,
+   "ms": 34
+  },
+  {
+   "at": 42.3,
+   "kind": "thinking",
+   "text": "I'm adding up the fees row by row, starting with AC-1005's 2560 and 1150 for a total of 3710, and AC-1022's 530. I'm also planning to spot-check a couple of subscription fees against the SQL, since summing all 87 rows by hand is tedious.\n\nStill summing the fees account by account...\n\nStill adding up the per-account fees, now through the later accounts, and checking the running count against the 87 rows.\n\nStill tallying the per-account counts, checking the running total against the 87 rows.\n\nI'm checking the per-account counts against the 87 rows, and they do add up to 87. Now I'm starting to total the per-account fees, beginning with the running sum of 3710, 850, 7170, and so on.\n\nStill adding the per-account totals, running the sum forward from 420 through the later accounts to reach 207,240.\n\nStill adding the per-account totals, carrying the running sum forward from 211,630 through the last few accounts to reach 223,130.\n\nI'm wondering whether the billing currencies line up with the SQL for a few of these accounts, and whether I should run a records check on the closed incident before I submit the total.\n\n"
+  },
+  {
+   "at": 42.3,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [],
+   "number": 223130,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "INC-0512-24 (started 2026-05-12 09:00, regions uk/eu/us/ap) impairs 17 committed (GA) features. Using the affected-customer rule (CP-16/17): accounts with a usable subscription active on 2026-05-12 whose product includes an impaired feature, plus a live workspace in an incident region. Restricting to accounts whose billing record is GBP leaves 45 accounts. Summing the monthly fees of the subscriptions each account holds itself (mp:holds, CP-12, not group-wide ones inherited from above) and that were usable on 2026-05-12 gives 223,130 across 87 subscriptions."
+  }
+ ],
+ "calls": 14,
+ "usd": 0.010073,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 30,
+  "cache_write": 28222,
+  "cache_read": 220547,
+  "output": 8673
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 42.3
+}

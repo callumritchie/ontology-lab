@@ -1,0 +1,424 @@
+{
+ "qid": "major1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "495f263917f7",
+ "tag": "main-ambiguity/major1/B/1",
+ "setup": "B",
+ "world": "ambiguity",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "This is for the Support Operations team, so use Support Operations's definitions. Which customers were affected by 3 or more of the major incidents that started in June 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1001",
+   "AC-1005",
+   "AC-1006",
+   "AC-1008",
+   "AC-1009",
+   "AC-1010",
+   "AC-1011",
+   "AC-1012",
+   "AC-1013",
+   "AC-1016",
+   "AC-1017",
+   "AC-1018",
+   "AC-1019",
+   "AC-1022",
+   "AC-1023",
+   "AC-1024",
+   "AC-1027",
+   "AC-1028",
+   "AC-1029",
+   "AC-1030",
+   "AC-1031",
+   "AC-1033",
+   "AC-1036",
+   "AC-1037",
+   "AC-1038",
+   "AC-1039",
+   "AC-1040",
+   "AC-1042",
+   "AC-1043",
+   "AC-1044",
+   "AC-1045",
+   "AC-1046",
+   "AC-1047",
+   "AC-1048",
+   "AC-1049",
+   "AC-1050",
+   "AC-1051",
+   "AC-1052",
+   "AC-1053",
+   "AC-1054",
+   "AC-1055",
+   "AC-1057",
+   "AC-1059",
+   "AC-1060",
+   "AC-1061",
+   "AC-1062",
+   "AC-1063",
+   "AC-1065",
+   "AC-1066",
+   "AC-1067",
+   "AC-1068",
+   "AC-1069",
+   "AC-1070",
+   "AC-1071",
+   "AC-1072",
+   "AC-1073",
+   "AC-1074",
+   "AC-1075",
+   "AC-1077",
+   "AC-1078",
+   "AC-1080",
+   "AC-1081",
+   "AC-1082",
+   "AC-1083",
+   "AC-1084",
+   "AC-1085",
+   "AC-1087",
+   "AC-1089",
+   "AC-1092",
+   "AC-1093",
+   "AC-1094",
+   "AC-1097",
+   "AC-1098",
+   "AC-1099",
+   "AC-1100",
+   "AC-1101",
+   "AC-1102",
+   "AC-1103",
+   "AC-1108",
+   "AC-1110",
+   "AC-1111",
+   "AC-1114",
+   "AC-1115",
+   "AC-1116",
+   "AC-1119",
+   "AC-1120",
+   "AC-1121",
+   "AC-1123",
+   "AC-1124",
+   "AC-1126",
+   "AC-1127",
+   "AC-1128",
+   "AC-1129",
+   "AC-1130",
+   "AC-1132",
+   "AC-1133",
+   "AC-1134",
+   "AC-1136",
+   "AC-1138"
+  ],
+  "number": 99,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1105",
+   "AC-1131"
+  ],
+  "explanation": "Under Support Operations' definitions, four June 2026 incidents are major: INC-0602-28 (primary datastore, uk), INC-0607-29 (shift sync, all regions), INC-0622-32 (event queue, all regions), and INC-0611-30 (leave ledger 35-minute slowdown, us/ap, which takes down tier-1 Pay calculator via a hard dependency). INC-0630-33 is tier 2 with no tier-1 hard dependency and INC-0620-31 is cosmetic, so both are excluded. Affected means any live workspace in the incident's regions regardless of entitlement, counted per CRM account (customer lifecycle L or W) and matched through billing; 99 accounts reach 3 or more hits. Cedar Taverns (AC-1105) and Otter Couriers (AC-1131) would qualify but have no billing link to their CRM accounts, so they are left out."
+ },
+ "steps": [
+  {
+   "at": 1.5,
+   "kind": "thinking",
+   "text": "I'm going to start by pulling up the handbook sections on support operations definitions and incidents and impact.\n\n"
+  },
+  {
+   "at": 1.5,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "11-support-operations-definitions"
+   },
+   "output": "# Support Operations definitions\n\nWhen a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\n\n**Affected customer**, to Support Operations, means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. *(TM-04)*\n\n**Major incident**, to Support Operations, means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. *(TM-05)*\n\n**Missed first reply target**, to Support Operations, means the shared rule, except that the target is set by the severity the customer reported, not the one our team confirmed. *(TM-06)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 1.5,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "05-incidents-and-impact"
+   },
+   "output": "# Incidents: what broke and who felt it\n\n**Follow the chain.** A service goes down with anything it has a hard dependency on, and that carries on up the chain: if A needs B and B needs C, losing C takes out A. Soft dependencies don't take a service down. *(CP-14)*\n\n**From services to features.** A feature is **impaired** when at least one service it *requires* has gone down, whether directly or through the chain. Enhancing services are nice to have, and losing one does not count as impairing the feature. *(CP-15)*\n\n**Who is affected.** A customer is affected by an incident if, on the day the incident started, it was entitled to at least one impaired feature, and it has a live workspace (tenant) whose home region is one of the incident's regions. Trial and test workspaces (sandbox) never count. If a workspace has no home region recorded, we can't place it, so whether that workspace was hit cannot be determined. *(CP-16)*\n\n**Beta features** come with no commitments. Leave them out when working out who was affected, and when working out uptime. *(CP-17)*\n\n**Major incident** has a precise meaning here: an outage lasting 60 minutes or more that takes down a tier 1 service, either directly or through the dependency chain. A slowdown is never a major incident, however long it lasts. *(CP-28)*\n\n**Incidents with no end time.** If nobody recorded when an incident ended, its length is unknown, and nothing that depends on the length can be determined. That includes the monthly uptime of the customers it affected. *(CP-29)*\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 5.0,
+   "kind": "thinking",
+   "text": "I'm pinning down the Support Ops major incident definition: an outage or slowdown lasting at least 30 minutes that takes down a tier 1 service, directly or through a dependency chain. The affected customers are every customer with a live workspace whose home region is one of the incident's regions, regardless of entitlement. On beta features, the CP-17 shared rule says to leave them out when working out who was affected, but the Support Ops definition says to count whatever features were impaired and to apply the shared rules to anything it doesn't mention, so I need to check which one governs here.\n\nI'm checking whether the beta exclusion from the shared rule still holds, since the Support Ops definition replaces the affected-customer test and says feature impairment doesn't matter. Trial and test sandboxes seem to stay out under the shared rules, and a missing home region means the customer can't be placed. Next I'll pull the incidents, services, dependencies and tenants data for June 2026.\n\n"
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT i.*, s.name, s.tier FROM sup_incidents i LEFT JOIN prod_services s ON s.service_key=i.service_key WHERE i.started_at LIKE '2026-06%' ORDER BY i.started_at"
+   },
+   "output": "inc_ref | title | service_key | regions | impact | started_at | ended_at | cause_cd | name | tier\nINC-0602-28 | Primary datastore down | sv-store | uk | outage | 2026-06-02T08:50 | 2026-06-02T11:50 | CHG | Primary datastore | 1\nINC-0607-29 | Shift sync down | sv-sync | uk,eu,us,ap | outage | 2026-06-07T03:50 | 2026-06-07T09:00 | EXT | Shift sync | 1\nINC-0611-30 | Leave ledger slow | sv-leave | us,ap | degraded | 2026-06-11T10:50 | 2026-06-11T11:25 | SUP | Leave ledger | 2\nINC-0620-31 | File exporter display fault | sv-export | uk,us | cosmetic | 2026-06-20T06:40 | 2026-06-20T09:40 | BUG | File exporter | 2\nINC-0622-32 | Event queue down | sv-queue | uk,eu,us,ap | outage | 2026-06-22T07:50 | 2026-06-22T09:25 | CHG | Event queue | 1\nINC-0630-33 | Document store down | sv-files | uk,eu,us,ap | outage | 2026-06-30T15:50 | 2026-06-30T16:40 | BUG | Document store | 2\n(6 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 5.0,
+   "kind": "tool",
+   "tool": "read_handbook_page",
+   "input": {
+    "page": "01-customers-and-groups"
+   },
+   "output": "# Customers and groups\n\nThe CRM holds everyone we deal with, not only customers. An account counts as a **customer** when it is marked as a customer in the CRM and is either live (lifecycle code L) or winding down (W). Prospects (P) and closed accounts (X) are not customers. Neither are partners or our own internal test accounts, whatever their lifecycle code says. *(CP-01)*\n\nMany customers are companies owned by other customers. When we say a **group**, we mean the account at the top together with every account beneath it, however many levels down, not just the ones directly below. *(CP-02)*\n\nPeople also say \"client\" for customer, and \"family\" or \"parent company and its subsidiaries\" for group.\n",
+   "failed": false,
+   "ms": 0
+  },
+  {
+   "at": 9.2,
+   "kind": "thinking",
+   "text": "I'm pulling together the service tiers, their dependency chains, and how features map to services. A major incident means an outage of 30 minutes or more where a tier 1 service goes down, directly or through a chain. The SupOps note counts a slowdown of 30 minutes or more as well, which seems to conflict with CP-28's rule that slowdowns are never major, so I'm checking which one governs here.\n\nI'm going through the incident list now, checking each outage or slowdown against the tier 1 rule. The ones so far are sv-store, sv-sync, sv-queue and the sv-leave slowdown, and I still need the dependency chains to see whether sv-leave's 35-minute slowdown takes down a tier 1 service. Same question for sv-files at 50 minutes.\n\n"
+  },
+  {
+   "at": 9.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT 'svc' t, service_key a, name b, tier c, NULL d FROM prod_services UNION ALL SELECT 'dep', service_key, needs_key, mode, NULL FROM prod_service_deps"
+   },
+   "output": "t | a | b | c | d\nsvc | sv-ident | Sign-in | 1 | \nsvc | sv-gate | Request gateway | 1 | \nsvc | sv-dir | Staff directory | 1 | \nsvc | sv-rota | Rota engine | 1 | \nsvc | sv-sync | Shift sync | 1 | \nsvc | sv-clock | Clock-in intake | 1 | \nsvc | sv-store | Primary datastore | 1 | \nsvc | sv-queue | Event queue | 1 | \nsvc | sv-leave | Leave ledger | 2 | \nsvc | sv-swap | Swap broker | 2 | \nsvc | sv-notify | Notification sender | 2 | \nsvc | sv-push | Mobile push relay | 2 | \nsvc | sv-sms | Text message relay | 3 | \nsvc | sv-email | Email relay | 3 | \nsvc | sv-pay | Pay calculator | 1 | \nsvc | sv-export | File exporter | 2 | \nsvc | sv-fcast | Forecast trainer | 2 | \nsvc | sv-demand | Demand reader | 2 | \nsvc | sv-weather | Weather feed | 3 | \nsvc | sv-rules | Working time rules | 1 | \nsvc | sv-audit | Audit trail | 2 | \nsvc | sv-hooks | Webhook dispatcher | 2 | \nsvc | sv-api | Public API | 1 | \nsvc | sv-lake | Reporting store | 2 | \nsvc | sv-dash | Dashboard renderer | 2 | \nsvc | sv-geo | Site locator | 3 | \nsvc | sv-search | Search index | 3 | \nsvc | sv-files | Document store | 2 | \nsvc | sv-trans | Translation service | 3 | \nsvc | sv-assist | Rota assistant | 3 | \ndep | sv-gate | sv-ident | hard | \ndep | sv-ident | sv-store | hard | \ndep | sv-dir | sv-store | hard | \ndep | sv-rota | sv-dir | hard | \ndep | sv-rota | sv-rules | soft | \ndep | sv-rota | sv-search | soft | \ndep | sv-sync | sv-queue | hard | \ndep | sv-sync | sv-geo | soft | \ndep | sv-clock | sv-sync | hard | \ndep | sv-clock | sv-geo | soft | \ndep | sv-leave | sv-dir | hard | \ndep | sv-swap | sv-sync | hard | \ndep | sv-swap | sv-notify | soft | \ndep | sv-notify | sv-queue | hard | \ndep | sv-push | sv-notify | hard | \ndep | sv-sms | sv-notify | hard | \ndep | sv-email | sv-notify | hard | \ndep | sv-pay | sv-clock | hard | \ndep | sv-pay | sv-leave | hard | \ndep | sv-export | sv-files | hard | \ndep | sv-export | sv-email | soft | \ndep | sv-fcast | sv-lake | hard | \ndep | sv-fcast | sv-weather | soft | \ndep | sv-demand | sv-fcast | hard | \ndep | sv-rules | sv-dir | hard | \ndep | sv-audit | sv-queue | hard | \ndep | sv-hooks | sv-queue | hard | \ndep | sv-api | sv-gate | hard | \ndep | sv-lake | sv-export | soft | \ndep | sv-dash | sv-lake | hard | \ndep | sv-files | sv-gate | soft | \ndep | sv-assist | sv-rota | hard | \ndep | sv-assist | sv-trans | soft | \ndep | sv-search | sv-dir | soft | \n(64 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 14.3,
+   "kind": "thinking",
+   "text": "I'm checking what depends on sv-leave, since it's degraded for 35 minutes. sv-pay is tier 1 and hard-depends on sv-leave, so the incident reaches it too. The impact is only a slowdown, but under the SupOps definition a slowdown lasting 30 minutes or more still counts, and 35 minutes clears that, so this is major.\n\nI'm checking the SupOps definition against this slowdown: a slowdown of 30 minutes or more that takes down a tier 1 service, directly or through the chain, counts, so the sv-leave incident applies. For the sv-files outage, nothing downstream of it is tier 1, so it isn't major. The rest I'm sorting by tier and duration: the sv-store, sv-sync and sv-queue outages are major, and the cosmetic incident is excluded.\n\nNext I need to find which customers have at least three affected tenants. A tenant counts as affected when it is a live workspace homed in one of the incident's regions, and I'm checking the tenant and account data to see how that maps onto customers.\n\n"
+  },
+  {
+   "at": 14.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT t.*, c.legal_name, c.crm_ref, a.kind, a.lifecycle_cd, a.parent_acct_id FROM prod_tenants t LEFT JOIN bill_customers c ON c.cust_no=t.bill_cust_no LEFT JOIN crm_accounts a ON a.acct_id=c.crm_ref ORDER BY t.bill_cust_no, t.tenant_key"
+   },
+   "output": "tenant_key | label | bill_cust_no | home_region | env | legal_name | crm_ref | kind | lifecycle_cd | parent_acct_id\nt-aldergrou-210 | Alder Group | 50210 | ap | live | ALDER GROUP BV | AC-1001 | customer | L | \nt-alderashb-217 | Alder Ashby Markets | 50217 | eu | live | ALDER ASHBY MARKETS INC | AC-1002 | customer | W | AC-1001\nt-alderfair-224 | Alder Fairlea Markets | 50224 | eu | live | ALDER FAIRLEA MARKETS | AC-1003 | customer | L | AC-1002\nt-aldersorr-231 | Alder Sorrel Outfitters | 50231 | eu | live | ALDER SORREL OUTFITTERS BV | AC-1004 | customer | L | AC-1001\nt-aldersorr-231x | Alder Sorrel Outfitters trial area | 50231 | eu | sandbox | ALDER SORREL OUTFITTERS BV | AC-1004 | customer | L | AC-1001\nt-aldersilv-238 | Alder Silver Markets | 50238 | uk | live | ALDER SILVER MARKETS INC | AC-1005 | customer | L | AC-1001\nt-ashbygrou-245 | Ashby Group | 50245 | ap | live | ASHBY GROUP BV | AC-1006 | customer | L | \nt-ashbysilv-252 | Ashby Silver Stores | 50252 | eu | live | ASHBY SILVER STORES LTD | AC-1007 | customer | L | AC-1006\nt-ashbythis-259 | Ashby Thistle Outfitters | 50259 | us | live | ASHBY THISTLE OUTFITTERS BV | AC-1008 | customer | L | AC-1007\nt-ashbywill-266 | Ashby Willow Markets | 50266 | us | live | ASHBY WILLOW MARKETS | AC-1009 | customer | L | AC-1006\nt-ashbywain-273 | Ashby Wainwright Stores | 50273 | ap | live | ASHBY WAINWRIGHT STORES INC | AC-1010 | customer | L | AC-1009\nt-ashbywain-273eu | Ashby Wainwright Stores (EU) | 50273 | eu | live | ASHBY WAINWRIGHT STORES INC | AC-1010 | customer | L | AC-1009\nt-ashbywain-273x | Ashby Wainwright Stores trial area | 50273 | uk | sandbox | ASHBY WAINWRIGHT STORES INC | AC-1010 | customer | L | AC-1009\nt-barrowgro-280 | Barrow Group | 50280 | us | live | BARROW GROUP LTD | AC-1011 | customer | L | \nt-barroweas-287 | Barrow Eastgate Clinics | 50287 | us | live | BARROW EASTGATE CLINICS INC | AC-1012 | customer | L | AC-1011\nt-barrowwil-294 | Barrow Willow Homecare | 50294 | uk | live | BARROW WILLOW HOMECARE LTD | AC-1013 | customer | L | AC-1012\nt-barrowsad-301 | Barrow Saddler Care Homes | 50301 | eu | live | BARROW SADDLER CARE HOMES | AC-1014 | customer | L | AC-1011\nt-barrowher-308 | Barrow Heron Care Homes | 50308 | eu | live | BARROW HERON CARE HOMES INC | AC-1015 | customer | L | AC-1011\nt-barrowher-308x | Barrow Heron Care Homes trial area | 50308 | ap | sandbox | BARROW HERON CARE HOMES INC | AC-1015 | customer | L | AC-1011\nt-bramblegr-315 | Bramble Group | 50315 | ap | live | BRAMBLE GROUP | AC-1016 | customer | L | \nt-bramblegr-315us | Bramble Group (US) | 50315 | us | live | BRAMBLE GROUP | AC-1016 | customer | L | \nt-brambleea-322 | Bramble Eastgate Markets | 50322 | uk | live | BRAMBLE EASTGATE MARKETS INC | AC-1017 | customer | L | AC-1016\nt-bramblefo-329 | Bramble Foxley Stores | 50329 | us | live | BRAMBLE FOXLEY STORES LTD | AC-1018 | customer | L | AC-1016\nt-bramblesi-336 | Bramble Silver Stores | 50336 | uk | live | BRAMBLE SILVER STORES INC | AC-1019 | customer | L | AC-1018\nt-bramblesi-336x | Bramble Silver Stores trial area | 50336 | eu | sandbox | BRAMBLE SILVER STORES INC | AC-1019 | customer | L | AC-1018\nt-cedargrou-343 | Cedar Group | 50343 | eu | live | CEDAR GROUP BV | AC-1020 | customer | L | \nt-cedarashb-350 | Cedar Ashby Freight | 50350 | eu | live | CEDAR ASHBY FREIGHT BV | AC-1021 | customer | L | AC-1020\nt-cedarembe-357 | Cedar Ember Warehousing | 50357 | uk | live | CEDAR EMBER WAREHOUSING LIMITED | AC-1022 | customer | L | AC-1021\nt-cedarlomo-364 | Cedar Lomond Warehousing | 50364 | us | live | CEDAR LOMOND WAREHOUSING LTD | AC-1023 | customer | L | AC-1020\nt-cedarcorb-371 | Cedar Corbel Couriers | 50371 | uk | live | CEDAR CORBEL COURIERS LTD | AC-1024 | customer | L | AC-1023\nt-cedarbarr-378 | Cedar Barrow Couriers | 50378 | eu | live | CEDAR BARROW COURIERS | AC-1025 | customer | L | AC-1020\nt-cedarbarr-378x | Cedar Barrow Couriers trial area | 50378 | ap | sandbox | CEDAR BARROW COURIERS | AC-1025 | customer | L | AC-1020\nt-cedarquar-385 | Cedar Quarry Warehousing | 50385 | eu | live | CEDAR QUARRY WAREHOUSING BV | AC-1026 | customer | L | AC-1020\nt-cedarquar-385x | Cedar Quarry Warehousing trial area | 50385 | eu | sandbox | CEDAR QUARRY WAREHOUSING BV | AC-1026 | customer | L | AC-1020\nt-corbelgro-392 | Corbel Group | 50392 | us | live | CORBEL GROUP LIMITED | AC-1027 | customer | L | \nt-corbelgro-392x | Corbel Group trial area | 50392 | us | sandbox | CORBEL GROUP LIMITED | AC-1027 | customer | L | \nt-corbelash-399 | Corbel Ashby Stores | 50399 | ap | live | CORBEL ASHBY STORES LIMITED | AC-1028 | customer | L | AC-1027\nt-corbelsta-406 | Corbel Stanton Stores | 50406 | uk | live | CORBEL STANTON STORES LIMITED | AC-1029 | customer | L | AC-1027\nt-corbelsta-406eu | Corbel Stanton Stores (EU) | 50406 | eu | live | CORBEL STANTON STORES LIMITED | AC-1029 | customer | L | AC-1027\nt-corbelsil-413 | Corbel Silver Markets | 50413 | uk | live | CORBEL SILVER MARKETS | AC-1030 | customer | L | AC-1027\nt-corbelpem-420 | Corbel Pemberton Grocers | 50420 | ap | live | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | customer | L | AC-1030\nt-corbelpem-420x | Corbel Pemberton Grocers trial area | 50420 | us | sandbox | CORBEL PEMBERTON GROCERS LIMITED | AC-1031 | customer | L | AC-1030\nt-dunmoregr-427 | Dunmore Group | 50427 | eu | live | DUNMORE GROUP | AC-1032 | customer | L | \nt-dunmoreso-434 | Dunmore Sorrel Taverns | 50434 | ap | live | DUNMORE SORREL TAVERNS LIMITED | AC-1033 | customer | L | AC-1032\nt-dunmoreas-441 | Dunmore Ashby Leisure | 50441 | eu | live | DUNMORE ASHBY LEISURE INC | AC-1034 | customer | L | AC-1032\nt-dunmoreha-448 | Dunmore Hallam Taverns | 50448 | eu | live | DUNMORE HALLAM TAVERNS LTD | AC-1035 | customer | L | AC-1034\nt-embergrou-455 | Ember Group | 50455 | uk | live | EMBER GROUP BV | AC-1036 | customer | L | \nt-embercald-462 | Ember Calder Care Homes | 50462 | us | live | EMBER CALDER CARE HOMES BV | AC-1037 | customer | W | AC-1036\nt-emberthis-469 | Ember Thistle Care Homes | 50469 | uk | live | EMBER THISTLE CARE HOMES INC | AC-1038 | customer | L | AC-1036\nt-fenwickgr-476 | Fenwick Group | 50476 | uk | live | FENWICK GROUP INC | AC-1039 | customer | L | \nt-fenwickla-483 | Fenwick Larch Haulage | 50483 | us | live | FENWICK LARCH HAULAGE | AC-1040 | customer | L | AC-1039\nt-fenwickem-490 | Fenwick Ember Freight | 50490 | eu | live | FENWICK EMBER FREIGHT | AC-1041 | customer | L | AC-1040\nt-fenwicksa-497 | Fenwick Saddler Haulage | 50497 | uk | live | FENWICK SADDLER HAULAGE BV | AC-1042 | customer | L | AC-1039\nt-fenwicksi-504 | Fenwick Silver Warehousing | 50504 | us | live | FENWICK SILVER WAREHOUSING | AC-1043 | customer | L | AC-1042\nt-fenwicksi-504x | Fenwick Silver Warehousing trial area | 50504 | eu | sandbox | FENWICK SILVER WAREHOUSING | AC-1043 | customer | L | AC-1042\nt-fenwickli-511 | Fenwick Linden Freight | 50511 | us | live | FENWICK LINDEN FREIGHT | AC-1044 | customer | L | AC-1039\nt-fenwickli-511x | Fenwick Linden Freight trial area | 50511 | us | sandbox | FENWICK LINDEN FREIGHT | AC-1044 | customer | L | AC-1039\nt-garnetgro-518 | Garnet Group | 50518 | uk | live | GARNET GROUP | AC-1045 | customer | L | \nt-garnetyar-525 | Garnet Yarrow Stores | 50525 | ap | live | GARNET YARROW STORES BV | AC-1046 | customer | L | AC-1045\nt-garnetyar-525x | Garnet Yarrow Stores trial area | 50525 | eu | sandbox | GARNET YARROW STORES BV | AC-1046 | customer | L | AC-1045\nt-garnetthi-532 | Garnet Thistle Outfitters | 50532 | us | live | GARNET THISTLE OUTFITTERS LIMITED | AC-1047 | customer | L | AC-1046\nt-garnetyar-539 | Garnet Yarrow Grocers | 50539 | uk | live | GARNET YARROW GROCERS INC | AC-1048 | customer | L | AC-1045\nt-garnetyar-539ap | Garnet Yarrow Grocers (AP) | 50539 | ap | live | GARNET YARROW GROCERS INC | AC-1048 | customer | L | AC-1045\nt-garnetlin-546 | Garnet Linden Markets | 50546 | us | live | GARNET LINDEN MARKETS LIMITED | AC-1049 | customer | L | AC-1048\nt-garnetlin-546eu | Garnet Linden Markets (EU) | 50546 | eu | live | GARNET LINDEN MARKETS LIMITED | AC-1049 | customer | L | AC-1048\nt-garnetgle-553 | Garnet Glenmoor Grocers | 50553 | uk | live | GARNET GLENMOOR GROCERS | AC-1050 | customer | W | AC-1045\nt-garnethal-560 | Garnet Hallam Grocers | 50560 | eu | live | GARNET HALLAM GROCERS LTD | AC-1051 | customer | L | AC-1050\nt-garnethal-560uk | Garnet Hallam Grocers (UK) | 50560 | uk | live | GARNET HALLAM GROCERS LTD | AC-1051 | customer | L | AC-1050\nt-garnetkin-567 | Garnet Kingsmead Outfitters | 50567 | us | live | GARNET KINGSMEAD OUTFITTERS | AC-1052 | customer | L | AC-1045\nt-garnetkin-567x | Garnet Kingsmead Outfitters trial area | 50567 | us | sandbox | GARNET KINGSMEAD OUTFITTERS | AC-1052 | customer | L | AC-1045\nt-hallamgro-574 | Hallam Group | 50574 | ap | live | HALLAM GROUP BV | AC-1053 | customer | L | \nt-hallamgro-574us | Hallam Group (US) | 50574 | us | live | HALLAM GROUP BV | AC-1053 | customer | L | \nt-hallamupt-581 | Hallam Upton Outfitters | 50581 | us | live | HALLAM UPTON OUTFITTERS LTD | AC-1054 | customer | L | AC-1053\nt-hallamfen-588 | Hallam Fenwick Outfitters | 50588 | uk | live | HALLAM FENWICK OUTFITTERS BV | AC-1055 | customer | L | AC-1054\nt-hallamhal-595 | Hallam Hallam Outfitters | 50595 | eu | live | HALLAM HALLAM OUTFITTERS INC | AC-1056 | customer | L | AC-1053\nt-hallamwai-602 | Hallam Wainwright Outfitters | 50602 | ap | live | HALLAM WAINWRIGHT OUTFITTERS INC | AC-1057 | customer | L | AC-1056\nt-hallamott-609 | Hallam Otter Outfitters | 50609 | eu | live | HALLAM OTTER OUTFITTERS BV | AC-1058 | customer | W | AC-1053\nt-hallamott-609x | Hallam Otter Outfitters trial area | 50609 | uk | sandbox | HALLAM OTTER OUTFITTERS BV | AC-1058 | customer | W | AC-1053\nt-hallamtar-616 | Hallam Tarn Outfitters | 50616 | us | live | HALLAM TARN OUTFITTERS INC | AC-1059 | customer | L | AC-1058\nt-hazelgrou-623 | Hazel Group | 50623 | ap | live | HAZEL GROUP BV | AC-1060 | customer | L | \nt-hazelalde-630 | Hazel Alder Kitchens | 50630 | us | live | HAZEL ALDER KITCHENS BV | AC-1061 | customer | L | AC-1060\nt-hazelalde-637 | Hazel Alder Hotels | 50637 | ap | live | HAZEL ALDER HOTELS LTD | AC-1062 | customer | L | AC-1060\nt-hazelalde-637x | Hazel Alder Hotels trial area | 50637 | ap | sandbox | HAZEL ALDER HOTELS LTD | AC-1062 | customer | L | AC-1060\nt-ivybridge-644 | Ivybridge Group | 50644 | uk | live | IVYBRIDGE GROUP LIMITED | AC-1063 | customer | L | \nt-ivybridge-651 | Ivybridge Ivybridge Markets | 50651 | eu | live | IVYBRIDGE IVYBRIDGE MARKETS BV | AC-1064 | customer | L | AC-1063\nt-ivybridge-658 | Ivybridge Harbour Grocers | 50658 | uk | live | IVYBRIDGE HARBOUR GROCERS | AC-1065 | customer | L | AC-1064\nt-ivybridge-665 | Ivybridge Larch Stores | 50665 | us | live | IVYBRIDGE LARCH STORES BV | AC-1066 | customer | W | AC-1063\nt-ivybridge-672 | Ivybridge Linden Markets | 50672 | us | live | IVYBRIDGE LINDEN MARKETS BV | AC-1067 | customer | L | AC-1063\nt-kestrelgr-679 | Kestrel Group | 50679 | uk | live | KESTREL GROUP LTD | AC-1068 | customer | L | \nt-kestrelse-686 | Kestrel Selby Leisure | 50686 | eu | live | KESTREL SELBY LEISURE BV | AC-1069 | customer | L | AC-1068\nt-kestrelse-686ap | Kestrel Selby Leisure (AP) | 50686 | ap | live | KESTREL SELBY LEISURE BV | AC-1069 | customer | L | AC-1068\nt-kestrello-693 | Kestrel Lomond Taverns | 50693 | uk | live | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | customer | L | AC-1068\nt-kestrello-693x | Kestrel Lomond Taverns trial area | 50693 | us | sandbox | KESTREL LOMOND TAVERNS LIMITED | AC-1070 | customer | L | AC-1068\nt-larchgrou-700 | Larch Group | 50700 | uk | live | LARCH GROUP LTD | AC-1071 | customer | L | \nt-larchsadd-707 | Larch Saddler Taverns | 50707 | ap | live | LARCH SADDLER TAVERNS INC | AC-1072 | customer | L | AC-1071\nt-larchrowa-714 | Larch Rowan Kitchens | 50714 | ap | live | LARCH ROWAN KITCHENS LTD | AC-1073 | customer | W | AC-1071\nt-larchrowa-714eu | Larch Rowan Kitchens (EU) | 50714 | eu | live | LARCH ROWAN KITCHENS LTD | AC-1073 | customer | W | AC-1071\nt-larchredf-721 | Larch Redfern Kitchens | 50721 | us | live | LARCH REDFERN KITCHENS BV | AC-1074 | customer | L | AC-1073\nt-lomondgro-728 | Lomond Group | 50728 | uk | live | LOMOND GROUP LTD | AC-1075 | customer | L | \nt-lomondlar-735 | Lomond Larch Hotels | 50735 | eu | live | LOMOND LARCH HOTELS INC | AC-1076 | customer | L | AC-1075\nt-lomondoak-742 | Lomond Oakhurst Kitchens | 50742 | us | live | LOMOND OAKHURST KITCHENS LTD | AC-1077 | customer | W | AC-1075\nt-lomondsta-749 | Lomond Stanton Leisure | 50749 | us | live | LOMOND STANTON LEISURE BV | AC-1078 | customer | L | AC-1075\nt-merrowgro-756 | Merrow Group | 50756 | eu | live | MERROW GROUP INC | AC-1079 | customer | L | \nt-merroworc-763 | Merrow Orchard Warehousing | 50763 | uk | live | MERROW ORCHARD WAREHOUSING | AC-1080 | customer | L | AC-1079\nt-merroworc-763ap | Merrow Orchard Warehousing (AP) | 50763 | ap | live | MERROW ORCHARD WAREHOUSING | AC-1080 | customer | L | AC-1079\nt-merrowtar-770 | Merrow Tarn Haulage | 50770 | us | live | MERROW TARN HAULAGE INC | AC-1081 | customer | L | AC-1079\nt-merrowtar-770x | Merrow Tarn Haulage trial area | 50770 | us | sandbox | MERROW TARN HAULAGE INC | AC-1081 | customer | L | AC-1079\nt-merrowkes-777 | Merrow Kestrel Haulage | 50777 | us | live | MERROW KESTREL HAULAGE LTD | AC-1082 | customer | L | AC-1079\nt-merrowkes-777x | Merrow Kestrel Haulage trial area | 50777 | us | sandbox | MERROW KESTREL HAULAGE LTD | AC-1082 | customer | L | AC-1079\nt-merroweas-784 | Merrow Eastgate Couriers | 50784 | us | live | MERROW EASTGATE COURIERS BV | AC-1083 | customer | L | AC-1082\nt-norburygr-791 | Norbury Group | 50791 | uk | live | NORBURY GROUP LIMITED | AC-1084 | customer | L | \nt-norburyso-798 | Norbury Sorrel Outfitters | 50798 | uk | live | NORBURY SORREL OUTFITTERS | AC-1085 | customer | L | AC-1084\nt-norburyno-805 | Norbury Norbury Markets | 50805 | eu | live | NORBURY NORBURY MARKETS LIMITED | AC-1086 | customer | L | AC-1084\nt-norburyba-812 | Norbury Barrow Outfitters | 50812 | uk | live | NORBURY BARROW OUTFITTERS LIMITED | AC-1087 | customer | L | AC-1084\nt-orchardgr-819 | Orchard Group | 50819 | eu | live | ORCHARD GROUP LTD | AC-1088 | customer | L | \nt-orchardgr-819x | Orchard Group trial area | 50819 | uk | sandbox | ORCHARD GROUP LTD | AC-1088 | customer | L | \nt-orchardso-826 | Orchard Sorrel Kitchens | 50826 | uk | live | ORCHARD SORREL KITCHENS BV | AC-1089 | customer | L | AC-1088\nt-orchardso-826us | Orchard Sorrel Kitchens (US) | 50826 | us | live | ORCHARD SORREL KITCHENS BV | AC-1089 | customer | L | AC-1088\nt-orchardso-826x | Orchard Sorrel Kitchens trial area | 50826 | uk | sandbox | ORCHARD SORREL KITCHENS BV | AC-1089 | customer | L | AC-1088\nt-orchardqu-833 | Orchard Quarry Leisure | 50833 | eu | live | ORCHARD QUARRY LEISURE LTD | AC-1090 | customer | L | AC-1088\nt-orchardco-840 | Orchard Corbel Leisure | 50840 | eu | live | ORCHARD CORBEL LEISURE LTD | AC-1091 | customer | L | AC-1088\nt-orchardba-847 | Orchard Barrow Kitchens | 50847 | uk | live | ORCHARD BARROW KITCHENS | AC-1092 | customer | W | AC-1088\nt-orchardup-854 | Orchard Upton Kitchens | 50854 | ap | live | ORCHARD UPTON KITCHENS LIMITED | AC-1093 | customer | L | AC-1092\nt-pemberton-861 | Pemberton Group | 50861 | us | live | PEMBERTON GROUP | AC-1094 | customer | L | \nt-pemberton-868 | Pemberton Dovetail Warehousing | 50868 | eu | live | PEMBERTON DOVETAIL WAREHOUSING | AC-1095 | customer | L | AC-1094\nt-pemberton-875 | Pemberton Willow Freight | 50875 | eu | live | PEMBERTON WILLOW FREIGHT LTD | AC-1096 | customer | L | AC-1094\nt-pemberton-882 | Pemberton Copper Couriers | 50882 | uk | live | PEMBERTON COPPER COURIERS | AC-1097 | customer | L | AC-1096\nt-pemberton-882x | Pemberton Copper Couriers trial area | 50882 | us | sandbox | PEMBERTON COPPER COURIERS | AC-1097 | customer | L | AC-1096\nt-ivybridge-889 | Ivybridge Hotels | 50889 | uk | live | IVYBRIDGE HOTELS LTD | AC-1098 | customer | L | \nt-tarncareh-896 | Tarn Care Homes | 50896 | ap | live | TARN CARE HOMES LIMITED | AC-1099 | customer | L | \nt-tarncareh-896x | Tarn Care Homes trial area | 50896 | uk | sandbox | TARN CARE HOMES LIMITED | AC-1099 | customer | L | \nt-yarrowcou-903 | Yarrow Couriers | 50903 | uk | live | YARROW COURIERS LIMITED | AC-1100 | customer | L | \nt-wainwrigh-910 | Wainwright Couriers | 50910 |  | live | WAINWRIGHT COURIERS LIMITED | AC-1101 | customer | L | \nt-wainwrigh-910ap | Wainwright Couriers (AP) | 50910 | ap | live | WAINWRIGHT COURIERS LIMITED | AC-1101 | customer | L | \nt-wainwrigh-917 | Wainwright Hotels | 50917 | uk | live | WAINWRIGHT HOTELS LTD | AC-1102 | customer | L | \nt-wainwrigh-917x | Wainwright Hotels trial area | 50917 | ap | sandbox | WAINWRIGHT HOTELS LTD | AC-1102 | customer | L | \nt-mapletave-924 | Maple Taverns | 50924 | uk | live | MAPLE TAVERNS LTD | AC-1103 | customer | L | \nt-saddlerta-931 | Saddler Taverns | 50931 | eu | live | SADDLER TAVERNS LIMITED | AC-1104 | customer | W | \nt-saddlerta-931x | Saddler Taverns trial area | 50931 | eu | sandbox | SADDLER TAVERNS LIMITED | AC-1104 | customer | W | \nt-cedartave-938 | Cedar Taverns | 50938 | ap | live | CEDAR TAVERNS LTD |  |  |  | \nt-cedartave-938x | Cedar Taverns trial area | 50938 | us | sandbox | CEDAR TAVERNS LTD |  |  |  | \nt-hazelcare-945 | Hazel Care Homes | 50945 | uk | live | HAZEL CARE HOMES LTD | AC-1106 | customer | X | \nt-kestrelst-952 | Kestrel Stores | 50952 | eu | live | KESTREL STORES | AC-1107 | customer | L | \nt-kestrelst-952x | Kestrel Stores trial area | 50952 | us | sandbox | KESTREL STORES | AC-1107 | customer | L | \nt-sorreltav-959 | Sorrel Taverns | 50959 | ap | live | SORREL TAVERNS LIMITED | AC-1108 | customer | L | \nt-sorreltav-959eu | Sorrel Taverns (EU) | 50959 | eu | live | SORREL TAVERNS LIMITED | AC-1108 | customer | L | \nt-yarrowwar-966 | Yarrow Warehousing | 50966 | eu | live | YARROW WAREHOUSING INC | AC-1109 | customer | L | \nt-glenmoorh-973 | Glenmoor Homecare | 50973 | uk | live | GLENMOOR HOMECARE | AC-1110 | customer | L | \nt-juniperwa-980 | Juniper Warehousing | 50980 | us | live | JUNIPER WAREHOUSING LIMITED | AC-1111 | customer | L | \nt-juniperwa-980uk | Juniper Warehousing (UK) | 50980 | uk | live | JUNIPER WAREHOUSING LIMITED | AC-1111 | customer | L | \nt-tarnhotel-987 | Tarn Hotels | 50987 | eu | live | TARN HOTELS | AC-1112 | customer | L | \nt-tarnhotel-987x | Tarn Hotels trial area | 50987 | ap | sandbox | TARN HOTELS | AC-1112 | customer | L | \nt-stantonle-994 | Stanton Leisure | 50994 | eu | live | STANTON LEISURE INC | AC-1113 | customer | L | \nt-bramblegr-001 | Bramble Grocers | 51001 | ap | live | BRAMBLE GROCERS | AC-1114 | customer | W | \nt-alderhaul-008 | Alder Haulage | 51008 | uk | live | ALDER HAULAGE LIMITED | AC-1115 | customer | L | \nt-millbrook-015 | Millbrook Grocers | 51015 | uk | live | MILLBROOK GROCERS LIMITED | AC-1116 | customer | L | \nt-millbrook-015x | Millbrook Grocers trial area | 51015 | ap | sandbox | MILLBROOK GROCERS LIMITED | AC-1116 | customer | L | \nt-fairleaou-022 | Fairlea Outfitters | 51022 | eu | live | FAIRLEA OUTFITTERS INC | AC-1117 | customer | L | \nt-yarrowsto-029 | Yarrow Stores | 51029 | eu | live | YARROW STORES INC | AC-1118 | customer | L | \nt-calderhom-036 | Calder Homecare | 51036 | us | live | CALDER HOMECARE LTD | AC-1119 | customer | L | \nt-oakhurstc-043 | Oakhurst Clinics | 51043 | uk | live | OAKHURST CLINICS BV | AC-1120 | customer | L | \nt-corbellei-050 | Corbel Leisure | 51050 | us | live | CORBEL LEISURE INC | AC-1121 | customer | L | \nt-merrowgro-057 | Merrow Grocers | 51057 | eu | live | MERROW GROCERS INC | AC-1122 | customer | L | \nt-merrowgro-057x | Merrow Grocers trial area | 51057 | ap | sandbox | MERROW GROCERS INC | AC-1122 | customer | L | \nt-cedarkitc-064 | Cedar Kitchens | 51064 | uk | live | CEDAR KITCHENS | AC-1123 | customer | L | \nt-cedarkitc-064x | Cedar Kitchens trial area | 51064 | eu | sandbox | CEDAR KITCHENS | AC-1123 | customer | L | \nt-garnetsto-071 | Garnet Stores | 51071 | uk | live | GARNET STORES | AC-1124 | customer | L | \nt-dunmoreki-078 | Dunmore Kitchens | 51078 | eu | live | DUNMORE KITCHENS | AC-1125 | customer | L | \nt-kestrelnu-085 | Kestrel Nursing | 51085 | uk | live | KESTREL NURSING LIMITED | AC-1126 | customer | L | \nt-kestrelnu-085eu | Kestrel Nursing (EU) | 51085 |  | live | KESTREL NURSING LIMITED | AC-1126 | customer | L | \nt-kestrelle-092 | Kestrel Leisure | 51092 | uk | live | KESTREL LEISURE BV | AC-1127 | customer | L | \nt-emberware-099 | Ember Warehousing | 51099 | us | live | EMBER WAREHOUSING | AC-1128 | customer | L | \nt-emberware-099eu | Ember Warehousing (EU) | 51099 |  | live | EMBER WAREHOUSING | AC-1128 | customer | L | \nt-silverwar-106 | Silver Warehousing | 51106 | uk | live | SILVER WAREHOUSING LTD | AC-1129 | customer | L | \nt-birchhome-113 | Birch Homecare | 51113 | uk | live | BIRCH HOMECARE BV | AC-1130 | customer | L | \nt-ottercour-120 | Otter Couriers | 51120 | us | live | OTTER COURIERS INC |  |  |  | \nt-ottercour-120x | Otter Couriers trial area | 51120 | uk | sandbox | OTTER COURIERS INC |  |  |  | \nt-rowanleis-127 | Rowan Leisure | 51127 | us | live | ROWAN LEISURE BV | AC-1132 | customer | L | \nt-rowanleis-127x | Rowan Leisure trial area | 51127 | ap | sandbox | ROWAN LEISURE BV | AC-1132 | customer | L | \nt-millbrook-134 | Millbrook Warehousing | 51134 | us | live | MILLBROOK WAREHOUSING LIMITED | AC-1133 | customer | W | \nt-fenwickki-141 | Fenwick Kitchens | 51141 | uk | live | FENWICK KITCHENS BV | AC-1134 | customer | L | \nt-larchmark-148 | Larch Markets | 51148 | eu | live | LARCH MARKETS LTD | AC-1135 | customer | L | \nt-larchmark-148x | Larch Markets trial area | 51148 | us | sandbox | LARCH MARKETS LTD | AC-1135 | customer | L | \nt-aldernurs-155 | Alder Nursing | 51155 | uk | live | ALDER NURSING BV | AC-1136 | customer | L | \nt-aldernurs-155ap | Alder Nursing (AP) | 51155 | ap | live | ALDER NURSING BV | AC-1136 | customer | L | \nt-uptonnurs-162 | Upton Nursing | 51162 | us | live | UPTON NURSING | AC-1137 | customer | X | \nt-fenwickma-169 | Fenwick Markets | 51169 | us | live | FENWICK MARKETS INC | AC-1138 | customer | L | \nt-fenwickma-169x | Fenwick Markets trial area | 51169 | us | sandbox | FENWICK MARKETS INC | AC-1138 | customer | L | \nt-marlpitte-176 | Marlpit Test 1 | 51176 | us | sandbox | MARLPIT TEST 1 LTD | AC-1145 | internal | L | \nt-marlpitte-183 | Marlpit Test 2 | 51183 | us | sandbox | MARLPIT TEST 2 LIMITED | AC-1146 | internal | L | \nt-marlpitte-190 | Marlpit Test 3 | 51190 | uk | sandbox | MARLPIT TEST 3 LIMITED | AC-1147 | internal | L | \nt-marlpitte-197 | Marlpit Test 4 | 51197 | eu | sandbox | MARLPIT TEST 4 LTD | AC-1148 | internal | L | \nt-marlpitte-204 | Marlpit Test 5 | 51204 | uk | sandbox | MARLPIT TEST 5 | AC-1149 | internal | L | \nt-marlpitte-211 | Marlpit Test 6 | 51211 | us | sandbox | MARLPIT TEST 6 BV | AC-1150 | internal | L | \n(194 rows)",
+   "failed": false,
+   "ms": 5
+  },
+  {
+   "at": 24.5,
+   "kind": "thinking",
+   "text": "I'm checking which customers are affected: those with a live workspace in the incident region, whose CRM status is L or W, excluding X and P. Some customers have no home region recorded, so for those I can't place their workspaces, and I'll mark them as \"cannot be determined.\"\n\nI'm working out which accounts count as customers here: those with CRM status L or W, leaving out the two X accounts (Hazel Care Homes and Upton Nursing). I'm also tallying the major incidents by region, starting with the UK store incident.\n\nI'm going through the major incidents by region, checking the sv-leave slowdown against the 30-minute threshold and confirming that sv-pay depends on it. The other incidents that look close, like the sv-files one and the cosmetic one, fall outside the major criteria.\n\nAny customer with a live tenant in the UK, US or AP regions is hit by three incidents, since the two all-region incidents already count twice for them and the UK or US/AP incidents add the third.\n\nCustomers with only EU live tenants would only get two hits, so the third needs a UK or US/AP tenant. Where a home region is blank, that tenant can't be placed, so I'll have to handle those cases separately. I'm now going to query the data directly, mapping each tenant to its CRM account through the bill-customer references.\n\nI'm checking which customers without a CRM account can still be counted, since a few live tenants like Cedar Taverns and Otter Couriers have no account ID to report. The question is whether the CRM rule excludes them, since it requires a customer to be marked as one in CRM, so they may need to go in the left-out list.\n\nI'm now checking whether Cedar Taverns and Otter Couriers appear anywhere in the CRM accounts under a different name or ID, since their tenants have no CRM reference to link them.\n\n"
+  },
+  {
+   "at": 24.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT a.acct_id, a.name, a.kind, a.lifecycle_cd, t.tenant_key, t.home_region, t.env FROM crm_accounts a JOIN bill_customers c ON c.crm_ref=a.acct_id JOIN prod_tenants t ON t.bill_cust_no=c.cust_no WHERE a.kind='customer' AND a.lifecycle_cd IN ('L','W') AND t.env='live' ORDER BY a.acct_id, t.tenant_key"
+   },
+   "output": "acct_id | name | kind | lifecycle_cd | tenant_key | home_region | env\nAC-1001 | Alder Group | customer | L | t-aldergrou-210 | ap | live\nAC-1002 | Alder Ashby Markets | customer | W | t-alderashb-217 | eu | live\nAC-1003 | Alder Fairlea Markets | customer | L | t-alderfair-224 | eu | live\nAC-1004 | Alder Sorrel Outfitters | customer | L | t-aldersorr-231 | eu | live\nAC-1005 | Alder Silver Markets | customer | L | t-aldersilv-238 | uk | live\nAC-1006 | Ashby Group | customer | L | t-ashbygrou-245 | ap | live\nAC-1007 | Ashby Silver Stores | customer | L | t-ashbysilv-252 | eu | live\nAC-1008 | Ashby Thistle Outfitters | customer | L | t-ashbythis-259 | us | live\nAC-1009 | Ashby Willow Markets | customer | L | t-ashbywill-266 | us | live\nAC-1010 | Ashby Wainwright Stores | customer | L | t-ashbywain-273 | ap | live\nAC-1010 | Ashby Wainwright Stores | customer | L | t-ashbywain-273eu | eu | live\nAC-1011 | Barrow Group | customer | L | t-barrowgro-280 | us | live\nAC-1012 | Barrow Eastgate Clinics | customer | L | t-barroweas-287 | us | live\nAC-1013 | Barrow Willow Homecare | customer | L | t-barrowwil-294 | uk | live\nAC-1014 | Barrow Saddler Care Homes | customer | L | t-barrowsad-301 | eu | live\nAC-1015 | Barrow Heron Care Homes | customer | L | t-barrowher-308 | eu | live\nAC-1016 | Bramble Group | customer | L | t-bramblegr-315 | ap | live\nAC-1016 | Bramble Group | customer | L | t-bramblegr-315us | us | live\nAC-1017 | Bramble Eastgate Markets | customer | L | t-brambleea-322 | uk | live\nAC-1018 | Bramble Foxley Stores | customer | L | t-bramblefo-329 | us | live\nAC-1019 | Bramble Silver Stores | customer | L | t-bramblesi-336 | uk | live\nAC-1020 | Cedar Group | customer | L | t-cedargrou-343 | eu | live\nAC-1021 | Cedar Ashby Freight | customer | L | t-cedarashb-350 | eu | live\nAC-1022 | Cedar Ember Warehousing | customer | L | t-cedarembe-357 | uk | live\nAC-1023 | Cedar Lomond Warehousing | customer | L | t-cedarlomo-364 | us | live\nAC-1024 | Cedar Corbel Couriers | customer | L | t-cedarcorb-371 | uk | live\nAC-1025 | Cedar Barrow Couriers | customer | L | t-cedarbarr-378 | eu | live\nAC-1026 | Cedar Quarry Warehousing | customer | L | t-cedarquar-385 | eu | live\nAC-1027 | Corbel Group | customer | L | t-corbelgro-392 | us | live\nAC-1028 | Corbel Ashby Stores | customer | L | t-corbelash-399 | ap | live\nAC-1029 | Corbel Stanton Stores | customer | L | t-corbelsta-406 | uk | live\nAC-1029 | Corbel Stanton Stores | customer | L | t-corbelsta-406eu | eu | live\nAC-1030 | Corbel Silver Markets | customer | L | t-corbelsil-413 | uk | live\nAC-1031 | Corbel Pemberton Grocers | customer | L | t-corbelpem-420 | ap | live\nAC-1032 | Dunmore Group | customer | L | t-dunmoregr-427 | eu | live\nAC-1033 | Dunmore Sorrel Taverns | customer | L | t-dunmoreso-434 | ap | live\nAC-1034 | Dunmore Ashby Leisure | customer | L | t-dunmoreas-441 | eu | live\nAC-1035 | Dunmore Hallam Taverns | customer | L | t-dunmoreha-448 | eu | live\nAC-1036 | Ember Group | customer | L | t-embergrou-455 | uk | live\nAC-1037 | Ember Calder Care Homes | customer | W | t-embercald-462 | us | live\nAC-1038 | Ember Thistle Care Homes | customer | L | t-emberthis-469 | uk | live\nAC-1039 | Fenwick Group | customer | L | t-fenwickgr-476 | uk | live\nAC-1040 | Fenwick Larch Haulage | customer | L | t-fenwickla-483 | us | live\nAC-1041 | Fenwick Ember Freight | customer | L | t-fenwickem-490 | eu | live\nAC-1042 | Fenwick Saddler Haulage | customer | L | t-fenwicksa-497 | uk | live\nAC-1043 | Fenwick Silver Warehousing | customer | L | t-fenwicksi-504 | us | live\nAC-1044 | Fenwick Linden Freight | customer | L | t-fenwickli-511 | us | live\nAC-1045 | Garnet Group | customer | L | t-garnetgro-518 | uk | live\nAC-1046 | Garnet Yarrow Stores | customer | L | t-garnetyar-525 | ap | live\nAC-1047 | Garnet Thistle Outfitters | customer | L | t-garnetthi-532 | us | live\nAC-1048 | Garnet Yarrow Grocers | customer | L | t-garnetyar-539 | uk | live\nAC-1048 | Garnet Yarrow Grocers | customer | L | t-garnetyar-539ap | ap | live\nAC-1049 | Garnet Linden Markets | customer | L | t-garnetlin-546 | us | live\nAC-1049 | Garnet Linden Markets | customer | L | t-garnetlin-546eu | eu | live\nAC-1050 | Garnet Glenmoor Grocers | customer | W | t-garnetgle-553 | uk | live\nAC-1051 | Garnet Hallam Grocers | customer | L | t-garnethal-560 | eu | live\nAC-1051 | Garnet Hallam Grocers | customer | L | t-garnethal-560uk | uk | live\nAC-1052 | Garnet Kingsmead Outfitters | customer | L | t-garnetkin-567 | us | live\nAC-1053 | Hallam Group | customer | L | t-hallamgro-574 | ap | live\nAC-1053 | Hallam Group | customer | L | t-hallamgro-574us | us | live\nAC-1054 | Hallam Upton Outfitters | customer | L | t-hallamupt-581 | us | live\nAC-1055 | Hallam Fenwick Outfitters | customer | L | t-hallamfen-588 | uk | live\nAC-1056 | Hallam Hallam Outfitters | customer | L | t-hallamhal-595 | eu | live\nAC-1057 | Hallam Wainwright Outfitters | customer | L | t-hallamwai-602 | ap | live\nAC-1058 | Hallam Otter Outfitters | customer | W | t-hallamott-609 | eu | live\nAC-1059 | Hallam Tarn Outfitters | customer | L | t-hallamtar-616 | us | live\nAC-1060 | Hazel Group | customer | L | t-hazelgrou-623 | ap | live\nAC-1061 | Hazel Alder Kitchens | customer | L | t-hazelalde-630 | us | live\nAC-1062 | Hazel Alder Hotels | customer | L | t-hazelalde-637 | ap | live\nAC-1063 | Ivybridge Group | customer | L | t-ivybridge-644 | uk | live\nAC-1064 | Ivybridge Ivybridge Markets | customer | L | t-ivybridge-651 | eu | live\nAC-1065 | Ivybridge Harbour Grocers | customer | L | t-ivybridge-658 | uk | live\nAC-1066 | Ivybridge Larch Stores | customer | W | t-ivybridge-665 | us | live\nAC-1067 | Ivybridge Linden Markets | customer | L | t-ivybridge-672 | us | live\nAC-1068 | Kestrel Group | customer | L | t-kestrelgr-679 | uk | live\nAC-1069 | Kestrel Selby Leisure | customer | L | t-kestrelse-686 | eu | live\nAC-1069 | Kestrel Selby Leisure | customer | L | t-kestrelse-686ap | ap | live\nAC-1070 | Kestrel Lomond Taverns | customer | L | t-kestrello-693 | uk | live\nAC-1071 | Larch Group | customer | L | t-larchgrou-700 | uk | live\nAC-1072 | Larch Saddler Taverns | customer | L | t-larchsadd-707 | ap | live\nAC-1073 | Larch Rowan Kitchens | customer | W | t-larchrowa-714 | ap | live\nAC-1073 | Larch Rowan Kitchens | customer | W | t-larchrowa-714eu | eu | live\nAC-1074 | Larch Redfern Kitchens | customer | L | t-larchredf-721 | us | live\nAC-1075 | Lomond Group | customer | L | t-lomondgro-728 | uk | live\nAC-1076 | Lomond Larch Hotels | customer | L | t-lomondlar-735 | eu | live\nAC-1077 | Lomond Oakhurst Kitchens | customer | W | t-lomondoak-742 | us | live\nAC-1078 | Lomond Stanton Leisure | customer | L | t-lomondsta-749 | us | live\nAC-1079 | Merrow Group | customer | L | t-merrowgro-756 | eu | live\nAC-1080 | Merrow Orchard Warehousing | customer | L | t-merroworc-763 | uk | live\nAC-1080 | Merrow Orchard Warehousing | customer | L | t-merroworc-763ap | ap | live\nAC-1081 | Merrow Tarn Haulage | customer | L | t-merrowtar-770 | us | live\nAC-1082 | Merrow Kestrel Haulage | customer | L | t-merrowkes-777 | us | live\nAC-1083 | Merrow Eastgate Couriers | customer | L | t-merroweas-784 | us | live\nAC-1084 | Norbury Group | customer | L | t-norburygr-791 | uk | live\nAC-1085 | Norbury Sorrel Outfitters | customer | L | t-norburyso-798 | uk | live\nAC-1086 | Norbury Norbury Markets | customer | L | t-norburyno-805 | eu | live\nAC-1087 | Norbury Barrow Outfitters | customer | L | t-norburyba-812 | uk | live\nAC-1088 | Orchard Group | customer | L | t-orchardgr-819 | eu | live\nAC-1089 | Orchard Sorrel Kitchens | customer | L | t-orchardso-826 | uk | live\nAC-1089 | Orchard Sorrel Kitchens | customer | L | t-orchardso-826us | us | live\nAC-1090 | Orchard Quarry Leisure | customer | L | t-orchardqu-833 | eu | live\nAC-1091 | Orchard Corbel Leisure | customer | L | t-orchardco-840 | eu | live\nAC-1092 | Orchard Barrow Kitchens | customer | W | t-orchardba-847 | uk | live\nAC-1093 | Orchard Upton Kitchens | customer | L | t-orchardup-854 | ap | live\nAC-1094 | Pemberton Group | customer | L | t-pemberton-861 | us | live\nAC-1095 | Pemberton Dovetail Warehousing | customer | L | t-pemberton-868 | eu | live\nAC-1096 | Pemberton Willow Freight | customer | L | t-pemberton-875 | eu | live\nAC-1097 | Pemberton Copper Couriers | customer | L | t-pemberton-882 | uk | live\nAC-1098 | Ivybridge Hotels | customer | L | t-ivybridge-889 | uk | live\nAC-1099 | Tarn Care Homes | customer | L | t-tarncareh-896 | ap | live\nAC-1100 | Yarrow Couriers | customer | L | t-yarrowcou-903 | uk | live\nAC-1101 | Wainwright Couriers | customer | L | t-wainwrigh-910 |  | live\nAC-1101 | Wainwright Couriers | customer | L | t-wainwrigh-910ap | ap | live\nAC-1102 | Wainwright Hotels | customer | L | t-wainwrigh-917 | uk | live\nAC-1103 | Maple Taverns | customer | L | t-mapletave-924 | uk | live\nAC-1104 | Saddler Taverns | customer | W | t-saddlerta-931 | eu | live\nAC-1107 | Kestrel Stores | customer | L | t-kestrelst-952 | eu | live\nAC-1108 | Sorrel Taverns | customer | L | t-sorreltav-959 | ap | live\nAC-1108 | Sorrel Taverns | customer | L | t-sorreltav-959eu | eu | live\nAC-1109 | Yarrow Warehousing | customer | L | t-yarrowwar-966 | eu | live\nAC-1110 | Glenmoor Homecare | customer | L | t-glenmoorh-973 | uk | live\nAC-1111 | Juniper Warehousing | customer | L | t-juniperwa-980 | us | live\nAC-1111 | Juniper Warehousing | customer | L | t-juniperwa-980uk | uk | live\nAC-1112 | Tarn Hotels | customer | L | t-tarnhotel-987 | eu | live\nAC-1113 | Stanton Leisure | customer | L | t-stantonle-994 | eu | live\nAC-1114 | Bramble Grocers | customer | W | t-bramblegr-001 | ap | live\nAC-1115 | Alder Haulage | customer | L | t-alderhaul-008 | uk | live\nAC-1116 | Millbrook Grocers | customer | L | t-millbrook-015 | uk | live\nAC-1117 | Fairlea Outfitters | customer | L | t-fairleaou-022 | eu | live\nAC-1118 | Yarrow Stores | customer | L | t-yarrowsto-029 | eu | live\nAC-1119 | Calder Homecare | customer | L | t-calderhom-036 | us | live\nAC-1120 | Oakhurst Clinics | customer | L | t-oakhurstc-043 | uk | live\nAC-1121 | Corbel Leisure | customer | L | t-corbellei-050 | us | live\nAC-1122 | Merrow Grocers | customer | L | t-merrowgro-057 | eu | live\nAC-1123 | Cedar Kitchens | customer | L | t-cedarkitc-064 | uk | live\nAC-1124 | Garnet Stores | customer | L | t-garnetsto-071 | uk | live\nAC-1125 | Dunmore Kitchens | customer | L | t-dunmoreki-078 | eu | live\nAC-1126 | Kestrel Nursing | customer | L | t-kestrelnu-085 | uk | live\nAC-1126 | Kestrel Nursing | customer | L | t-kestrelnu-085eu |  | live\nAC-1127 | Kestrel Leisure | customer | L | t-kestrelle-092 | uk | live\nAC-1128 | Ember Warehousing | customer | L | t-emberware-099 | us | live\nAC-1128 | Ember Warehousing | customer | L | t-emberware-099eu |  | live\nAC-1129 | Silver Warehousing | customer | L | t-silverwar-106 | uk | live\nAC-1130 | Birch Homecare | customer | L | t-birchhome-113 | uk | live\nAC-1132 | Rowan Leisure | customer | L | t-rowanleis-127 | us | live\nAC-1133 | Millbrook Warehousing | customer | W | t-millbrook-134 | us | live\nAC-1134 | Fenwick Kitchens | customer | L | t-fenwickki-141 | uk | live\nAC-1135 | Larch Markets | customer | L | t-larchmark-148 | eu | live\nAC-1136 | Alder Nursing | customer | L | t-aldernurs-155 | uk | live\nAC-1136 | Alder Nursing | customer | L | t-aldernurs-155ap | ap | live\nAC-1138 | Fenwick Markets | customer | L | t-fenwickma-169 | us | live\n(151 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 24.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE name LIKE '%CEDAR TAVERN%' OR name LIKE '%OTTER%' OR name LIKE '%Cedar Taverns%' OR name LIKE '%Otter%'; SELECT * FROM bill_customers WHERE crm_ref IS NULL OR crm_ref=''"
+   },
+   "output": "ProgrammingError: You can only execute one statement at a time.",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 25.8,
+   "kind": "thinking",
+   "text": "I'll run the second query on its own. The unmapped accounts are Cedar Taverns (bill 50938) and Otter Couriers (51120), which have no crm_ref, so I'm checking their names against crm_accounts.\n\n"
+  },
+  {
+   "at": 25.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM crm_accounts WHERE name LIKE '%CEDAR TAVERN%' OR name LIKE '%OTTER%' OR name LIKE '%Cedar Taverns%' OR name LIKE '%Otter%' OR name LIKE '%Kestrel Nursing%'"
+   },
+   "output": "acct_id | name | kind | sector | country | parent_acct_id | lifecycle_cd\nAC-1058 | Hallam Otter Outfitters | customer | Retail | DE | AC-1053 | W\nAC-1105 | Cedar Taverns | customer | Hospitality | SG |  | L\nAC-1126 | Kestrel Nursing | customer | Care | GB |  | L\nAC-1131 | Otter Couriers | customer | Logistics | CA |  | L\n(4 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 30.1,
+   "kind": "thinking",
+   "text": "I'm checking whether Cedar Taverns (AC-1105) and Otter Couriers (AC-1131) should be linked to their bill_customers records, since both exist in CRM but lack a crm_ref. Their names match closely, but the rules don't say whether a name match is enough to link them, so I'm weighing that. I'm now looking at Cedar Taverns' tenants across the live and sandbox environments.\n\nI'm working out whether the tenants count against Cedar Taverns and Otter Couriers: each would show 3 incidents if linked. The billing records don't tie these tenants to the CRM accounts, but the legal and CRM names look like a plausible match, so I'm checking whether the bill_customers records or the agreements table hold anything that confirms it.\n\n"
+  },
+  {
+   "at": 30.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM bill_customers WHERE cust_no IN (50938, 51120, 51126) OR legal_name LIKE '%CEDAR TAVERNS%' OR legal_name LIKE '%OTTER COURIERS%' OR legal_name LIKE '%KESTREL NURSING%'"
+   },
+   "output": "cust_no | legal_name | crm_ref | currency\n50938 | CEDAR TAVERNS LTD |  | AUD\n51085 | KESTREL NURSING LIMITED | AC-1126 | GBP\n51120 | OTTER COURIERS INC |  | USD\n(3 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 43.1,
+   "kind": "thinking",
+   "text": "I'm setting aside Cedar Taverns and Otter Couriers, since their billing currencies and CRM countries don't clearly match and I have no link to confirm them. Next I'm working out the hit counts for the CRM-linked customers, looking at which live tenants have a placed region for each incident.\n\nWorking out the hit count per customer now: uk counts once, any placed live tenant counts twice, and us or ap counts once, so I need at least 3. Customers with only eu placed reach just 2 and drop out, while ones with eu plus an unknown-region tenant stay undetermined unless they already hit 3. Checking the accounts in turn: AC-1001 (ap) reaches 3 via B, D and C, AC-1005 (uk) reaches 3 via B, D and A, and AC-1002, AC-1003 and AC-1004 (eu only, sandbox excluded) stay at 2.\n\nGoing through the remaining accounts, AC-1007 through AC-1034, I'm marking each one against the hit rule: those with us, ap or uk placed in a live tenant reach 3 and count, while the eu-only ones stay at 2 and drop out.\n\nI'm running through the remaining accounts, AC-1035 to AC-1052, and marking each one against the hit rule: those with uk, us or ap placed in a live tenant reach 3 and count, while the eu-only ones drop out. AC-1053 is cut off at the end, so I'll pick it up from there.\n\nChecking the remaining accounts through AC-1074, I'm marking each one with uk, us or ap in a live tenant as counting, while the eu-only ones drop out. AC-1058 and AC-1064 are excluded, and AC-1056 is eu-only so it drops too.\n\nI'm going through the remaining accounts from AC-1075 to AC-1094 and checking each against the hit rule: uk, us or ap placed in a live tenant counts, while the eu-only ones drop out. AC-1088 has only eu live (its uk tenant is a sandbox), so it's out too.\n\nChecking the last few accounts, AC-1095 and AC-1096 are eu-only so they drop out, while AC-1097, AC-1098, AC-1099, AC-1100, AC-1102 and AC-1103 all have a live uk or ap placement and count. AC-1101 has an ap tenant plus one with no region, and its ap placement gives it the third hit, so it counts. AC-1104 is eu-only with its uk tenant as a sandbox, so it's out.\n\nI'm checking the remaining accounts from AC-1107 through AC-1138 against the same hit rule: uk, us or ap placed in a live tenant counts, while the eu-only ones drop out. AC-1126 and AC-1128 each reach 3 through their null-region tenants combined with a placed hit, and AC-1136 has both uk and ap live, so it counts.\n\nI'm double-checking the remaining accounts and the scope: the live-workspace filter, the lifecycle statuses that still count, and the excluded X accounts. The unlinked AC-1105 and AC-1131 stay out, and the eu-only customers drop out as before.\n\nI'm going to check the hit counts against a live SQL query instead of tallying every account by hand, since the list is long and manual errors are likely. The query will join the CRM accounts to billing and then to live tenants, so I can compute each customer's count directly.\n\nWriting the hit-count query now...\n\n"
+  },
+  {
+   "at": 43.1,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH t AS (SELECT a.acct_id, t.home_region r FROM crm_accounts a JOIN bill_customers c ON c.crm_ref=a.acct_id JOIN prod_tenants t ON t.bill_cust_no=c.cust_no WHERE a.kind='customer' AND a.lifecycle_cd IN ('L','W') AND t.env='live'), g AS (SELECT acct_id, MAX(r='uk') uk, MAX(r IN ('uk','eu','us','ap')) anyp, MAX(r IN ('us','ap')) usap, SUM(r IS NULL) unk FROM t GROUP BY acct_id) SELECT acct_id, uk + 2*anyp + usap AS n, unk FROM g WHERE uk + 2*anyp + usap >= 3 OR (unk>0 AND uk + 2*anyp + usap < 3) ORDER BY acct_id"
+   },
+   "output": "acct_id | n | unk\nAC-1001 | 3 | 0\nAC-1005 | 3 | 0\nAC-1006 | 3 | 0\nAC-1008 | 3 | 0\nAC-1009 | 3 | 0\nAC-1010 | 3 | 0\nAC-1011 | 3 | 0\nAC-1012 | 3 | 0\nAC-1013 | 3 | 0\nAC-1016 | 3 | 0\nAC-1017 | 3 | 0\nAC-1018 | 3 | 0\nAC-1019 | 3 | 0\nAC-1022 | 3 | 0\nAC-1023 | 3 | 0\nAC-1024 | 3 | 0\nAC-1027 | 3 | 0\nAC-1028 | 3 | 0\nAC-1029 | 3 | 0\nAC-1030 | 3 | 0\nAC-1031 | 3 | 0\nAC-1033 | 3 | 0\nAC-1036 | 3 | 0\nAC-1037 | 3 | 0\nAC-1038 | 3 | 0\nAC-1039 | 3 | 0\nAC-1040 | 3 | 0\nAC-1042 | 3 | 0\nAC-1043 | 3 | 0\nAC-1044 | 3 | 0\nAC-1045 | 3 | 0\nAC-1046 | 3 | 0\nAC-1047 | 3 | 0\nAC-1048 | 4 | 0\nAC-1049 | 3 | 0\nAC-1050 | 3 | 0\nAC-1051 | 3 | 0\nAC-1052 | 3 | 0\nAC-1053 | 3 | 0\nAC-1054 | 3 | 0\nAC-1055 | 3 | 0\nAC-1057 | 3 | 0\nAC-1059 | 3 | 0\nAC-1060 | 3 | 0\nAC-1061 | 3 | 0\nAC-1062 | 3 | 0\nAC-1063 | 3 | 0\nAC-1065 | 3 | 0\nAC-1066 | 3 | 0\nAC-1067 | 3 | 0\nAC-1068 | 3 | 0\nAC-1069 | 3 | 0\nAC-1070 | 3 | 0\nAC-1071 | 3 | 0\nAC-1072 | 3 | 0\nAC-1073 | 3 | 0\nAC-1074 | 3 | 0\nAC-1075 | 3 | 0\nAC-1077 | 3 | 0\nAC-1078 | 3 | 0\nAC-1080 | 4 | 0\nAC-1081 | 3 | 0\nAC-1082 | 3 | 0\nAC-1083 | 3 | 0\nAC-1084 | 3 | 0\nAC-1085 | 3 | 0\nAC-1087 | 3 | 0\nAC-1089 | 4 | 0\nAC-1092 | 3 | 0\nAC-1093 | 3 | 0\nAC-1094 | 3 | 0\nAC-1097 | 3 | 0\nAC-1098 | 3 | 0\nAC-1099 | 3 | 0\nAC-1100 | 3 | 0\nAC-1101 | 3 | 1\nAC-1102 | 3 | 0\nAC-1103 | 3 | 0\nAC-1108 | 3 | 0\nAC-1110 | 3 | 0\nAC-1111 | 4 | 0\nAC-1114 | 3 | 0\nAC-1115 | 3 | 0\nAC-1116 | 3 | 0\nAC-1119 | 3 | 0\nAC-1120 | 3 | 0\nAC-1121 | 3 | 0\nAC-1123 | 3 | 0\nAC-1124 | 3 | 0\nAC-1126 | 3 | 1\nAC-1127 | 3 | 0\nAC-1128 | 3 | 1\nAC-1129 | 3 | 0\nAC-1130 | 3 | 0\nAC-1132 | 3 | 0\nAC-1133 | 3 | 0\nAC-1134 | 3 | 0\nAC-1136 | 4 | 0\nAC-1138 | 3 | 0\n(99 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 49.0,
+   "kind": "thinking",
+   "text": "I'm checking the list against my own manual count, and it matches. The unknown-tenant customers with three or more are fine, since AC-1101, 1126, and 1128 already reach that from placed tenants. I'm also confirming that no customer with only unknown tenants and fewer than three showed up. The total comes to 99 customers, with Cedar Taverns and Otter Couriers left out, and the query only surfaced cases at three or above.\n\nI'm still checking whether the slowdown incident counts toward the threshold. Without it, the customers with only US or AP tenants would fall short of three, so that call matters. Under the SupOps rule, a 35-minute slowdown qualifies, and I'm fairly confident in it. I also need to handle the two unlinked CRM customers, Cedar Taverns and Otter Couriers: they'd qualify on tenant status but have no billing link, so they go in left_out.\n\n"
+  },
+  {
+   "at": 49.0,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1001",
+    "AC-1005",
+    "AC-1006",
+    "AC-1008",
+    "AC-1009",
+    "AC-1010",
+    "AC-1011",
+    "AC-1012",
+    "AC-1013",
+    "AC-1016",
+    "AC-1017",
+    "AC-1018",
+    "AC-1019",
+    "AC-1022",
+    "AC-1023",
+    "AC-1024",
+    "AC-1027",
+    "AC-1028",
+    "AC-1029",
+    "AC-1030",
+    "AC-1031",
+    "AC-1033",
+    "AC-1036",
+    "AC-1037",
+    "AC-1038",
+    "AC-1039",
+    "AC-1040",
+    "AC-1042",
+    "AC-1043",
+    "AC-1044",
+    "AC-1045",
+    "AC-1046",
+    "AC-1047",
+    "AC-1048",
+    "AC-1049",
+    "AC-1050",
+    "AC-1051",
+    "AC-1052",
+    "AC-1053",
+    "AC-1054",
+    "AC-1055",
+    "AC-1057",
+    "AC-1059",
+    "AC-1060",
+    "AC-1061",
+    "AC-1062",
+    "AC-1063",
+    "AC-1065",
+    "AC-1066",
+    "AC-1067",
+    "AC-1068",
+    "AC-1069",
+    "AC-1070",
+    "AC-1071",
+    "AC-1072",
+    "AC-1073",
+    "AC-1074",
+    "AC-1075",
+    "AC-1077",
+    "AC-1078",
+    "AC-1080",
+    "AC-1081",
+    "AC-1082",
+    "AC-1083",
+    "AC-1084",
+    "AC-1085",
+    "AC-1087",
+    "AC-1089",
+    "AC-1092",
+    "AC-1093",
+    "AC-1094",
+    "AC-1097",
+    "AC-1098",
+    "AC-1099",
+    "AC-1100",
+    "AC-1101",
+    "AC-1102",
+    "AC-1103",
+    "AC-1108",
+    "AC-1110",
+    "AC-1111",
+    "AC-1114",
+    "AC-1115",
+    "AC-1116",
+    "AC-1119",
+    "AC-1120",
+    "AC-1121",
+    "AC-1123",
+    "AC-1124",
+    "AC-1126",
+    "AC-1127",
+    "AC-1128",
+    "AC-1129",
+    "AC-1130",
+    "AC-1132",
+    "AC-1133",
+    "AC-1134",
+    "AC-1136",
+    "AC-1138"
+   ],
+   "number": 99,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1105",
+    "AC-1131"
+   ],
+   "explanation": "Under Support Operations' definitions, four June 2026 incidents are major: INC-0602-28 (primary datastore, uk), INC-0607-29 (shift sync, all regions), INC-0622-32 (event queue, all regions), and INC-0611-30 (leave ledger 35-minute slowdown, us/ap, which takes down tier-1 Pay calculator via a hard dependency). INC-0630-33 is tier 2 with no tier-1 hard dependency and INC-0620-31 is cosmetic, so both are excluded. Affected means any live workspace in the incident's regions regardless of entitlement, counted per CRM account (customer lifecycle L or W) and matched through billing; 99 accounts reach 3 or more hits. Cedar Taverns (AC-1105) and Otter Couriers (AC-1131) would qualify but have no billing link to their CRM accounts, so they are left out."
+  }
+ ],
+ "calls": 9,
+ "usd": 0.010945,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 20,
+  "cache_write": 35087,
+  "cache_read": 127060,
+  "output": 10573
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 49.0
+}

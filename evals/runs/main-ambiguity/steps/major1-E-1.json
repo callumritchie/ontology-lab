@@ -1,0 +1,446 @@
+{
+ "qid": "major1",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "42dc8321c206",
+ "tag": "main-ambiguity/major1/E/1",
+ "setup": "E",
+ "world": "ambiguity",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "This is for the Support Operations team, so use Support Operations's definitions. Which customers were affected by 3 or more of the major incidents that started in June 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1001",
+   "AC-1005",
+   "AC-1006",
+   "AC-1008",
+   "AC-1009",
+   "AC-1010",
+   "AC-1011",
+   "AC-1012",
+   "AC-1013",
+   "AC-1016",
+   "AC-1017",
+   "AC-1018",
+   "AC-1019",
+   "AC-1022",
+   "AC-1023",
+   "AC-1024",
+   "AC-1027",
+   "AC-1028",
+   "AC-1029",
+   "AC-1030",
+   "AC-1031",
+   "AC-1033",
+   "AC-1036",
+   "AC-1037",
+   "AC-1038",
+   "AC-1039",
+   "AC-1040",
+   "AC-1042",
+   "AC-1043",
+   "AC-1044",
+   "AC-1045",
+   "AC-1046",
+   "AC-1047",
+   "AC-1048",
+   "AC-1049",
+   "AC-1050",
+   "AC-1051",
+   "AC-1052",
+   "AC-1053",
+   "AC-1054",
+   "AC-1055",
+   "AC-1057",
+   "AC-1059",
+   "AC-1060",
+   "AC-1061",
+   "AC-1062",
+   "AC-1063",
+   "AC-1065",
+   "AC-1066",
+   "AC-1067",
+   "AC-1068",
+   "AC-1069",
+   "AC-1070",
+   "AC-1071",
+   "AC-1072",
+   "AC-1073",
+   "AC-1074",
+   "AC-1075",
+   "AC-1077",
+   "AC-1078",
+   "AC-1080",
+   "AC-1081",
+   "AC-1082",
+   "AC-1083",
+   "AC-1084",
+   "AC-1085",
+   "AC-1087",
+   "AC-1089",
+   "AC-1092",
+   "AC-1093",
+   "AC-1094",
+   "AC-1097",
+   "AC-1098",
+   "AC-1099",
+   "AC-1100",
+   "AC-1101",
+   "AC-1102",
+   "AC-1103",
+   "AC-1108",
+   "AC-1110",
+   "AC-1111",
+   "AC-1114",
+   "AC-1115",
+   "AC-1116",
+   "AC-1119",
+   "AC-1120",
+   "AC-1121",
+   "AC-1123",
+   "AC-1124",
+   "AC-1126",
+   "AC-1127",
+   "AC-1128",
+   "AC-1129",
+   "AC-1130",
+   "AC-1132",
+   "AC-1133",
+   "AC-1134",
+   "AC-1136",
+   "AC-1138"
+  ],
+  "number": 99,
+  "date": null,
+  "text": null,
+  "left_out": [],
+  "explanation": "Under Support Operations' definition (TM-05), a major incident is an outage or slowdown of at least 30 minutes that takes down a tier 1 service directly or via the hard-dependency chain. Four June 2026 incidents qualify: INC-0602-28, INC-0607-29, INC-0611-30 (a 35-minute slowdown on sv-leave, which hard-depends into tier 1 sv-pay), and INC-0622-32; INC-0630-33 does not qualify because sv-files only takes down tier 2 services. Affected customers (TM-04) are those with a live workspace in an incident's region, and 99 accounts were affected by at least three of the four incidents."
+ },
+ "steps": [
+  {
+   "at": 1.5,
+   "kind": "thinking",
+   "text": "I'm going to look up what \"major incident\" means in the Support Operations context, and also what counts as an \"affected\" customer.\n\n"
+  },
+  {
+   "at": 1.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "major incident"
+   },
+   "output": "## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View support_major_incidents\nAlso called: major incident, Support Operations major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nColumns: inc_ref, started_at, ended_at\nWorked out from: incident_facts (CP-18, CP-20, CP-28, CP-29), service_takes_down (CP-14)\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, counts_at_rate, excused, critical_outage, unclosed\nLeads to: support_major_incidents (TM-05)\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View incident_regions\nAlso called: regions hit\nOne row per incident and region it hit.\nPolicy: CP-16\nColumns: inc_ref, region\nLeads to: support_affected_customers (TM-04)\nUsed by guides: Find who an incident affected\n\nOther matches: Find who an incident affected, Calculate monthly uptime, account_workspaces, Affected customer (Product), committed_features, protected_windows, support_affected_customers",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 1.6,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "sup_incidents"
+   },
+   "output": "## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, counts_at_rate, excused, critical_outage, unclosed\nLeads to: support_major_incidents (TM-05)\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View support_major_incidents\nAlso called: major incident, Support Operations major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nColumns: inc_ref, started_at, ended_at\nWorked out from: incident_facts (CP-18, CP-20, CP-28, CP-29), service_takes_down (CP-14)\n\n## View incident_regions\nAlso called: regions hit\nOne row per incident and region it hit.\nPolicy: CP-16\nColumns: inc_ref, region\nLeads to: support_affected_customers (TM-04)\nUsed by guides: Find who an incident affected\n\nOther matches: Find who an incident affected, Calculate monthly uptime, account_workspaces, Affected customer (Product), committed_features, protected_windows, support_affected_customers",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.2,
+   "kind": "thinking",
+   "text": "I'm checking the definition of a Support Operations major incident: an outage or slowdown lasting at least 30 minutes that hits a tier 1 service, either directly or through a dependency chain. Next I need the incident_facts view details, so I'll look at the support_major_incidents table and the affected customers view.\n\n"
+  },
+  {
+   "at": 3.2,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "support_affected_customers"
+   },
+   "output": "## View support_affected_customers\nAlso called: affected customer, Support Operations affected customer\nTo Support Operations, this means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-04\nColumns: acct_id, inc_ref\nWorked out from: account_workspaces (CP-16), customers (CP-01), incident_regions (CP-16)\n\n## Guide: Missed first reply target (Support Operations)\nAlso called: missed first reply target, Support Operations missed first reply target\nTo Support Operations, this means the shared rule, except that the target is set by the severity the customer reported, not the one our team confirmed. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-06\n\n## View customer_cases\nAlso called: ticket, support case, confirmed severity, reported severity, sandbox case, unanswered case\nSupport cases with the account that raised them. Targets always use sev_confirmed, set by our support team, never sev_reported, which the customer chose. sandbox is 1 when raised from a sandbox workspace: no target, so it can't miss one. first_reply_at is null when there has been no reply, and then the target is missed once its time has passed.\nPolicy: CP-24, CP-25\nColumns: case_no, acct_id, feature_key, sev_confirmed, sev_reported, opened_at, first_reply_at, sandbox\nWorked out from: account_workspaces (CP-16)\nUsed by guides: Check a response target\n\n## View support_major_incidents\nAlso called: major incident, Support Operations major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nColumns: inc_ref, started_at, ended_at\nWorked out from: incident_facts (CP-18, CP-20, CP-28, CP-29), service_takes_down (CP-14)\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\nOther matches: Find who an incident affected, Calculate monthly uptime, Uptime (Product), incident_facts, customers, account_management_customers, finance_customers, unlinked_billing, Breach (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.2,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Find who an incident affected"
+   },
+   "output": "## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, counts_at_rate, excused, critical_outage, unclosed\nLeads to: support_major_incidents (TM-05)\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## Guide: Find the last day to give notice\nAlso called: renewal\nEnd date minus notice_days, after started amendments. An open-ended agreement has no last day for notice.\nPolicy: CP-27\nUses: master_agreements, agreement_amendments\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\nOther matches: support_affected_customers, Find the governing agreement, Calculate monthly uptime, support_major_incidents, account_workspaces, incident_impairs, finance_active_subscriptions, incident_regions, benefits_from",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 5.2,
+   "kind": "thinking",
+   "text": "I'm checking which customers count as affected: anyone with a live workspace in one of the incident's regions. Next I'll pull the June 2026 starts from support_major_incidents and look at the view definitions.\n\n"
+  },
+  {
+   "at": 5.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT m.inc_ref, m.started_at, m.ended_at, f.service_key, f.impact, f.cause_cd, f.critical_outage, f.unclosed FROM support_major_incidents m JOIN incident_facts f ON f.inc_ref = m.inc_ref WHERE m.started_at >= '2026-06-01' AND m.started_at < '2026-07-01' ORDER BY m.started_at"
+   },
+   "output": "inc_ref | started_at | ended_at | service_key | impact | cause_cd | critical_outage | unclosed\nINC-0602-28 | 2026-06-02T08:50 | 2026-06-02T11:50 | sv-store | outage | CHG | 1 | 0\nINC-0607-29 | 2026-06-07T03:50 | 2026-06-07T09:00 | sv-sync | outage | EXT | 1 | 0\nINC-0611-30 | 2026-06-11T10:50 | 2026-06-11T11:25 | sv-leave | degraded | SUP | 0 | 0\nINC-0622-32 | 2026-06-22T07:50 | 2026-06-22T09:25 | sv-queue | outage | CHG | 1 | 0\n(4 rows)",
+   "failed": false,
+   "ms": 7
+  },
+  {
+   "at": 5.2,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT f.inc_ref, f.started_at, f.ended_at, f.service_key, f.impact, f.cause_cd, f.critical_outage, f.unclosed, f.counts_at_rate FROM incident_facts f WHERE f.started_at LIKE '2026-06%' ORDER BY f.started_at"
+   },
+   "output": "inc_ref | started_at | ended_at | service_key | impact | cause_cd | critical_outage | unclosed | counts_at_rate\nINC-0602-28 | 2026-06-02T08:50 | 2026-06-02T11:50 | sv-store | outage | CHG | 1 | 0 | 1.0\nINC-0607-29 | 2026-06-07T03:50 | 2026-06-07T09:00 | sv-sync | outage | EXT | 1 | 0 | 1.0\nINC-0611-30 | 2026-06-11T10:50 | 2026-06-11T11:25 | sv-leave | degraded | SUP | 0 | 0 | 0.5\nINC-0620-31 | 2026-06-20T06:40 | 2026-06-20T09:40 | sv-export | cosmetic | BUG | 0 | 0 | 0.0\nINC-0622-32 | 2026-06-22T07:50 | 2026-06-22T09:25 | sv-queue | outage | CHG | 1 | 0 | 1.0\nINC-0630-33 | 2026-06-30T15:50 | 2026-06-30T16:40 | sv-files | outage | BUG | 0 | 0 | 1.0\n(6 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 8.3,
+   "kind": "thinking",
+   "text": "I'm checking the Support Ops definition, which covers outages or slowdowns of 30 minutes or more that take down a tier 1 service directly or through a dependency chain. The existing view only lists four incidents with critical_outage set, but the definition also picks up slowdowns, so I need to see whether INC-0611-30 belongs in the count. It's a 35-minute degradation on sv-leave.\n\nI'm checking whether sv-leave, where INC-0611-30 happened, reaches a tier 1 service through a dependency chain, since its critical_outage flag is 0. I also need to see if INC-0630-33 on sv-files, a 50-minute outage with a critical_outage of 0, takes down tier 1 services, so I'm looking at the service tiers and dependencies.\n\n"
+  },
+  {
+   "at": 8.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT s.service_key, s.name, s.tier, d.needs_key, d.mode, t.tier AS needs_tier FROM prod_services s LEFT JOIN prod_service_deps d ON d.service_key = s.service_key LEFT JOIN prod_services t ON t.service_key = d.needs_key WHERE s.service_key IN ('sv-store','sv-sync','sv-leave','sv-queue','sv-export','sv-files') OR s.service_key IN (SELECT needs_key FROM prod_service_deps)"
+   },
+   "output": "service_key | name | tier | needs_key | mode | needs_tier\nsv-export | File exporter | 2 | sv-files | hard | 2\nsv-export | File exporter | 2 | sv-email | soft | 3\nsv-files | Document store | 2 | sv-gate | soft | 1\nsv-leave | Leave ledger | 2 | sv-dir | hard | 1\nsv-queue | Event queue | 1 |  |  | \nsv-store | Primary datastore | 1 |  |  | \nsv-sync | Shift sync | 1 | sv-queue | hard | 1\nsv-sync | Shift sync | 1 | sv-geo | soft | 3\nsv-clock | Clock-in intake | 1 | sv-sync | hard | 1\nsv-clock | Clock-in intake | 1 | sv-geo | soft | 3\nsv-dir | Staff directory | 1 | sv-store | hard | 1\nsv-email | Email relay | 3 | sv-notify | hard | 2\nsv-fcast | Forecast trainer | 2 | sv-lake | hard | 2\nsv-fcast | Forecast trainer | 2 | sv-weather | soft | 3\nsv-gate | Request gateway | 1 | sv-ident | hard | 1\nsv-geo | Site locator | 3 |  |  | \nsv-ident | Sign-in | 1 | sv-store | hard | 1\nsv-lake | Reporting store | 2 | sv-export | soft | 2\nsv-notify | Notification sender | 2 | sv-queue | hard | 1\nsv-rota | Rota engine | 1 | sv-dir | hard | 1\nsv-rota | Rota engine | 1 | sv-rules | soft | 1\nsv-rota | Rota engine | 1 | sv-search | soft | 3\nsv-rules | Working time rules | 1 | sv-dir | hard | 1\nsv-search | Search index | 3 | sv-dir | soft | 1\nsv-trans | Translation service | 3 |  |  | \nsv-weather | Weather feed | 3 |  |  | \n(26 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 8.3,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "service_takes_down"
+   },
+   "output": "## View service_takes_down\nAlso called: hard dependency, soft dependency, dependency chain, props up\nIf service_key is lost, takes_down goes down too, directly or along the chain of hard dependencies. Includes the service itself. Soft dependencies don't take a service down. Already followed to any depth.\nPolicy: CP-14\nColumns: service_key, takes_down\nLeads to: incident_facts (CP-18, CP-20, CP-28, CP-29), service_impairs (CP-15), support_major_incidents (TM-05)\n\n## View support_major_incidents\nAlso called: major incident, Support Operations major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nColumns: inc_ref, started_at, ended_at\nWorked out from: incident_facts (CP-18, CP-20, CP-28, CP-29), service_takes_down (CP-14)\n\n## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, counts_at_rate, excused, critical_outage, unclosed\nLeads to: support_major_incidents (TM-05)\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: account_management_customers (TM-10), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30), support_affected_customers (TM-04)\n\n## Guide: Calculate a service credit\nAlso called: compensation, refund\nOnly after a breach. Shortfall = commitment minus uptime, in percentage points. Take credit_pct from the matching credit_bands row, limited to the credit_cap_pct (20 unless the agreement or an amendment says otherwise). Multiply by the total monthly_fee of subscriptions the account holds itself that were active on the last day of the month. An account that pays nothing itself is owed nothing.\nPolicy: CP-22\nUses: credit_bands, usable_subscriptions, master_agreements\n\nOther matches: Find the governing agreement, Calculate monthly uptime, account_management_customers, Service credit (Finance), service_impairs, credit_bands, service_classes, non_binding_agreements, response_targets",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 15.7,
+   "kind": "thinking",
+   "text": "I'm working out service_takes_down for the tier-1 service. sv-leave is tier 2 and hard-depends on sv-dir, which hard-depends on sv-store, so I'm checking whether losing sv-leave would cascade down that chain or only reach sv-leave's own dependents. Since takes_down only follows what goes down when a service_key is lost, I'm leaning toward the second reading and still checking how the dependency direction applies.\n\nI'm checking the sv-files chain too: its only dependent, sv-export, is tier 2, so nothing tier 1 is affected there. Both sv-leave and sv-files come out as not critical, which matches the view's critical_outage of 0. I'm now reading \"takes down\" as covering the service itself plus everything that hard-depends on it, and I'm pulling up the tier-1 incident on sv-queue to see how that reading applies.\n\nI'm checking the incident list for Support Ops against the tier-1 rule. sv-sync, sv-store and sv-queue are tier 1 and qualify at 30 minutes or more, while the sv-files outage and the sv-leave degradation fall outside tier 1 and drop out. The excused status on the sv-sync incident doesn't seem to change its counting here.\n\nI'm checking whether the view's four June rows match the tier-1 rule, since sv-leave is tier 2 and shouldn't reach a tier-1 service through its chain. Something about the sv-leave slowdown row doesn't fit yet, so I'm rechecking how the first query's output lines up with the incident list.\n\nI'm checking the view's output against the dependency direction: sv-leave only hard-depends on sv-dir, so a sv-dir outage would take sv-leave down, not the other way round. That doesn't explain why the view counts an sv-leave slowdown as major, so I want to see how service_takes_down is built. I'll query that table directly for sv-leave and sv-files.\n\n"
+  },
+  {
+   "at": 15.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT st.service_key, st.takes_down, s.tier FROM service_takes_down st LEFT JOIN prod_services s ON s.service_key = st.takes_down WHERE st.service_key IN ('sv-leave','sv-files','sv-store','sv-sync','sv-queue') ORDER BY st.service_key, st.takes_down"
+   },
+   "output": "service_key | takes_down | tier\nsv-files | sv-export | 2\nsv-files | sv-files | 2\nsv-leave | sv-leave | 2\nsv-leave | sv-pay | 1\nsv-queue | sv-audit | 2\nsv-queue | sv-clock | 1\nsv-queue | sv-email | 3\nsv-queue | sv-hooks | 2\nsv-queue | sv-notify | 2\nsv-queue | sv-pay | 1\nsv-queue | sv-push | 2\nsv-queue | sv-queue | 1\nsv-queue | sv-sms | 3\nsv-queue | sv-swap | 2\nsv-queue | sv-sync | 1\nsv-store | sv-api | 1\nsv-store | sv-assist | 3\nsv-store | sv-dir | 1\nsv-store | sv-gate | 1\nsv-store | sv-ident | 1\nsv-store | sv-leave | 2\nsv-store | sv-pay | 1\nsv-store | sv-rota | 1\nsv-store | sv-rules | 1\nsv-store | sv-store | 1\nsv-sync | sv-clock | 1\nsv-sync | sv-pay | 1\nsv-sync | sv-swap | 2\nsv-sync | sv-sync | 1\n(29 rows)",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 15.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM prod_service_deps WHERE service_key IN ('sv-leave','sv-files','sv-dir','sv-export') OR needs_key IN ('sv-leave','sv-files')"
+   },
+   "output": "service_key | needs_key | mode\nsv-dir | sv-store | hard\nsv-leave | sv-dir | hard\nsv-pay | sv-leave | hard\nsv-export | sv-files | hard\nsv-export | sv-email | soft\nsv-files | sv-gate | soft\n(6 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 18.7,
+   "kind": "thinking",
+   "text": "I'm confirming that sv-leave going down cascades through sv-pay, which makes INC-0611-30 a Support Ops major incident, and that sv-files only takes down sv-export at tier 2, so it's not major. Now I'm moving on to the incidents, starting with 0602-28 on sv-store, a 180-minute outage, and 0607-29.\n\nNext I'm moving through the rest of the incidents: 0607-29 on sv-sync at 310 minutes, 0611-30 with its 35-minute sv-leave slowdown, and 0622-32 on sv-queue at 95 minutes, leaving out 0630-33. Once those are sorted, I'll pull the affected customers per incident by mapping each one's regions to live workspaces through the support_affected_customers view and counting per account.\n\n"
+  },
+  {
+   "at": 18.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT sac.acct_id, COUNT(DISTINCT sac.inc_ref) AS n, GROUP_CONCAT(DISTINCT sac.inc_ref) AS incs FROM support_affected_customers sac WHERE sac.inc_ref IN (SELECT inc_ref FROM support_major_incidents WHERE started_at >= '2026-06-01' AND started_at < '2026-07-01') GROUP BY sac.acct_id ORDER BY n DESC, sac.acct_id"
+   },
+   "output": "acct_id | n | incs\nAC-1048 | 4 | INC-0602-28,INC-0607-29,INC-0611-30,INC-0622-32\nAC-1080 | 4 | INC-0602-28,INC-0607-29,INC-0611-30,INC-0622-32\nAC-1089 | 4 | INC-0602-28,INC-0607-29,INC-0611-30,INC-0622-32\nAC-1111 | 4 | INC-0602-28,INC-0607-29,INC-0611-30,INC-0622-32\nAC-1136 | 4 | INC-0602-28,INC-0607-29,INC-0611-30,INC-0622-32\nAC-1001 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1005 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1006 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1008 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1009 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1010 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1011 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1012 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1013 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1016 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1017 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1018 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1019 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1022 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1023 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1024 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1027 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1028 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1029 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1030 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1031 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1033 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1036 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1037 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1038 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1039 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1040 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1042 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1043 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1044 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1045 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1046 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1047 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1049 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1050 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1051 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1052 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1053 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1054 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1055 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1057 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1059 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1060 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1061 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1062 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1063 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1065 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1066 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1067 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1068 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1069 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1070 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1071 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1072 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1073 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1074 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1075 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1077 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1078 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1081 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1082 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1083 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1084 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1085 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1087 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1092 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1093 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1094 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1097 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1098 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1099 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1100 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1101 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1102 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1103 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1108 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1110 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1114 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1115 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1116 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1119 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1120 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1121 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1123 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1124 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1126 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1127 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1128 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1129 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1130 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1132 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1133 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1134 | 3 | INC-0602-28,INC-0607-29,INC-0622-32\nAC-1138 | 3 | INC-0607-29,INC-0611-30,INC-0622-32\nAC-1002 | 2 | INC-0607-29,INC-0622-32\nAC-1003 | 2 | INC-0607-29,INC-0622-32\nAC-1004 | 2 | INC-0607-29,INC-0622-32\nAC-1007 | 2 | INC-0607-29,INC-0622-32\nAC-1014 | 2 | INC-0607-29,INC-0622-32\nAC-1015 | 2 | INC-0607-29,INC-0622-32\nAC-1020 | 2 | INC-0607-29,INC-0622-32\nAC-1021 | 2 | INC-0607-29,INC-0622-32\nAC-1025 | 2 | INC-0607-29,INC-0622-32\nAC-1026 | 2 | INC-0607-29,INC-0622-32\nAC-1032 | 2 | INC-0607-29,INC-0622-32\nAC-1034 | 2 | INC-0607-29,INC-0622-32\nAC-1035 | 2 | INC-0607-29,INC-0622-32\nAC-1041 | 2 | INC-0607-29,INC-0622-32\nAC-1056 | 2 | INC-0607-29,INC-0622-32\nAC-1058 | 2 | INC-0607-29,INC-0622-32\nAC-1064 | 2 | INC-0607-29,INC-0622-32\nAC-1076 | 2 | INC-0607-29,INC-0622-32\nAC-1079 | 2 | INC-0607-29,INC-0622-32\nAC-1086 | 2 | INC-0607-29,INC-0622-32\nAC-1088 | 2 | INC-0607-29,INC-0622-32\nAC-1090 | 2 | INC-0607-29,INC-0622-32\nAC-1091 | 2 | INC-0607-29,INC-0622-32\nAC-1095 | 2 | INC-0607-29,INC-0622-32\nAC-1096 | 2 | INC-0607-29,INC-0622-32\nAC-1104 | 2 | INC-0607-29,INC-0622-32\nAC-1107 | 2 | INC-0607-29,INC-0622-32\nAC-1109 | 2 | INC-0607-29,INC-0622-32\nAC-1112 | 2 | INC-0607-29,INC-0622-32\nAC-1113 | 2 | INC-0607-29,INC-0622-32\nAC-1117 | 2 | INC-0607-29,INC-0622-32\nAC-1118 | 2 | INC-0607-29,INC-0622-32\nAC-1122 | 2 | INC-0607-29,INC-0622-32\nAC-1125 | 2 | INC-0607-29,INC-0622-32\nAC-1135 | 2 | INC-0607-29,INC-0622-32\n(134 rows)",
+   "failed": false,
+   "ms": 7
+  },
+  {
+   "at": 18.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM incident_regions WHERE inc_ref IN ('INC-0602-28','INC-0607-29','INC-0611-30','INC-0622-32')"
+   },
+   "output": "inc_ref | region\nINC-0602-28 | uk\nINC-0607-29 | uk\nINC-0607-29 | eu\nINC-0607-29 | us\nINC-0607-29 | ap\nINC-0611-30 | us\nINC-0611-30 | ap\nINC-0622-32 | uk\nINC-0622-32 | eu\nINC-0622-32 | us\nINC-0622-32 | ap\n(11 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 22.3,
+   "kind": "thinking",
+   "text": "I'm checking whether the support-affected customers view already limits results to live workspaces. Its definition covers customers with a live workspace in the incident's regions, and since it builds from the customers view, I'm assuming it's already filtered to live or winding-down accounts. Next I'm looking at how the customers with three or more affected workspaces are counted.\n\nI'm now working out the count of customers with three or more affected workspaces, which means picking out those with n of 3 or 4. The full result has 134 rows, with only five at n=4 and many at n=3, so I want the exact list. I'll run a query that returns just those customers, along with their names and lifecycle status, to confirm they're real customers.\n\n"
+  },
+  {
+   "at": 22.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id, COUNT(DISTINCT inc_ref) AS n FROM support_affected_customers WHERE inc_ref IN ('INC-0602-28','INC-0607-29','INC-0611-30','INC-0622-32') GROUP BY acct_id HAVING COUNT(DISTINCT inc_ref) >= 3 ORDER BY acct_id"
+   },
+   "output": "acct_id | n\nAC-1001 | 3\nAC-1005 | 3\nAC-1006 | 3\nAC-1008 | 3\nAC-1009 | 3\nAC-1010 | 3\nAC-1011 | 3\nAC-1012 | 3\nAC-1013 | 3\nAC-1016 | 3\nAC-1017 | 3\nAC-1018 | 3\nAC-1019 | 3\nAC-1022 | 3\nAC-1023 | 3\nAC-1024 | 3\nAC-1027 | 3\nAC-1028 | 3\nAC-1029 | 3\nAC-1030 | 3\nAC-1031 | 3\nAC-1033 | 3\nAC-1036 | 3\nAC-1037 | 3\nAC-1038 | 3\nAC-1039 | 3\nAC-1040 | 3\nAC-1042 | 3\nAC-1043 | 3\nAC-1044 | 3\nAC-1045 | 3\nAC-1046 | 3\nAC-1047 | 3\nAC-1048 | 4\nAC-1049 | 3\nAC-1050 | 3\nAC-1051 | 3\nAC-1052 | 3\nAC-1053 | 3\nAC-1054 | 3\nAC-1055 | 3\nAC-1057 | 3\nAC-1059 | 3\nAC-1060 | 3\nAC-1061 | 3\nAC-1062 | 3\nAC-1063 | 3\nAC-1065 | 3\nAC-1066 | 3\nAC-1067 | 3\nAC-1068 | 3\nAC-1069 | 3\nAC-1070 | 3\nAC-1071 | 3\nAC-1072 | 3\nAC-1073 | 3\nAC-1074 | 3\nAC-1075 | 3\nAC-1077 | 3\nAC-1078 | 3\nAC-1080 | 4\nAC-1081 | 3\nAC-1082 | 3\nAC-1083 | 3\nAC-1084 | 3\nAC-1085 | 3\nAC-1087 | 3\nAC-1089 | 4\nAC-1092 | 3\nAC-1093 | 3\nAC-1094 | 3\nAC-1097 | 3\nAC-1098 | 3\nAC-1099 | 3\nAC-1100 | 3\nAC-1101 | 3\nAC-1102 | 3\nAC-1103 | 3\nAC-1108 | 3\nAC-1110 | 3\nAC-1111 | 4\nAC-1114 | 3\nAC-1115 | 3\nAC-1116 | 3\nAC-1119 | 3\nAC-1120 | 3\nAC-1121 | 3\nAC-1123 | 3\nAC-1124 | 3\nAC-1126 | 3\nAC-1127 | 3\nAC-1128 | 3\nAC-1129 | 3\nAC-1130 | 3\nAC-1132 | 3\nAC-1133 | 3\nAC-1134 | 3\nAC-1136 | 4\nAC-1138 | 3\n(99 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 22.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT COUNT(*) FROM record_problems"
+   },
+   "output": "COUNT(*)\n18\n(1 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 28.6,
+   "kind": "thinking",
+   "text": "I'm checking whether the 99 accounts have problems in record_problems, though the affected view already filters from customers, so that may not be needed. The rule's \"live workspace\" condition also seems covered by the view. I'm leaning toward calling the answer complete, while still considering whether a quick look at record_problems for these IDs could surface something relevant.\n\nI'm getting the full list of 99 account IDs from the query output so none get dropped from the submission.\n\nI'm listing the remaining account IDs from the query output so none get dropped from the submission.\n\n"
+  },
+  {
+   "at": 28.6,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1001",
+    "AC-1005",
+    "AC-1006",
+    "AC-1008",
+    "AC-1009",
+    "AC-1010",
+    "AC-1011",
+    "AC-1012",
+    "AC-1013",
+    "AC-1016",
+    "AC-1017",
+    "AC-1018",
+    "AC-1019",
+    "AC-1022",
+    "AC-1023",
+    "AC-1024",
+    "AC-1027",
+    "AC-1028",
+    "AC-1029",
+    "AC-1030",
+    "AC-1031",
+    "AC-1033",
+    "AC-1036",
+    "AC-1037",
+    "AC-1038",
+    "AC-1039",
+    "AC-1040",
+    "AC-1042",
+    "AC-1043",
+    "AC-1044",
+    "AC-1045",
+    "AC-1046",
+    "AC-1047",
+    "AC-1048",
+    "AC-1049",
+    "AC-1050",
+    "AC-1051",
+    "AC-1052",
+    "AC-1053",
+    "AC-1054",
+    "AC-1055",
+    "AC-1057",
+    "AC-1059",
+    "AC-1060",
+    "AC-1061",
+    "AC-1062",
+    "AC-1063",
+    "AC-1065",
+    "AC-1066",
+    "AC-1067",
+    "AC-1068",
+    "AC-1069",
+    "AC-1070",
+    "AC-1071",
+    "AC-1072",
+    "AC-1073",
+    "AC-1074",
+    "AC-1075",
+    "AC-1077",
+    "AC-1078",
+    "AC-1080",
+    "AC-1081",
+    "AC-1082",
+    "AC-1083",
+    "AC-1084",
+    "AC-1085",
+    "AC-1087",
+    "AC-1089",
+    "AC-1092",
+    "AC-1093",
+    "AC-1094",
+    "AC-1097",
+    "AC-1098",
+    "AC-1099",
+    "AC-1100",
+    "AC-1101",
+    "AC-1102",
+    "AC-1103",
+    "AC-1108",
+    "AC-1110",
+    "AC-1111",
+    "AC-1114",
+    "AC-1115",
+    "AC-1116",
+    "AC-1119",
+    "AC-1120",
+    "AC-1121",
+    "AC-1123",
+    "AC-1124",
+    "AC-1126",
+    "AC-1127",
+    "AC-1128",
+    "AC-1129",
+    "AC-1130",
+    "AC-1132",
+    "AC-1133",
+    "AC-1134",
+    "AC-1136",
+    "AC-1138"
+   ],
+   "number": 99,
+   "date": null,
+   "text": null,
+   "left_out": [],
+   "explanation": "Under Support Operations' definition (TM-05), a major incident is an outage or slowdown of at least 30 minutes that takes down a tier 1 service directly or via the hard-dependency chain. Four June 2026 incidents qualify: INC-0602-28, INC-0607-29, INC-0611-30 (a 35-minute slowdown on sv-leave, which hard-depends into tier 1 sv-pay), and INC-0622-32; INC-0630-33 does not qualify because sv-files only takes down tier 2 services. Affected customers (TM-04) are those with a live workspace in an incident's region, and 99 accounts were affected by at least three of the four incidents."
+  }
+ ],
+ "calls": 8,
+ "usd": 0.005892,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 18,
+  "cache_write": 17700,
+  "cache_read": 66736,
+  "output": 6020
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 28.6
+}

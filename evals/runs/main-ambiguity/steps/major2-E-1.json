@@ -1,0 +1,398 @@
+{
+ "qid": "major2",
+ "rep": 1,
+ "grade": {
+  "outcome": "right",
+  "f1": 1.0,
+  "why": "exact match"
+ },
+ "run_id": "dedfce75a32f",
+ "tag": "main-ambiguity/major2/E/1",
+ "setup": "E",
+ "world": "ambiguity",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "question": "This is for the Customer Promises team, so use Customer Promises's definitions. Which customers were affected by 1 or more of the major incidents that started from July to September 2026? Give the account IDs.",
+ "status": "submitted",
+ "answer": {
+  "status": "answered",
+  "ids": [
+   "AC-1001",
+   "AC-1006",
+   "AC-1008",
+   "AC-1009",
+   "AC-1010",
+   "AC-1011",
+   "AC-1012",
+   "AC-1016",
+   "AC-1018",
+   "AC-1023",
+   "AC-1027",
+   "AC-1028",
+   "AC-1031",
+   "AC-1033",
+   "AC-1037",
+   "AC-1040",
+   "AC-1043",
+   "AC-1044",
+   "AC-1046",
+   "AC-1047",
+   "AC-1048",
+   "AC-1049",
+   "AC-1052",
+   "AC-1053",
+   "AC-1054",
+   "AC-1057",
+   "AC-1059",
+   "AC-1060",
+   "AC-1061",
+   "AC-1062",
+   "AC-1066",
+   "AC-1067",
+   "AC-1069",
+   "AC-1072",
+   "AC-1073",
+   "AC-1074",
+   "AC-1077",
+   "AC-1078",
+   "AC-1080",
+   "AC-1081",
+   "AC-1082",
+   "AC-1083",
+   "AC-1089",
+   "AC-1093",
+   "AC-1094",
+   "AC-1099",
+   "AC-1101",
+   "AC-1108",
+   "AC-1111",
+   "AC-1114",
+   "AC-1119",
+   "AC-1121",
+   "AC-1128",
+   "AC-1132",
+   "AC-1133",
+   "AC-1136",
+   "AC-1138"
+  ],
+  "number": 57,
+  "date": null,
+  "text": null,
+  "left_out": [
+   "AC-1126"
+  ],
+  "explanation": "Under Customer Promises' shared rules, a major incident is a critical outage lasting 60+ minutes (CP-28). Of the July\u2013September 2026 incidents, only INC-0722-37 (us, 120 min) and INC-0831-45 (ap, 70 min) qualify. A customer is affected if, on the incident's start day, it was entitled to an impaired committed feature and had a live workspace in the incident's region (CP-16/CP-17); 57 customers meet this, with AC-1016 and AC-1053 hit by both. AC-1126 is left out because its only live workspace has no home region, so whether it was hit cannot be determined."
+ },
+ "steps": [
+  {
+   "at": 1.7,
+   "kind": "thinking",
+   "text": "I'm going to look up the key terms first: \"Customer Promises,\" \"major incident,\" and \"affected customers.\"\n\n"
+  },
+  {
+   "at": 1.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "Customer Promises major incident affected customers"
+   },
+   "output": "## View support_major_incidents\nAlso called: major incident, Support Operations major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nColumns: inc_ref, started_at, ended_at\nWorked out from: incident_facts (CP-18, CP-20, CP-28, CP-29), service_takes_down (CP-14)\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## View support_affected_customers\nAlso called: affected customer, Support Operations affected customer\nTo Support Operations, this means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-04\nColumns: acct_id, inc_ref\nWorked out from: account_workspaces (CP-16), customers (CP-01), incident_regions (CP-16)\n\nOther matches: Calculate monthly uptime, incident_facts, Uptime (Product), incident_impairs, finance_customers, account_management_customers, incident_regions, Breach (Product), Short notice (Account Management)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 1.7,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "sup_incidents"
+   },
+   "output": "## View incident_facts\nAlso called: outage, slowdown, degraded, cosmetic, excused incident, excluded cause, critical outage, tier 1, unclosed incident\nOne row per incident. counts_at_rate: an outage counts in full (1), a slowdown at half its length after taking off maintenance (0.5), a cosmetic fault not at all (0). excused is 1 when the cause was the customer's own systems (CUS) or outside anyone's control (EXT), which doesn't count towards downtime; a supplier failure (SUP) is not excused. critical_outage is 1 for an outage that takes down a tier 1 service, directly or through the chain. unclosed is 1 when no end time was recorded, so its length, and anything that depends on its length, cannot be determined, including monthly uptime for the customers it affected.\nPolicy: CP-18, CP-20, CP-28, CP-29\nColumns: inc_ref, service_key, impact, cause_cd, started_at, ended_at, counts_at_rate, excused, critical_outage, unclosed\nLeads to: support_major_incidents (TM-05)\nWorked out from: service_takes_down (CP-14)\nUsed by guides: Find major incidents, Calculate monthly uptime\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find major incidents\nAlso called: major incident\nA major incident is a critical_outage that lasted 60 minutes or more. A slowdown is never one, however long it lasts.\nPolicy: CP-28\nUses: incident_facts\n\n## View support_major_incidents\nAlso called: major incident, Support Operations major incident\nTo Support Operations, this means an outage or a slowdown that lasted 30 minutes or more and takes down a tier 1 service, directly or through the dependency chain. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-05\nColumns: inc_ref, started_at, ended_at\nWorked out from: incident_facts (CP-18, CP-20, CP-28, CP-29), service_takes_down (CP-14)\n\n## View incident_regions\nAlso called: regions hit\nOne row per incident and region it hit.\nPolicy: CP-16\nColumns: inc_ref, region\nLeads to: support_affected_customers (TM-04)\nUsed by guides: Find who an incident affected\n\nOther matches: Find who an incident affected, Calculate monthly uptime, account_workspaces, Affected customer (Product), committed_features, protected_windows, support_affected_customers",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.8,
+   "kind": "thinking",
+   "text": "I'm working from the Customer Promises definitions: a major incident is a critical outage lasting at least 60 minutes, with slowdowns never counting, and an affected customer is one entitled to the impaired committed feature with a live workspace in the incident region on the day it started. Next I'll check the incident_facts view for July through September 2026.\n\n"
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM incident_facts WHERE started_at >= '2026-07-01' AND started_at < '2026-10-01' ORDER BY started_at"
+   },
+   "output": "inc_ref | service_key | impact | cause_cd | started_at | ended_at | counts_at_rate | excused | critical_outage | unclosed\nINC-0704-34 | sv-trans | cosmetic | CHG | 2026-07-04T03:40 | 2026-07-04T04:30 | 0.0 | 0 | 0 | 0\nINC-0710-35 | sv-api | degraded | CAP | 2026-07-10T02:25 | 2026-07-10T03:15 | 0.5 | 0 | 0 | 0\nINC-0714-36 | sv-leave | outage | CAP | 2026-07-14T08:00 | 2026-07-14T08:35 | 1.0 | 0 | 1 | 0\nINC-0722-37 | sv-queue | outage | CHG | 2026-07-22T02:40 | 2026-07-22T04:40 | 1.0 | 0 | 1 | 0\nINC-0724-38 | sv-files | outage | BUG | 2026-07-24T13:40 | 2026-07-24T14:50 | 1.0 | 0 | 0 | 0\nINC-0802-39 | sv-files | outage | CHG | 2026-08-02T04:10 | 2026-08-02T11:10 | 1.0 | 0 | 0 | 0\nINC-0804-40 | sv-export | cosmetic | SUP | 2026-08-04T08:25 | 2026-08-04T09:35 | 0.0 | 0 | 0 | 0\nINC-0812-41 | sv-export | outage | BUG | 2026-08-12T07:50 | 2026-08-12T08:25 | 1.0 | 0 | 0 | 0\nINC-0818-42 | sv-weather | outage | EXT | 2026-08-18T05:20 | 2026-08-18T05:55 | 1.0 | 1 | 0 | 0\nINC-0822-43 | sv-gate | outage | CHG | 2026-08-22T07:20 | 2026-08-22T07:55 | 1.0 | 0 | 1 | 0\nINC-0829-44 | sv-queue | degraded | BUG | 2026-08-29T13:50 | 2026-08-29T17:50 | 0.5 | 0 | 0 | 0\nINC-0831-45 | sv-dir | outage | BUG | 2026-08-31T05:50 | 2026-08-31T07:00 | 1.0 | 0 | 1 | 0\nINC-0909-46 | sv-store | cosmetic | BUG | 2026-09-09T02:10 | 2026-09-09T03:45 | 0.0 | 0 | 0 | 0\nINC-0911-47 | sv-assist | outage | CAP | 2026-09-11T01:00 | 2026-09-11T02:10 | 1.0 | 0 | 0 | 0\nINC-0917-48 | sv-export | outage | EXT | 2026-09-17T03:00 | 2026-09-17T04:35 | 1.0 | 1 | 0 | 0\nINC-0922-49 | sv-clock | degraded | CHG | 2026-09-22T12:00 | 2026-09-22T12:50 | 0.5 | 0 | 0 | 0\nINC-0928-50 | sv-notify | cosmetic | CHG | 2026-09-28T12:25 | 2026-09-28T13:35 | 0.0 | 0 | 0 | 0\n(17 rows)",
+   "failed": false,
+   "ms": 3
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "account_workspaces"
+   },
+   "output": "## View account_workspaces\nAlso called: tenant, live workspace, sandbox, trial workspace, test workspace, unplaced workspace\nEach account's workspaces. Only live ones count for incident impact and response targets, never sandbox. If home_region is null the workspace can't be placed, so whether an incident hit it cannot be determined.\nPolicy: CP-16\nColumns: acct_id, tenant_key, home_region, env\nLeads to: customer_cases (CP-24, CP-25), support_affected_customers (TM-04)\nUsed by guides: Find who an incident affected\n\n## View customer_cases\nAlso called: ticket, support case, confirmed severity, reported severity, sandbox case, unanswered case\nSupport cases with the account that raised them. Targets always use sev_confirmed, set by our support team, never sev_reported, which the customer chose. sandbox is 1 when raised from a sandbox workspace: no target, so it can't miss one. first_reply_at is null when there has been no reply, and then the target is missed once its time has passed.\nPolicy: CP-24, CP-25\nColumns: case_no, acct_id, feature_key, sev_confirmed, sev_reported, opened_at, first_reply_at, sandbox\nWorked out from: account_workspaces (CP-16)\nUsed by guides: Check a response target\n\n## View account_management_customers\nAlso called: customer, Account Management customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nWorked out from: customers (CP-01)\n\n## Guide: Short notice (Account Management)\nAlso called: short notice, Account Management short notice\nTo Account Management, this means fewer than 120 days between announcing a feature's retirement and the retirement date, whatever the customer's service class. The exception for a customer already entitled to the replacement still applies. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-12\n\n## View accounts_above\nAlso called: group, family, parent company and its subsidiaries, ownership chain, owned by\nEvery account above each account, at any number of levels. The direct owner is parent_acct_id in crm_accounts. A group is the top account together with everything below it. Already followed to any depth, so don't chain it yourself.\nPolicy: CP-02\nColumns: acct_id, above_acct_id\nLeads to: benefits_from (CP-12), cover_candidates (CP-04)\n\nOther matches: Last day to give notice (Account Management), Find who an incident affected, customers, benefits_from, Find the governing agreement, cover_candidates, Calculate monthly uptime, support_affected_customers, Uptime (Product)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "benefits_from"
+   },
+   "output": "## View benefits_from\nAlso called: entitlement, entitled to, group-wide product\nEvery usable subscription that reaches an account: its own, or a group-wide one (scope G) held by an account above, at any depth. Entitled to a feature on a day = a row here for a subscription active that day whose sku includes the feature in product_includes. own is 1 when the account pays for it itself.\nPolicy: CP-12\nColumns: acct_id, sub_no, sku, start_date, end_date, own\nWorked out from: accounts_above (CP-02), usable_subscriptions (CP-13)\nUsed by guides: Find who an incident affected, Check retirement notice\n\n## View product_includes\nAlso called: plan, add-on, builds on, SKU\nEvery feature in each product, including those from the products it builds on.\nPolicy: CP-11\nColumns: sku, feature_key\nUsed by guides: Find who an incident affected\n\n## View record_problems\nAlso called: data problems, checks, conflicting records, missing records\nRecords that break a rule, each stated as a plain fact. What follows from it is in the policy.\nPolicy: CP-07, CP-10, CP-13, CP-16, CP-29, CP-30\nColumns: record, rule, message\nWorked out from: agreement_amendments (CP-07), customers (CP-01), master_agreements (CP-03)\n\n## View agreement_amendments\nAlso called: amended terms, new end date\nWhat each amendment changes on the master agreement it amends, from its starts_on date. Only the terms it states change; the rest are null here. If two started amendments change the same term, the one signed later wins. new_ends_on replaces the end date.\nPolicy: CP-07\nColumns: agr_id, amends_agr_id, signed_on, starts_on, service_class, group_cover, uptime_pct, credit_cap_pct, notice_days, new_ends_on\nLeads to: cover_candidates (CP-04), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30)\nUsed by guides: Find the governing agreement, Find the last day to give notice\n\n## Guide: Check retirement notice\nAlso called: short notice\nNotice is owed to every customer entitled to the feature on the announcement day. Short notice if days from announced_on to retires_on are fewer than minimum_days for its class that day. Exception: if a replacement is named and the customer was already entitled to it on the announcement day, no notice is owed.\nPolicy: CP-26\nUses: retirement_notice_rules, benefits_from, prod_retirements\n\nOther matches: Calculate a service credit, customer_cases, Find the governing agreement, master_agreements",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 3.8,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "committed_features"
+   },
+   "output": "## View committed_features\nAlso called: generally available, beta feature\nGenerally available features. Only these count for incident impact and uptime. Beta features carry no commitments, so leave them out.\nPolicy: CP-17\nColumns: feature_key, name, module\n\n## View service_impairs\nAlso called: impaired feature, requires, enhancing\nIf service_key is lost, every feature that loses a service it requires, directly or through the chain. Losing a service that only enhances a feature does not impair it. committed is 1 for generally available features, 0 for beta.\nPolicy: CP-15\nColumns: service_key, feature_key, committed\nLeads to: incident_impairs (CP-15, CP-17)\nWorked out from: service_takes_down (CP-14)\n\n## View incident_impairs\nAlso called: impaired by incident\nEvery feature each incident impaired. Keep committed = 1 for impact and uptime.\nPolicy: CP-15, CP-17\nColumns: inc_ref, feature_key, committed\nWorked out from: service_impairs (CP-15)\nUsed by guides: Find who an incident affected\n\n## Guide: Find who an incident affected\nAlso called: impact, affected customers\nA customer is affected if, on the day the incident started, it was entitled to at least one impaired committed feature and has a live workspace whose home_region is one of the incident's regions.\nPolicy: CP-16, CP-17\nUses: incident_impairs, benefits_from, product_includes, account_workspaces, incident_regions\n\n## View retirement_notice_rules\nAlso called: notice period for retiring a feature, sunset, deprecation\nFewest days between announcing a retirement and the retirement date, by service class on the announcement day. A customer with no governing agreement gets the Basic period.\nPolicy: CP-26\nColumns: service_class, minimum_days\nUsed by guides: Check retirement notice\n\nOther matches: benefits_from, Affected customer (Product), product_includes, Check retirement notice, support_affected_customers, Short notice (Account Management)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 6.5,
+   "kind": "thinking",
+   "text": "I'm filtering the Jul\u2013Sep incidents for critical outages lasting at least 60 minutes. That leaves INC-0722-37 (120 min) and INC-0831-45 (70 min) as the major ones under CP-28. Now I'm checking the \"started\" field.\n\nI'm confirming the July\u2013September date range checks out and that none of these incidents are excused. Next I'm looking up which customers were affected, meaning those with a committed feature impaired on the start day and a live workspace in the incident region, and I'll also check the record problems.\n\n"
+  },
+  {
+   "at": 6.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT ii.inc_ref, ii.feature_key, ii.committed, ir.region FROM incident_impairs ii JOIN incident_regions ir ON ir.inc_ref = ii.inc_ref WHERE ii.inc_ref IN ('INC-0722-37','INC-0831-45') ORDER BY 1,2,4"
+   },
+   "output": "inc_ref | feature_key | committed | region\nINC-0722-37 | audit-log | 1 | us\nINC-0722-37 | break-tracking | 1 | us\nINC-0722-37 | email-alerts | 1 | us\nINC-0722-37 | geo-clock | 1 | us\nINC-0722-37 | hours-cap | 1 | us\nINC-0722-37 | inspection-pack | 1 | us\nINC-0722-37 | open-shifts | 1 | us\nINC-0722-37 | overtime-rules | 1 | us\nINC-0722-37 | pay-export | 1 | us\nINC-0722-37 | push-alerts | 1 | us\nINC-0722-37 | shift-publish | 1 | us\nINC-0722-37 | shift-swaps | 1 | us\nINC-0722-37 | sms-alerts | 1 | us\nINC-0722-37 | staff-lending | 1 | us\nINC-0722-37 | timesheet-approve | 1 | us\nINC-0722-37 | web-clock | 1 | us\nINC-0722-37 | webhooks | 1 | us\nINC-0831-45 | absence-trends | 1 | ap\nINC-0831-45 | auto-staffing | 1 | ap\nINC-0831-45 | bulk-import | 1 | ap\nINC-0831-45 | group-directory | 1 | ap\nINC-0831-45 | group-rollup | 1 | ap\nINC-0831-45 | hours-cap | 1 | ap\nINC-0831-45 | leave-requests | 1 | ap\nINC-0831-45 | multi-site | 1 | ap\nINC-0831-45 | overtime-rules | 1 | ap\nINC-0831-45 | pay-export | 1 | ap\nINC-0831-45 | rest-checks | 1 | ap\nINC-0831-45 | role-design | 1 | ap\nINC-0831-45 | rota-assistant | 0 | ap\nINC-0831-45 | rota-builder | 1 | ap\nINC-0831-45 | rota-templates | 1 | ap\nINC-0831-45 | staff-lending | 1 | ap\nINC-0831-45 | staff-profiles | 1 | ap\nINC-0831-45 | timesheet-approve | 1 | ap\n(35 rows)",
+   "failed": false,
+   "ms": 4
+  },
+  {
+   "at": 6.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT * FROM record_problems"
+   },
+   "output": "record | rule | message\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3061.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3064.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3065.\nAC-1117 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3178.\nAC-1113 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3179.\nAC-1116 | OneMasterAtATime | Two of this account's own master agreements are both in force from 2025-12-01. Dates before that are not affected. Record: agreement/AGR-3180.\nAGR-3056 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nAGR-3085 | MasterStatesClass | No service class on this master agreement. An amendment may supply one.\nINC-0302-11 | IncidentHasEnd | No end time recorded.\nINC-0408-18 | IncidentHasEnd | No end time recorded.\nINC-1101-56 | IncidentHasEnd | No end time recorded.\nt-wainwrigh-910 | WorkspaceHasRegion | No home region recorded.\nt-kestrelnu-085eu | WorkspaceHasRegion | No home region recorded.\nt-emberware-099eu | WorkspaceHasRegion | No home region recorded.\nAC-1105 | CustomerHasBilling | No billing record is linked to this customer.\nAC-1131 | CustomerHasBilling | No billing record is linked to this customer.\nAGR-3181 | AmendmentHasMaster | This amendment points to a master agreement that does not exist.\n700020 | SubscriptionDatesInOrder | This subscription ends before it starts, so it was never active.\n(18 rows)",
+   "failed": false,
+   "ms": 10
+  },
+  {
+   "at": 10.8,
+   "kind": "thinking",
+   "text": "I'm checking whether workspaces with a null region could belong to the affected set, since the record problems list one such workspace, t-wainwrigh-910. If one of those would otherwise be affected but can't be placed in a region, that would leave the account undeterminable, so I need to see whether that case comes up. Then I'll compute the affected accounts: those entitled to an impaired committed feature on the start date, with a live workspace in the region.\n\nI'm working out how the two incidents differ: the 0722 one covers region us with every impaired feature committed, while 0831 covers region ap and leaves out rota-assistant. Next I'll write a query against benefits_from, checking that each subscription is active on the day, and confirm which values the live environment in account_workspaces uses.\n\n"
+  },
+  {
+   "at": 10.8,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH imp AS (\n SELECT 'INC-0722-37' inc, '2026-07-22' day, 'us' region, feature_key FROM incident_impairs WHERE inc_ref='INC-0722-37' AND committed=1\n UNION ALL\n SELECT 'INC-0831-45', '2026-08-31', 'ap', feature_key FROM incident_impairs WHERE inc_ref='INC-0831-45' AND committed=1\n),\nent AS (\n SELECT i.inc, b.acct_id, i.feature_key\n FROM imp i\n JOIN benefits_from b ON b.start_date <= i.day AND (b.end_date IS NULL OR b.end_date >= i.day)\n JOIN product_includes p ON p.sku = b.sku AND p.feature_key = i.feature_key\n)\nSELECT e.inc, e.acct_id, e.feature_key, w.tenant_key, w.home_region, w.env\nFROM ent e JOIN account_workspaces w ON w.acct_id = e.acct_id\nJOIN imp i ON i.inc = e.inc AND i.feature_key = e.feature_key\nWHERE w.env IN ('live') AND (w.home_region = i.region OR w.home_region IS NULL)\nORDER BY 1,2,3\""
+   },
+   "output": "OperationalError: unrecognized token: \"\"\"",
+   "failed": true,
+   "ms": 0
+  },
+  {
+   "at": 12.7,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH imp AS (\n SELECT 'INC-0722-37' AS inc, '2026-07-22' AS day, 'us' AS region, feature_key FROM incident_impairs WHERE inc_ref='INC-0722-37' AND committed=1\n UNION ALL\n SELECT 'INC-0831-45', '2026-08-31', 'ap', feature_key FROM incident_impairs WHERE inc_ref='INC-0831-45' AND committed=1\n),\nent AS (\n SELECT i.inc, i.region, b.acct_id, i.feature_key\n FROM imp i\n JOIN benefits_from b ON b.start_date <= i.day AND (b.end_date IS NULL OR b.end_date >= i.day)\n JOIN product_includes p ON p.sku = b.sku AND p.feature_key = i.feature_key\n)\nSELECT e.inc, e.acct_id, e.feature_key, w.tenant_key, w.home_region, w.env\nFROM ent e JOIN account_workspaces w ON w.acct_id = e.acct_id\nWHERE w.env = 'live' AND (w.home_region = e.region OR w.home_region IS NULL)\nORDER BY 1,2,3"
+   },
+   "output": "inc | acct_id | feature_key | tenant_key | home_region | env\nINC-0722-37 | AC-1008 | audit-log | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | break-tracking | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | email-alerts | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | geo-clock | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | open-shifts | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | push-alerts | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | shift-publish | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | shift-swaps | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | sms-alerts | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | staff-lending | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | timesheet-approve | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1008 | web-clock | t-ashbythis-259 | us | live\nINC-0722-37 | AC-1009 | audit-log | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | break-tracking | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | email-alerts | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | geo-clock | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | open-shifts | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | push-alerts | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | shift-publish | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | shift-swaps | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | sms-alerts | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | staff-lending | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | timesheet-approve | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1009 | web-clock | t-ashbywill-266 | us | live\nINC-0722-37 | AC-1011 | audit-log | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | break-tracking | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | email-alerts | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | geo-clock | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | hours-cap | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | inspection-pack | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | open-shifts | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | push-alerts | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | shift-publish | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | shift-swaps | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | sms-alerts | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | staff-lending | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | timesheet-approve | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1011 | web-clock | t-barrowgro-280 | us | live\nINC-0722-37 | AC-1012 | audit-log | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | break-tracking | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | email-alerts | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | geo-clock | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | open-shifts | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | push-alerts | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | shift-publish | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | shift-swaps | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | sms-alerts | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | staff-lending | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | timesheet-approve | t-barroweas-287 | us | live\nINC-0722-37 | AC-1012 | web-clock | t-barroweas-287 | us | live\nINC-0722-37 | AC-1016 | audit-log | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | break-tracking | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | email-alerts | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | geo-clock | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | open-shifts | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | push-alerts | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | shift-publish | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | shift-swaps | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | sms-alerts | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | staff-lending | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | timesheet-approve | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | web-clock | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1016 | webhooks | t-bramblegr-315us | us | live\nINC-0722-37 | AC-1018 | audit-log | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | break-tracking | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | email-alerts | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | geo-clock | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | open-shifts | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | overtime-rules | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | pay-export | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | push-alerts | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | shift-publish | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | shift-swaps | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | sms-alerts | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | staff-lending | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | timesheet-approve | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1018 | web-clock | t-bramblefo-329 | us | live\nINC-0722-37 | AC-1023 | audit-log | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | break-tracking | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | email-alerts | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | geo-clock | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | hours-cap | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | inspection-pack | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | open-shifts | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | overtime-rules | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | pay-export | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | push-alerts | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | shift-publish | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | shift-swaps | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | sms-alerts | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | staff-lending | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | timesheet-approve | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1023 | web-clock | t-cedarlomo-364 | us | live\nINC-0722-37 | AC-1027 | audit-log | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | break-tracking | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | email-alerts | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | geo-clock | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | hours-cap | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | inspection-pack | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | open-shifts | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | push-alerts | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | shift-publish | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | shift-swaps | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | sms-alerts | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | timesheet-approve | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1027 | web-clock | t-corbelgro-392 | us | live\nINC-0722-37 | AC-1037 | audit-log | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | break-tracking | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | email-alerts | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | geo-clock | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | open-shifts | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | push-alerts | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | shift-publish | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | shift-swaps | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | sms-alerts | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | staff-lending | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | timesheet-approve | t-embercald-462 | us | live\nINC-0722-37 | AC-1037 | web-clock | t-embercald-462 | us | live\nINC-0722-37 | AC-1040 | audit-log | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | break-tracking | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | email-alerts | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | geo-clock | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | open-shifts | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | push-alerts | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | shift-publish | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | shift-swaps | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | sms-alerts | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | staff-lending | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | timesheet-approve | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1040 | web-clock | t-fenwickla-483 | us | live\nINC-0722-37 | AC-1043 | audit-log | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | break-tracking | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | email-alerts | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | geo-clock | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | open-shifts | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | push-alerts | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | shift-publish | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | shift-swaps | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | sms-alerts | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | staff-lending | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | timesheet-approve | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1043 | web-clock | t-fenwicksi-504 | us | live\nINC-0722-37 | AC-1044 | audit-log | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | break-tracking | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | email-alerts | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | geo-clock | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | open-shifts | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | push-alerts | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | shift-publish | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | shift-swaps | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | sms-alerts | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | staff-lending | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | timesheet-approve | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1044 | web-clock | t-fenwickli-511 | us | live\nINC-0722-37 | AC-1047 | audit-log | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | break-tracking | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | email-alerts | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | geo-clock | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | open-shifts | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | push-alerts | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | shift-publish | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | shift-swaps | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | sms-alerts | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | staff-lending | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | timesheet-approve | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1047 | web-clock | t-garnetthi-532 | us | live\nINC-0722-37 | AC-1049 | audit-log | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | break-tracking | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | email-alerts | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | geo-clock | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | open-shifts | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | push-alerts | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | shift-publish | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | shift-swaps | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | sms-alerts | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | staff-lending | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | timesheet-approve | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1049 | web-clock | t-garnetlin-546 | us | live\nINC-0722-37 | AC-1052 | audit-log | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | break-tracking | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | email-alerts | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | geo-clock | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | open-shifts | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | push-alerts | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | shift-publish | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | shift-swaps | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | sms-alerts | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | staff-lending | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | timesheet-approve | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1052 | web-clock | t-garnetkin-567 | us | live\nINC-0722-37 | AC-1053 | audit-log | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | break-tracking | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | email-alerts | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | geo-clock | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | hours-cap | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | inspection-pack | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | open-shifts | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | push-alerts | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | shift-publish | t-hallamgro-574us | us | live\nINC-0722-37 | AC-1053 | shift-swaps | t-hallamgro-574us | us | live\n(only the first 200 rows are shown)",
+   "failed": false,
+   "ms": 27
+  },
+  {
+   "at": 15.3,
+   "kind": "thinking",
+   "text": "I'm trimming the results down to distinct accounts per incident, since there are too many rows. The null-home-region workspaces from the record problems need separate handling, because I can't tell whether an incident hit them. I also need to check that the beta features are only counted when committed, and confirm the feature is committed in the committ\n\nI'm checking whether the committed flag in incident_impairs matches what's in committed_features, and that looks fine. Next I'll pull the distinct accounts with the null-region flag kept separate.\n\n"
+  },
+  {
+   "at": 15.3,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH imp AS (\n SELECT 'INC-0722-37' AS inc, '2026-07-22' AS day, 'us' AS region, feature_key FROM incident_impairs WHERE inc_ref='INC-0722-37' AND committed=1\n UNION ALL\n SELECT 'INC-0831-45', '2026-08-31', 'ap', feature_key FROM incident_impairs WHERE inc_ref='INC-0831-45' AND committed=1\n),\nent AS (\n SELECT DISTINCT i.inc, i.region, b.acct_id\n FROM imp i\n JOIN benefits_from b ON b.start_date <= i.day AND (b.end_date IS NULL OR b.end_date >= i.day)\n JOIN product_includes p ON p.sku = b.sku AND p.feature_key = i.feature_key\n)\nSELECT e.inc, e.acct_id, w.home_region, w.env, COUNT(*) n\nFROM ent e JOIN account_workspaces w ON w.acct_id = e.acct_id\nWHERE w.env = 'live' AND (w.home_region = e.region OR w.home_region IS NULL)\nGROUP BY e.inc, e.acct_id, w.home_region, w.env\nORDER BY 1,2\""
+   },
+   "output": "OperationalError: unrecognized token: \"\"\"",
+   "failed": true,
+   "ms": 1
+  },
+  {
+   "at": 17.4,
+   "kind": "thinking",
+   "text": "I spotted a stray quote character: my last query ended with `ORDER BY 1,2\"`, which I'd carried over from the earlier failing query. I'll strip that trailing quote and fix the query.\n\n"
+  },
+  {
+   "at": 17.4,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "WITH imp AS (\n SELECT 'INC-0722-37' AS inc, '2026-07-22' AS day, 'us' AS region, feature_key FROM incident_impairs WHERE inc_ref='INC-0722-37' AND committed=1\n UNION ALL\n SELECT 'INC-0831-45', '2026-08-31', 'ap', feature_key FROM incident_impairs WHERE inc_ref='INC-0831-45' AND committed=1\n),\nent AS (\n SELECT DISTINCT i.inc, i.region, b.acct_id\n FROM imp i\n JOIN benefits_from b ON b.start_date <= i.day AND (b.end_date IS NULL OR b.end_date >= i.day)\n JOIN product_includes p ON p.sku = b.sku AND p.feature_key = i.feature_key\n)\nSELECT e.inc, e.acct_id, w.home_region, w.env, COUNT(*) n\nFROM ent e JOIN account_workspaces w ON w.acct_id = e.acct_id\nWHERE w.env = 'live' AND (w.home_region = e.region OR w.home_region IS NULL)\nGROUP BY e.inc, e.acct_id, w.home_region, w.env\nORDER BY 1,2"
+   },
+   "output": "inc | acct_id | home_region | env | n\nINC-0722-37 | AC-1008 | us | live | 1\nINC-0722-37 | AC-1009 | us | live | 1\nINC-0722-37 | AC-1011 | us | live | 1\nINC-0722-37 | AC-1012 | us | live | 1\nINC-0722-37 | AC-1016 | us | live | 1\nINC-0722-37 | AC-1018 | us | live | 1\nINC-0722-37 | AC-1023 | us | live | 1\nINC-0722-37 | AC-1027 | us | live | 1\nINC-0722-37 | AC-1037 | us | live | 1\nINC-0722-37 | AC-1040 | us | live | 1\nINC-0722-37 | AC-1043 | us | live | 1\nINC-0722-37 | AC-1044 | us | live | 1\nINC-0722-37 | AC-1047 | us | live | 1\nINC-0722-37 | AC-1049 | us | live | 1\nINC-0722-37 | AC-1052 | us | live | 1\nINC-0722-37 | AC-1053 | us | live | 1\nINC-0722-37 | AC-1054 | us | live | 1\nINC-0722-37 | AC-1059 | us | live | 1\nINC-0722-37 | AC-1061 | us | live | 1\nINC-0722-37 | AC-1066 | us | live | 1\nINC-0722-37 | AC-1067 | us | live | 1\nINC-0722-37 | AC-1074 | us | live | 1\nINC-0722-37 | AC-1077 | us | live | 1\nINC-0722-37 | AC-1078 | us | live | 1\nINC-0722-37 | AC-1081 | us | live | 1\nINC-0722-37 | AC-1082 | us | live | 1\nINC-0722-37 | AC-1083 | us | live | 1\nINC-0722-37 | AC-1089 | us | live | 1\nINC-0722-37 | AC-1094 | us | live | 1\nINC-0722-37 | AC-1101 |  | live | 1\nINC-0722-37 | AC-1111 | us | live | 1\nINC-0722-37 | AC-1119 | us | live | 1\nINC-0722-37 | AC-1121 | us | live | 1\nINC-0722-37 | AC-1126 |  | live | 1\nINC-0722-37 | AC-1128 |  | live | 1\nINC-0722-37 | AC-1128 | us | live | 1\nINC-0722-37 | AC-1132 | us | live | 1\nINC-0722-37 | AC-1133 | us | live | 1\nINC-0722-37 | AC-1138 | us | live | 1\nINC-0831-45 | AC-1001 | ap | live | 1\nINC-0831-45 | AC-1006 | ap | live | 1\nINC-0831-45 | AC-1010 | ap | live | 1\nINC-0831-45 | AC-1016 | ap | live | 1\nINC-0831-45 | AC-1028 | ap | live | 1\nINC-0831-45 | AC-1031 | ap | live | 1\nINC-0831-45 | AC-1033 | ap | live | 1\nINC-0831-45 | AC-1046 | ap | live | 1\nINC-0831-45 | AC-1048 | ap | live | 1\nINC-0831-45 | AC-1053 | ap | live | 1\nINC-0831-45 | AC-1057 | ap | live | 1\nINC-0831-45 | AC-1060 | ap | live | 1\nINC-0831-45 | AC-1062 | ap | live | 1\nINC-0831-45 | AC-1069 | ap | live | 1\nINC-0831-45 | AC-1072 | ap | live | 1\nINC-0831-45 | AC-1073 | ap | live | 1\nINC-0831-45 | AC-1080 | ap | live | 1\nINC-0831-45 | AC-1093 | ap | live | 1\nINC-0831-45 | AC-1099 | ap | live | 1\nINC-0831-45 | AC-1101 |  | live | 1\nINC-0831-45 | AC-1101 | ap | live | 1\nINC-0831-45 | AC-1108 | ap | live | 1\nINC-0831-45 | AC-1114 | ap | live | 1\nINC-0831-45 | AC-1126 |  | live | 1\nINC-0831-45 | AC-1128 |  | live | 1\nINC-0831-45 | AC-1136 | ap | live | 1\n(65 rows)",
+   "failed": false,
+   "ms": 8
+  },
+  {
+   "at": 25.4,
+   "kind": "thinking",
+   "text": "I'm checking the workspaces with a null home region: AC-1101, AC-1126, and AC-1128. Under the rules, a null home region means an incident can't be placed, so those cases stay undetermined. AC-1101 is already affected in 0831 through its ap workspace, but in 0722 it only touches a null-region workspace, so that one is undetermined. AC-1128 is affected through a us workspace, and I still need to check AC-1126.\n\nI'm working through the customers with null-region workspaces. Their incidents can't be placed, so I'm leaving AC-1126 out, since it's not determinably affected by either major incident. The remaining question is whether AC-1128 is affected in 0722 through its us workspace, which is already settled.\n\nI'm building the union of affected accounts from the 0722 and 0831 lists, leaving out the null-region-only cases. AC-1128 counts for 0722 through its us workspace, and AC-1101 is already in via its ap workspace in 0831.\n\nI'm tallying the union of affected accounts from both lists, and the 0722 list comes to 36 accounts against 23 for 0831. The only overlap is AC-1016 and AC-1053, since the other names on each list don't appear on the other.\n\nI'm recounting both lists to make sure the 36 and 23 totals are right, and they check out. That leaves 57 accounts in the union once the two overlapping accounts are removed.\n\nI'm leaving AC-1126 out of the list since it's only reachable through an unplaceable workspace. Before finalizing, I want to confirm that these account IDs are actually customers, so I'll check the customers view definition.\n\n"
+  },
+  {
+   "at": 25.4,
+   "kind": "tool",
+   "tool": "look_up_view",
+   "input": {
+    "term": "customers"
+   },
+   "output": "## View customers\nAlso called: client, live customer, winding down\nAccounts marked as a customer that are live (L) or winding down (W). Prospects (P), closed accounts (X), partners and internal test accounts are not customers.\nPolicy: CP-01\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nLeads to: account_management_customers (TM-10), record_problems (CP-07, CP-10, CP-13, CP-16, CP-29, CP-30), support_affected_customers (TM-04)\n\n## View account_management_customers\nAlso called: customer, Account Management customer\nTo Account Management, this means an account marked as a customer in the CRM that is live (L). Accounts that are winding down don't count. When a question asks for Account Management's definitions, the meanings here replace the shared ones, and anything built on a term uses Account Management's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-10\nColumns: acct_id, name, sector, country, parent_acct_id, lifecycle_cd\nWorked out from: customers (CP-01)\n\n## View support_affected_customers\nAlso called: affected customer, Support Operations affected customer\nTo Support Operations, this means every customer with a live workspace whose home region is one of the incident's regions, whatever it is entitled to and whichever features were impaired. When a question asks for Support Operations's definitions, the meanings here replace the shared ones, and anything built on a term uses Support Operations's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-04\nColumns: acct_id, inc_ref\nWorked out from: account_workspaces (CP-16), customers (CP-01), incident_regions (CP-16)\n\n## View finance_customers\nAlso called: customer, Finance customer\nTo Finance, this means any account, whatever its CRM kind or lifecycle code, that itself holds at least one subscription that is active today in Finance's sense. When a question asks for Finance's definitions, the meanings here replace the shared ones, and anything built on a term uses Finance's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-01\nColumns: acct_id\nWorked out from: finance_active_subscriptions (TM-02)\n\n## Guide: Affected customer (Product)\nAlso called: affected customer, Product affected customer\nTo Product, this means every customer that, on the day the incident started, was entitled to at least one impaired feature, beta features included, and has any workspace, live or sandbox, whose home region is one of the incident's regions. When a question asks for Product's definitions, the meanings here replace the shared ones, and anything built on a term uses Product's version of it. Everything not mentioned here follows the shared rules. Questions that ask for the Customer Promises team's definitions use the shared rules only.\nPolicy: TM-07\n\nOther matches: unlinked_billing, Find who an incident affected, customer_cases, Breach (Product), Uptime (Product), Short notice (Account Management), finance_active_subscriptions, Check retirement notice, Calculate monthly uptime",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 28.5,
+   "kind": "thinking",
+   "text": "I need to check the lifecycle codes on the 57 accounts, which are also tracked in crm_accounts by kind. I'll run a query for that.\n\n"
+  },
+  {
+   "at": 28.5,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id, kind, lifecycle_cd FROM crm_accounts WHERE acct_id IN ('AC-1008','AC-1009','AC-1011','AC-1012','AC-1016','AC-1018','AC-1023','AC-1027','AC-1037','AC-1040','AC-1043','AC-1044','AC-1047','AC-1049','AC-1052','AC-1053','AC-1054','AC-1059','AC-1061','AC-1066','AC-1067','AC-1074','AC-1077','AC-1078','AC-1081','AC-1082','AC-1083','AC-1089','AC-1094','AC-1111','AC-1119','AC-1121','AC-1128','AC-1132','AC-1133','AC-1138','AC-1001','AC-1006','AC-1010','AC-1028','AC-1031','AC-1033','AC-1046','AC-1048','AC-1057','AC-1060','AC-1062','AC-1069','AC-1072','AC-1073','AC-1080','AC-1093','AC-1099','AC-1101','AC-1108','AC-1114','AC-1136') AND lifecycle_cd NOT IN ('L','W') OR (acct_id IN ('AC-1008','AC-1009','AC-1011','AC-1012','AC-1016','AC-1018','AC-1023','AC-1027','AC-1037','AC-1040','AC-1043','AC-1044','AC-1047','AC-1049','AC-1052','AC-1053','AC-1054','AC-1059','AC-1061','AC-1066','AC-1067','AC-1074','AC-1077','AC-1078','AC-1081','AC-1082','AC-1083','AC-1089','AC-1094','AC-1111','AC-1119','AC-1121','AC-1128','AC-1132','AC-1133','AC-1138','AC-1001','AC-1006','AC-1010','AC-1028','AC-1031','AC-1033','AC-1046','AC-1048','AC-1057','AC-1060','AC-1062','AC-1069','AC-1072','AC-1073','AC-1080','AC-1093','AC-1099','AC-1101','AC-1108','AC-1114','AC-1136') AND lifecycle_cd NOT IN ('L','W'))\""
+   },
+   "output": "OperationalError: unrecognized token: \"\"\"",
+   "failed": true,
+   "ms": 0
+  },
+  {
+   "at": 30.6,
+   "kind": "thinking",
+   "text": "I'm catching a stray trailing quote in the SQL filter I wrote, the one after the closing parenthesis of the lifecycle exclusion. I'll simplify that clause.\n\n"
+  },
+  {
+   "at": 30.6,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT acct_id, kind, lifecycle_cd FROM crm_accounts WHERE lifecycle_cd NOT IN ('L','W') AND acct_id IN ('AC-1008','AC-1009','AC-1011','AC-1012','AC-1016','AC-1018','AC-1023','AC-1027','AC-1037','AC-1040','AC-1043','AC-1044','AC-1047','AC-1049','AC-1052','AC-1053','AC-1054','AC-1059','AC-1061','AC-1066','AC-1067','AC-1074','AC-1077','AC-1078','AC-1081','AC-1082','AC-1083','AC-1089','AC-1094','AC-1111','AC-1119','AC-1121','AC-1128','AC-1132','AC-1133','AC-1138','AC-1001','AC-1006','AC-1010','AC-1028','AC-1031','AC-1033','AC-1046','AC-1048','AC-1057','AC-1060','AC-1062','AC-1069','AC-1072','AC-1073','AC-1080','AC-1093','AC-1099','AC-1101','AC-1108','AC-1114','AC-1136')"
+   },
+   "output": "No rows.",
+   "failed": false,
+   "ms": 2
+  },
+  {
+   "at": 33.0,
+   "kind": "thinking",
+   "text": "I'm checking whether these accounts are actually in the CRM table, since a missing row wouldn't tell me they exist. I'll do a quick count of the existing accounts to confirm before drawing a conclusion.\n\n"
+  },
+  {
+   "at": 33.0,
+   "kind": "tool",
+   "tool": "run_sql",
+   "input": {
+    "query": "SELECT COUNT(*) FROM crm_accounts WHERE lifecycle_cd IN ('L','W') AND acct_id IN ('AC-1008','AC-1009','AC-1011','AC-1012','AC-1016','AC-1018','AC-1023','AC-1027','AC-1037','AC-1040','AC-1043','AC-1044','AC-1047','AC-1049','AC-1052','AC-1053','AC-1054','AC-1059','AC-1061','AC-1066','AC-1067','AC-1074','AC-1077','AC-1078','AC-1081','AC-1082','AC-1083','AC-1089','AC-1094','AC-1111','AC-1119','AC-1121','AC-1128','AC-1132','AC-1133','AC-1138','AC-1001','AC-1006','AC-1010','AC-1028','AC-1031','AC-1033','AC-1046','AC-1048','AC-1057','AC-1060','AC-1062','AC-1069','AC-1072','AC-1073','AC-1080','AC-1093','AC-1099','AC-1101','AC-1108','AC-1114','AC-1136')"
+   },
+   "output": "COUNT(*)\n57\n(1 rows)",
+   "failed": false,
+   "ms": 1
+  },
+  {
+   "at": 35.8,
+   "kind": "answer",
+   "status": "answered",
+   "ids": [
+    "AC-1001",
+    "AC-1006",
+    "AC-1008",
+    "AC-1009",
+    "AC-1010",
+    "AC-1011",
+    "AC-1012",
+    "AC-1016",
+    "AC-1018",
+    "AC-1023",
+    "AC-1027",
+    "AC-1028",
+    "AC-1031",
+    "AC-1033",
+    "AC-1037",
+    "AC-1040",
+    "AC-1043",
+    "AC-1044",
+    "AC-1046",
+    "AC-1047",
+    "AC-1048",
+    "AC-1049",
+    "AC-1052",
+    "AC-1053",
+    "AC-1054",
+    "AC-1057",
+    "AC-1059",
+    "AC-1060",
+    "AC-1061",
+    "AC-1062",
+    "AC-1066",
+    "AC-1067",
+    "AC-1069",
+    "AC-1072",
+    "AC-1073",
+    "AC-1074",
+    "AC-1077",
+    "AC-1078",
+    "AC-1080",
+    "AC-1081",
+    "AC-1082",
+    "AC-1083",
+    "AC-1089",
+    "AC-1093",
+    "AC-1094",
+    "AC-1099",
+    "AC-1101",
+    "AC-1108",
+    "AC-1111",
+    "AC-1114",
+    "AC-1119",
+    "AC-1121",
+    "AC-1128",
+    "AC-1132",
+    "AC-1133",
+    "AC-1136",
+    "AC-1138"
+   ],
+   "number": 57,
+   "date": null,
+   "text": null,
+   "left_out": [
+    "AC-1126"
+   ],
+   "explanation": "Under Customer Promises' shared rules, a major incident is a critical outage lasting 60+ minutes (CP-28). Of the July\u2013September 2026 incidents, only INC-0722-37 (us, 120 min) and INC-0831-45 (ap, 70 min) qualify. A customer is affected if, on the incident's start day, it was entitled to an impaired committed feature and had a live workspace in the incident's region (CP-16/CP-17); 57 customers meet this, with AC-1016 and AC-1053 hit by both. AC-1126 is left out because its only live workspace has no home region, so whether it was hit cannot be determined."
+  }
+ ],
+ "calls": 12,
+ "usd": 0.009235,
+ "usd_unknown": 0.0,
+ "usage": {
+  "input": 26,
+  "cache_write": 27426,
+  "cache_read": 180424,
+  "output": 7999
+ },
+ "served_by": [
+  "claude-haiku-5-5"
+ ],
+ "seconds": 35.8
+}
