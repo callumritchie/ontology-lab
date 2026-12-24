@@ -9,6 +9,7 @@ What is an ontology, and is one worth building? This builds a real one for an in
 
 ```sh
 uv sync
+.venv/bin/python -m conditions.build   # writes the three versions of the company, including their databases
 (cd ui && npm install && npm run build)
 .venv/bin/python -m server        # then open http://127.0.0.1:8770
 ```
