@@ -1,6 +1,6 @@
 # Ontology lab
 
-What is an ontology, and is one worth building? This builds a real one for an invented software company, lets agents use it, and measures whether it helps against a handbook and ordinary database code.
+What is an ontology, and is one worth building? This builds a real one for an invented software company, lets agents use it, and measures whether it helps against a written document and ordinary database code.
 
 - [What I learned](docs/what-i-learned.md): the short version
 - [The experiment](docs/experiment.md): method, results and limits
@@ -20,11 +20,12 @@ Everything works without an API key except "Ask your own question". For that, se
 
 | Folder | What's in it |
 |---|---|
-| `worlds/` | The company's data, handbook, database code and ontology, in three versions |
+| `worlds/` | The company's data, written rules (the "handbook"), database code and ontology, in three versions |
 | `pipeline/` | Turns the database into a graph and works out new facts from the ontology |
 | `agent/` | The agents, their tools and the spending cap |
 | `evals/` | Questions, marking, and every recorded run |
-| `server/`, `ui/` | The app |
+| `server/`, `ui/` | The app: four short pages, then an Explore area with the detail |
+| `design/` | The designs for the four pages, and the check that the app matches them |
 
 ## Check it
 

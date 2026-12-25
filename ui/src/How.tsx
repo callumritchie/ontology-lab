@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type Outage, useApi } from "./api";
-import { Head, Next, Waiting } from "./parts";
+import { Head, Waiting } from "./parts";
+import { undecided } from "./Story";
 
 const CHAIN = "takesDown-from-failed-then-propsUp", PLANS = "includes-from-buildsOn-then-includes";
 const MODES = [
@@ -71,7 +72,7 @@ export default function How() {
           </div>
         </div>
       </section>
-      <Next to="#/agent" lead="The facts are ready and waiting. What happens when an agent has to use them?">Watch an agent use it</Next>
+      <p className="narrow">Some accounts can’t be checked, because their records are missing a region or a billing link. Page 3’s totals leave them out: {undecided.slice(0, -1).join(", ")} and {undecided.at(-1)} accounts, in the order of its buttons.</p>
     </>
   );
 }

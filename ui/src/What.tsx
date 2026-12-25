@@ -1,8 +1,7 @@
 import { type CSSProperties, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { type Account, type Team, useApi } from "./api";
 import { GROUPS, groupOf, inTeam, place } from "./crowd";
-import { Next, Waiting } from "./parts";
-import Terms from "./Terms";
+import { Waiting } from "./parts";
 
 const TEAMS: { id: Team; name: string; who: string; english: string; from: string; code: string; term: string }[] = [
   { id: "company", name: "Company rule", who: "the company", term: "Customer", from: "crm_accounts: kind, lifecycle_cd",
@@ -27,15 +26,9 @@ function checks(a: Account): Record<Team, [boolean, string][]> {
   };
 }
 
-export default function What({ term }: { term?: string }) {
+export default function Account() {
   const { data, error, retry } = useApi<Account[]>("accounts");
-  return (
-    <>
-      {data ? <Crowd accounts={data} /> : <Waiting error={error} retry={retry} />}
-      {(data || error) && <Terms at={term} />}
-      <Next to="#/how" lead="Once meanings are linked, a computer can work out facts nobody typed in.">See how it works</Next>
-    </>
-  );
+  return data ? <Crowd accounts={data} /> : <Waiting error={error} retry={retry} />;
 }
 
 function Crowd({ accounts }: { accounts: Account[] }) {
@@ -123,7 +116,7 @@ function Crowd({ accounts }: { accounts: Account[] }) {
         <div>
           <h2>The same meaning, in the ontology</h2>
           <pre className="white" tabIndex={0}>{t.code}</pre>
-          <p className="soft">The real rule from the file, shortened. <a href={`#/what/${t.term}`}>See it in full below</a></p>
+          <p className="soft">The real rule from the file, shortened. <a href={`#/explore/terms/${t.term}`}>See it in full</a></p>
         </div>
       </section>
     </>

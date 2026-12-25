@@ -1,0 +1,384 @@
+[
+ {
+  "name": "Problem",
+  "claim": "A simple question can have several right answers",
+  "sub": "Three examples from Marlpit, our invented company.",
+  "sowhat": "An AI agent has to know whose meaning you want.",
+  "asks": [
+   {
+    "text": "How many customers do we have?",
+    "term": "“Customer” means",
+    "unit": "customers",
+    "answers": [
+     {
+      "who": "Shared company rule",
+      "means": "any open customer account, even if it’s leaving",
+      "n": 136
+     },
+     {
+      "who": "Account Management team",
+      "means": "open customer accounts that aren’t leaving",
+      "n": 125
+     },
+     {
+      "who": "Finance team",
+      "means": "any account with an active subscription",
+      "n": 104
+     }
+    ]
+   },
+   {
+    "text": "How many customers did the outage hit?",
+    "term": "“Hit” means",
+    "unit": "customers",
+    "answers": [
+     {
+      "who": "Shared company rule",
+      "means": "was in the failed region, with the broken feature",
+      "n": 8
+     },
+     {
+      "who": "Support team",
+      "means": "was in the failed region, whatever they use",
+      "n": 23
+     },
+     {
+      "who": "Product team",
+      "means": "the company rule, plus beta features and test workspaces",
+      "n": 10
+     }
+    ]
+   },
+   {
+    "text": "How many major incidents this year?",
+    "term": "“Major incident” means",
+    "unit": "incidents",
+    "answers": [
+     {
+      "who": "Shared company rule",
+      "means": "critical service down for an hour or more",
+      "n": 15
+     },
+     {
+      "who": "Support team",
+      "means": "critical service down or slow for 30 minutes or more",
+      "n": 24
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Ontology",
+  "claim": "An ontology is a map of linked meanings",
+  "sub": "Pick a word from page 1. The code is each term’s name in the [ontology’s text files].",
+  "sowhat": "People can read it, and a computer can follow the links.",
+  "words": [
+   {
+    "text": "Customer",
+    "shape": "d1",
+    "parts": [
+     {
+      "kind": "box",
+      "t": "Customer",
+      "c": "AccountManagementCustomer",
+      "sub": "to Account Management",
+      "edge": "main",
+      "big": true
+     },
+     {
+      "kind": "link",
+      "t": "means",
+      "c": "equivalentClass",
+      "back": false
+     },
+     {
+      "kind": "box",
+      "t": "Live customer",
+      "c": "LiveCustomer",
+      "sub": "",
+      "edge": "ink",
+      "big": false
+     },
+     {
+      "kind": "link",
+      "t": "when both are true",
+      "c": "intersectionOf",
+      "back": false
+     },
+     [
+      {
+       "kind": "box",
+       "t": "Kind is customer",
+       "c": "accountKind \"customer\"",
+       "sub": "",
+       "edge": "",
+       "big": false
+      },
+      {
+       "kind": "box",
+       "t": "Stage is live",
+       "c": "lifecycle \"L\"",
+       "sub": "",
+       "edge": "",
+       "big": false
+      }
+     ]
+    ]
+   },
+   {
+    "text": "Hit",
+    "shape": "d2",
+    "parts": [
+     {
+      "kind": "box",
+      "t": "Customer",
+      "c": "Customer",
+      "sub": "",
+      "edge": "ink",
+      "big": false
+     },
+     {
+      "kind": "link",
+      "t": "has a",
+      "c": "hasWorkspace",
+      "back": false
+     },
+     {
+      "kind": "box",
+      "t": "Live workspace",
+      "c": "LiveWorkspace",
+      "sub": "",
+      "edge": "",
+      "big": false
+     },
+     {
+      "kind": "link",
+      "t": "based in",
+      "c": "homeRegion",
+      "back": false
+     },
+     {
+      "kind": "box",
+      "t": "Region",
+      "c": "Region",
+      "sub": "",
+      "edge": "",
+      "big": false
+     },
+     {
+      "kind": "link",
+      "t": "happened in",
+      "c": "inRegion",
+      "back": true
+     },
+     {
+      "kind": "box",
+      "t": "Incident",
+      "c": "Incident",
+      "sub": "",
+      "edge": "ink",
+      "big": false
+     }
+    ],
+    "so": {
+     "t": "So, to Support, the incident “hit” the customer",
+     "c": "supportAffectedBy"
+    }
+   },
+   {
+    "text": "Major incident",
+    "shape": "d3",
+    "parts": [
+     {
+      "kind": "box",
+      "t": "Major incident",
+      "c": "SupportMajorIncident",
+      "sub": "to Support",
+      "edge": "main",
+      "big": true
+     },
+     {
+      "kind": "link",
+      "t": "when all three are true",
+      "c": "",
+      "back": false
+     },
+     [
+      {
+       "kind": "box",
+       "t": "Takes down a critical service",
+       "c": "takesDown CriticalService",
+       "sub": "",
+       "edge": "",
+       "big": false
+      },
+      {
+       "kind": "box",
+       "t": "Is an outage or a slowdown",
+       "c": "impact",
+       "sub": "",
+       "edge": "",
+       "big": false
+      },
+      {
+       "kind": "box",
+       "t": "Lasts 30 minutes or more",
+       "c": "startedAt endedAt",
+       "sub": "",
+       "edge": "",
+       "big": false
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Payoff",
+  "claim": "A computer can follow the links to an answer",
+  "sub": "Marlpit makes an app for planning staff shifts. Part of it breaks. Which customers have a problem?",
+  "sowhat": "Nobody has to check each customer by hand. The computer does it in one go.",
+  "words": [
+   {
+    "what": "Clocking in breaks",
+    "sys": "Clock-in system",
+    "where": "Broken in the UK and US",
+    "feat": "Timesheets",
+    "who": "Ivybridge Hotels",
+    "place": "A customer in the UK",
+    "n": 79,
+    "text": "Clocking in breaks",
+    "undecided": 3
+   },
+   {
+    "what": "Holiday requests break",
+    "sys": "Holiday system",
+    "where": "Broken in Europe and Asia-Pacific",
+    "feat": "Holiday requests",
+    "who": "Tarn Hotels",
+    "place": "A customer in Europe",
+    "n": 61,
+    "text": "Holiday requests break",
+    "undecided": 4
+   },
+   {
+    "what": "File storage breaks",
+    "sys": "File storage",
+    "where": "Broken in Europe",
+    "feat": "Staff documents",
+    "who": "Dunmore Kitchens",
+    "place": "A customer in Europe",
+    "n": 38,
+    "text": "File storage breaks",
+    "undecided": 4
+   }
+  ]
+ },
+ {
+  "name": "Verdict",
+  "claim": "Do you need an ontology? It depends",
+  "sub": "We asked an AI 24 questions, giving it the rules three ways. Which situation is closest to yours?",
+  "sowhat": "Start simple. Consider an ontology when many teams and systems must share the same meanings.",
+  "kinds": [
+   {
+    "name": "A written document",
+    "sub": "The AI reads the rules"
+   },
+   {
+    "name": "Database code",
+    "sub": "Rules built into the data"
+   },
+   {
+    "name": "An ontology",
+    "sub": "A map of linked meanings"
+   }
+  ],
+  "words": [
+   {
+    "text": "A few rules",
+    "say": "Too close to call, so pick whichever is easiest for you.",
+    "rows": [
+     {
+      "right": "79%",
+      "width": "79%",
+      "cost": "2.4¢"
+     },
+     {
+      "right": "79%",
+      "width": "79%",
+      "cost": "1.4¢"
+     },
+     {
+      "right": "75%",
+      "width": "75%",
+      "cost": "4.5¢"
+     }
+    ]
+   },
+   {
+    "text": "Hundreds of rules",
+    "say": "Database code did best, but that could be luck.",
+    "rows": [
+     {
+      "right": "65%",
+      "width": "65%",
+      "cost": "2.6¢"
+     },
+     {
+      "right": "83%",
+      "width": "83%",
+      "cost": "1.5¢"
+     },
+     {
+      "right": "75%",
+      "width": "75%",
+      "cost": "4.2¢"
+     }
+    ]
+   },
+   {
+    "text": "Teams use words differently",
+    "say": "Ontology and database code were about level. The ontology cost about three times as much.",
+    "rows": [
+     {
+      "right": "71%",
+      "width": "71%",
+      "cost": "2.7¢"
+     },
+     {
+      "right": "81%",
+      "width": "81%",
+      "cost": "1.4¢"
+     },
+     {
+      "right": "83%",
+      "width": "83%",
+      "cost": "4.2¢"
+     }
+    ]
+   },
+   {
+    "text": "Many separate systems",
+    "say": "Not tested yet. We’d expect an ontology to help most here.",
+    "rows": [
+     {
+      "right": "?",
+      "width": "0%",
+      "cost": "?"
+     },
+     {
+      "right": "?",
+      "width": "0%",
+      "cost": "?"
+     },
+     {
+      "right": "?",
+      "width": "0%",
+      "cost": "?"
+     }
+    ]
+   }
+  ]
+ }
+]

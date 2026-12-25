@@ -49,7 +49,7 @@ export default function Ask({ job: id }: { job?: string }) {
     setProblem("");
     try {
       const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: text.trim() }) });
-      if (r.ok) window.location.hash = `#/agent/ask/${(await r.json()).id}`;
+      if (r.ok) window.location.hash = `#/explore/ask/${(await r.json()).id}`;
       else {
         const d = (await r.json().catch(() => ({}))).detail;
         setProblem(d === "no_money" ? "There isn’t enough budget left for another question." : typeof d === "string" && d.includes(" ") ? d : "That question couldn’t be sent. Try rewording it.");
@@ -62,7 +62,7 @@ export default function Ask({ job: id }: { job?: string }) {
   }
   return (
     <section className="ask">
-      <h2>Ask your own question</h2>
+      <h1>Ask your own question</h1>
       <label htmlFor="own">All three agents answer it live from Marlpit’s records, which usually takes a minute or two. We don’t have a marked answer for your question, so you’ll see whether they agree, not who is right.</label>
       <form className="row" onSubmit={submit}>
         <input id="own" type="text" maxLength={500} autoComplete="off" placeholder="Which customers renew in the next 90 days?" value={text} onChange={(e) => type(e.target.value)} />

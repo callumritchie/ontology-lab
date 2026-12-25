@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { type Neighbour, type Term, type TermList, type TermRow, useApi } from "./api";
 import { Waiting } from "./parts";
 
@@ -7,18 +7,15 @@ const FEW = 6;
 
 export default function Terms({ at }: { at?: string }) {
   const list = useApi<TermList>("terms"), id = at ?? "Customer", one = useApi<Term>("terms/" + encodeURIComponent(id));
-  const [q, type] = useState(""), box = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (at && box.current && box.current.getBoundingClientRect().top > window.innerHeight * 0.6) box.current.scrollIntoView(); // arrived from a link further up
-  }, [at, !!list.data]);
+  const [q, type] = useState("");
   if (!list.data) return <Waiting error={list.error} retry={list.retry} />;
   const { terms, size } = list.data, words = q.trim().toLowerCase();
   const shown = terms.filter((t) => !words || [t.name, t.id, ...t.also].some((n) => n.toLowerCase().includes(words)));
   const areas = [...new Set(terms.map((t) => t.area))].sort((a, b) => +(a === "Other") - +(b === "Other") || a.localeCompare(b));
   return (
-    <section className="terms" ref={box}>
+    <section className="terms">
       <div className="head2">
-        <h2 className="h1ish">An ontology is all of a company’s meanings, linked together</h2>
+        <h1>An ontology is all of a company’s meanings, linked together</h1>
         <p className="lead">Physically, it’s a few text files. Ours define {size.types} types of thing and {size.links} links and attributes, plus the rules. Pick a term to see what it means, what it links to and the lines that say so.</p>
       </div>
       <div className="browser">
@@ -40,7 +37,7 @@ function Area({ name, terms, at }: { name: string; terms: TermRow[]; at: string 
   return (
     <>
       <h3>{name}</h3>
-      <ul>{terms.map((t) => <li key={t.id}><a href={`#/what/${t.id}`} aria-current={t.id === at || undefined}>{t.name}</a></li>)}</ul>
+      <ul>{terms.map((t) => <li key={t.id}><a href={`#/explore/terms/${t.id}`} aria-current={t.id === at || undefined}>{t.name}</a></li>)}</ul>
     </>
   );
 }
@@ -73,7 +70,7 @@ function Side({ items, into }: { items: Neighbour[]; into?: boolean }) {
     <div className="side">
       {!items.length && <p className="soft">{into ? "Nothing links to it." : "It links to nothing else."}</p>}
       {shown.map((n) => (
-        <a key={n.id + n.via} className="neighbour" href={`#/what/${n.id}`}>
+        <a key={n.id + n.via} className="neighbour" href={`#/explore/terms/${n.id}`}>
           {into ? <><strong>{n.name}</strong><span>{n.via} →</span></> : <><span>{n.via} →</span><strong>{n.name}</strong></>}
         </a>
       ))}

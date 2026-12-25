@@ -30,19 +30,10 @@ export function Head({ title, children }: { title: ReactNode; children: ReactNod
   );
 }
 
-export function Next({ to, lead, children }: { to: string; lead: string; children: ReactNode }) {
-  return (
-    <div className="next">
-      <p>{lead}</p>
-      <a className="go" href={to}>{children}</a>
-    </div>
-  );
-}
-
 /** Shown while a screen has nothing to draw yet, or when the server can't be reached. */
 export function Waiting({ error, retry }: { error?: string; retry?: () => void }) {
   if (!error) return <p className="waiting" role="status">Loading…</p>;
-  if (error === "missing") return <p className="waiting" role="alert">There’s nothing at this address. <a href="#/what">Go to the first screen</a></p>;
+  if (error === "missing") return <p className="waiting" role="alert">There’s nothing at this address. <a href="#/1">Go to the first screen</a></p>;
   return (
     <div className="waiting" role="alert">
       <p>The app can’t reach its server. Check that it’s still running, then try again.</p>
@@ -79,7 +70,7 @@ export function AnswerText({ answer, money }: { answer: Answer; money?: boolean 
 }
 
 const DID: Record<string, string> = {
-  run_sql: "Queried the database", search_handbook: "Searched the handbook", read_handbook_page: "Read a handbook page", look_up_view: "Looked up the database code",
+  run_sql: "Queried the database", search_handbook: "Searched the written document", read_handbook_page: "Read a page of the written document", look_up_view: "Looked up the database code",
   look_up_concept: "Looked up the ontology", query_graph: "Queried the facts the ontology worked out", check_records: "Checked records for faults",
 };
 

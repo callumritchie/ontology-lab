@@ -1,6 +1,6 @@
 # Page designs
 
-Drafts of four short pages that will replace the app's current screens. The app doesn't use them yet.
+The designs for the app's four main pages. `build.py` writes the designs and the app's copy of their words and figures (`ui/src/story.json`) together, so the two can't drift apart.
 
 1. **Problem**: a simple question can have several right answers.
 2. **Ontology**: a map of linked meanings.
@@ -13,7 +13,9 @@ With the app running (`python -m server`), from the repo root:
 
 ```sh
 python design/failures.py   # page 3's figures, worked out by two methods
-python design/build.py      # writes design/pages
+python design/build.py      # writes design/pages and ui/src/story.json
 node design/check.js        # figures, and any gaps in the templates
 node design/measure.js      # height, words and text size at three screen sizes (needs Google Chrome on a Mac)
+(cd ui && npm run build)
+node design/compare.js      # compares every page and option in the app with its design (also needs Chrome)
 ```

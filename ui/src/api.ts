@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 export type Agent = "B" | "E" | "D";
 export const AGENTS: { id: Agent; name: string }[] = [
-  { id: "B", name: "Handbook" },
+  { id: "B", name: "Written document" },
   { id: "E", name: "Database code" },
   { id: "D", name: "Ontology" },
 ];

@@ -26,9 +26,18 @@ Leave a rule out and nothing looks broken. The list of 38 customers just quietly
 
 ## Did it help?
 
-We gave three agents the same 24 questions and the same database. Only the form of the rules differed: a written handbook, database code, or the ontology.
+We gave three agents the same 24 questions and the same database. Only the form of the rules differed: a written document, database code, or the ontology.
 
-**No approach clearly won.** Database code scored about the same as the ontology, for about a third of the cost. I'd still settle the meanings once and write them down. That part is judgement: every agent had the rules in some form, so we never tested going without.
+**It depends on the situation, and no approach clearly won.**
+
+| Situation | Written document | Database code | Ontology |
+|---|---|---|---|
+| A few rules | 79% | 79% | 75% |
+| Hundreds of rules | 65% | 83% | 75% |
+| Teams use words differently | 71% | 81% | 83% |
+| Many separate systems | not tested | not tested | not tested |
+
+With only 24 questions, gaps this size could be luck. Overall, database code scored about the same as the ontology, for about a third of the cost. I'd still settle the meanings once and write them down. That part is judgement: every agent had the rules in some form, so we never tested going without.
 
 Having the meanings wasn't enough either. The ontology's agent sometimes wrote its own database query and ignored a definition it had been given.
 
@@ -36,7 +45,7 @@ Having the meanings wasn't enough either. The ontology's agent sometimes wrote i
 
 | Use | When | Basis |
 |---|---|---|
-| A handbook | A few dozen rules that people also need to read | Tested: level with the best at 30 rules |
+| A written document | A few dozen rules that people also need to read | Tested: level with the best at 30 rules |
 | Database code | One database, and a team that writes SQL | Tested: no clear difference from the ontology, and cheapest |
 | An ontology | Many systems and teams that must share the same meanings | Judgement: our test didn't cover this |
 
@@ -44,11 +53,11 @@ Having the meanings wasn't enough either. The ontology's agent sometimes wrote i
 
 I asked all three: "Which customers have an agreement ending in the next 90 days?" They said 9, 3 and 11. Checking against the data showed three different reasons:
 
-- **A slip.** The handbook's agent overlooked two customers whose agreements end on 31 December.
-- **A definition not used.** The database code's agent left out six pilots because they carry no commitments. The handbook lists a pilot as a kind of agreement, and so does the ontology.
+- **A slip.** The written document's agent overlooked two customers whose agreements end on 31 December.
+- **A definition not used.** The database code's agent left out six pilots because they carry no commitments. The written document lists a pilot as a kind of agreement, and so does the ontology.
 - **A real gap.** Nobody had written down whether "in the next 90 days" includes an agreement ending today. Two agents counted it and one didn't.
 
-The ontology's agent followed the written definitions and found all 11. That is one question, not evidence that it does better: across the full test, no approach clearly won. But only the last reason needs a person to decide something. The app shows the recording at `#/agent/ask/815ac0fa9404`.
+The ontology's agent followed the written definitions and found all 11. That is one question, not evidence that it does better: across the full test, no approach clearly won. But only the last reason needs a person to decide something. The app shows the recording at `#/explore/ask/815ac0fa9404`.
 
 ## What I'd test next
 

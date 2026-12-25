@@ -1,14 +1,10 @@
 import { each, cents, type Story, useApi } from "./api";
-import Ask from "./Ask";
-import { Head, Mark, Next, Waiting } from "./parts";
+import { Head, Mark, Waiting } from "./parts";
 
-let latest: string | undefined; // the last question asked stays on screen while you look at the recorded ones
-
-export default function AgentScreen({ at }: { at: string[] }) {
+export default function AgentScreen({ at }: { at?: string }) {
   const { data, error, retry } = useApi<Story[]>("stories");
-  if (at[0] === "ask") latest = at[1];
   if (!data) return <Waiting error={error} retry={retry} />;
-  const s = data.find((x) => x.qid === at[0]) ?? data[0];
+  const s = data.find((x) => x.qid === at) ?? data[0];
   return (
     <>
       <Head title="Meanings only help when the agent uses them">
@@ -18,11 +14,11 @@ export default function AgentScreen({ at }: { at: string[] }) {
         <nav aria-label="Six recorded questions">
           <div className="storyhead" aria-hidden="true"><span>Question</span>{each((_, name) => <span key={name}>{name}</span>)}</div>
           {data.map((x) => (
-            <a key={x.qid} className="story" href={`#/agent/${x.qid}`} aria-current={x === s || undefined} aria-label={`${x.name} ${each((id, name) => `${name} ${x.runs[id].right ? "right" : "wrong"}`).join(", ")}`}>
+            <a key={x.qid} className="story" href={`#/explore/agents/${x.qid}`} aria-current={x === s || undefined} aria-label={`${x.name} ${each((id, name) => `${name} ${x.runs[id].right ? "right" : "wrong"}`).join(", ")}`}>
               <span>{x.name}</span>{each((id) => <Mark key={id} right={x.runs[id].right} />)}
             </a>
           ))}
-          <p className="soft">✓ right, ✗ wrong. We picked these six to show different failures, so don’t read them as a score. <a href="#/worth">See the full results</a></p>
+          <p className="soft">✓ right, ✗ wrong. We picked these six to show different failures, so don’t read them as a score. <a href="#/explore/results">See the full results</a></p>
         </nav>
         <article>
           <h2>{s.ask}</h2>
@@ -38,8 +34,6 @@ export default function AgentScreen({ at }: { at: string[] }) {
           </section>
         </article>
       </div>
-      <Ask job={latest} />
-      <Next to="#/worth" lead="Six examples show how things go wrong. All 324 runs show how often.">See if it’s worth it</Next>
     </>
   );
 }

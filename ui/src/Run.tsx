@@ -11,7 +11,7 @@ export default function Run({ at }: { at: string }) {
   return (
     <>
       <div className="head">
-        <p className="soft"><a href="#/worth">All results</a></p>
+        <p className="soft"><a href="#/explore/results">All results</a></p>
         <h1 className="smaller">{r.question}</h1>
         <p className="soft">{TEST[test]}. {r.family}. Attempt {rep}.</p>
         <div className="row" role="group" aria-label="Agents">{AGENTS.map((a) => <a key={a.id} className="chip" aria-current={a.id === r.setup || undefined} href={`#/run/${test}/${qid}/${a.id}/${rep}`}>{a.name}</a>)}</div>

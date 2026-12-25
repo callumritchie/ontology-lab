@@ -2,7 +2,7 @@ import { cents, each, percent, type Results, useApi } from "./api";
 import { Head, Waiting } from "./parts";
 
 const TESTS: Record<string, [string, string]> = {
-  "main-base": ["30 rules", "One company-wide set"], "main-scale": ["About 300 rules", "The same questions, with far more to search"], "main-ambiguity": ["Team meanings", "Teams define the same words differently"],
+  "main-base": ["A few rules", "About 30, shared by the whole company"], "main-scale": ["Hundreds of rules", "About 300. The same questions, with far more to search"], "main-ambiguity": ["Teams use words differently", "Each question says whose meaning to use"],
 };
 const SYSTEMS = ["Analytics", "Billing", "Support desk", "AI agents"];
 
@@ -15,11 +15,11 @@ export default function Worth() {
   };
   return (
     <>
-      <Head title="For one database, you probably don’t need an ontology">
-        Ordinary database code scored about the same, for about a third of the cost. We’d still settle what your words mean and write it down, but that’s our judgement: every agent we tested had the rules in some form.
+      <Head title="Every test result">
+        No approach clearly won. Database code scored about the same as the ontology, for about a third of the cost. Every agent had the rules in some form, so this doesn’t show what happens without them.
       </Head>
       <section>
-        <h2>No approach clearly beat the others</h2>
+        <h2>Scores in each situation</h2>
         <div className="tests">
           {data.tests.map((t) => (
             <div className="panel" key={t.id}>
@@ -53,14 +53,14 @@ export default function Worth() {
         </details>
       </section>
       <section>
-        <h2>So which should you use?</h2>
+        <h2>What might suit you?</h2>
         <div className="scroller" tabIndex={0} role="region" aria-label="Which to use">
           <table className="guide">
             <thead><tr><th>Use</th><th>When</th><th>What we tested</th><th>Our judgement, not tested</th></tr></thead>
             <tbody>
-              <tr><th scope="row">A handbook</th><td>You have a few dozen rules, and people need to read them too.</td><td>{percent(base.B.score)} with 30 rules, level with the best. {percent(scale.B.score)} with about 300, though that drop could be luck.</td><td>Easiest to start and keep up to date.</td></tr>
-              <tr><th scope="row">Database code</th><td>Your data is in one database, and your team writes SQL.</td><td>{span("E")} in all three tests, at the lowest cost.</td><td>The best default for most teams.</td></tr>
-              <tr><th scope="row">An ontology</th><td>Several systems and teams have to share the same meanings.</td><td>{span("D")}, at the highest cost. We only tested it on one database.</td><td>This is where it should earn its cost.</td></tr>
+              <tr><th scope="row">A written document</th><td>You have a few dozen rules, and people need to read them too.</td><td>{percent(base.B.score)} with 30 rules, level with the best. {percent(scale.B.score)} with about 300, though that drop could be luck.</td><td>Easiest to start and keep up to date.</td></tr>
+              <tr><th scope="row">Database code</th><td>Your data is in one database, and your team writes SQL.</td><td>{span("E")} in all three tests, at the lowest cost.</td><td>A sensible place to start if you already write SQL.</td></tr>
+              <tr><th scope="row">An ontology</th><td>Several systems and teams have to share the same meanings.</td><td>{span("D")}, at the highest cost. We only tested it on one database.</td><td>Where we’d expect it to earn its cost.</td></tr>
             </tbody>
           </table>
         </div>
@@ -74,7 +74,7 @@ export default function Worth() {
       </section>
       <section>
         <h2>Every run, by type of question</h2>
-        <p className="narrow">Each mark is one run. Filled means right, hollow means wrong. Choose one to open its recording. <a className="skip" href="#/worth" onClick={(e) => (e.preventDefault(), document.getElementById("caveats")?.focus())}>Skip the 324 marks</a></p>
+        <p className="narrow">Each mark is one run. Filled means right, hollow means wrong. Choose one to open its recording. <a className="skip" href="#/explore/results" onClick={(e) => (e.preventDefault(), document.getElementById("caveats")?.focus())}>Skip the 324 marks</a></p>
         <div className="scroller" tabIndex={0} role="region" aria-label="All runs">
           <table className="grid">
             <thead><tr><th>Type of question</th>{each((id, name) => <th key={id}>{name}</th>)}</tr></thead>
@@ -93,13 +93,13 @@ export default function Worth() {
             </tbody>
           </table>
         </div>
-        <p className="soft narrow">Each cell shows the three tests in order, with three runs in each: 30 rules, about 300 rules, then team meanings. No agent did well when asked which customers’ uptime can’t be determined.</p>
+        <p className="soft narrow">Each cell shows the three tests in order, with three runs in each: a few rules, hundreds of rules, then teams that use words differently. No agent did well when asked which customers’ uptime can’t be determined.</p>
       </section>
       <section className="caveats" id="caveats" tabIndex={-1}>
         <h2>Before you rely on this</h2>
         <ul>
           <li>We tested one small model (Claude Haiku 5.5), 24 questions and one invented company.</li>
-          <li>One handbook miss, repeated in all three tests, was bad arithmetic rather than a misread rule. Without it, the handbook would score about 4 points higher each time.</li>
+          <li>One miss with the written document, repeated in all three tests, was bad arithmetic rather than a misread rule. Without it, the written document would score about 4 points higher each time.</li>
           <li>We didn’t measure the work of building or maintaining each approach.</li>
           <li>Some ontologies also set who can see things and what an agent may do. Ours covers meaning only.</li>
         </ul>

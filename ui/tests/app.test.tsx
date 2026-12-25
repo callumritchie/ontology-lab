@@ -5,6 +5,9 @@ import App from "../src/App";
 import { agreement } from "../src/Ask";
 import type { Account, LiveAgent } from "../src/api";
 import { place } from "../src/crowd";
+import data from "../src/story.json";
+
+const pages = data as { claim: string; asks?: { text: string }[]; words?: { text: string }[] }[];
 
 const acc = (id: string, name: string, kind: string, stage: string, finance: boolean): Account => ({
   id, name, kind, stage, counts: { company: kind === "customer" && "LW".includes(stage), account_management: kind === "customer" && stage === "L", finance },
@@ -46,7 +49,7 @@ afterEach(cleanup);
 const open = (hash: string) => ((window.location.hash = hash), render(<App />), userEvent.setup());
 
 test("each team's verdict and count follow the account and the meaning", async () => {
-  const user = open("#/what");
+  const user = open("#/explore/account");
   expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Is Test One a customer?");
   const verdicts = () => within(screen.getByRole("group", { name: "Whose meaning" })).getAllByRole("button").map((b) => b.textContent!.match(/(Yes|No)$/)![0]);
   expect(verdicts()).toEqual(["No", "No", "Yes"]);
@@ -67,18 +70,18 @@ test("every account has its own place in the crowd", () => {
 });
 
 test("terms can be searched and followed, and a wrong one says so", async () => {
-  const user = open("#/what/Customer");
+  const user = open("#/explore/terms/Customer");
   await user.click(await screen.findByRole("link", { name: /lives in/ }));
   expect(await screen.findByRole("heading", { level: 3, name: "Region" })).toBeTruthy();
   await user.type(screen.getByRole("searchbox", { name: "Find a term" }), "client");
   expect(within(screen.getByRole("region", { name: "All terms" })).getAllByRole("link")).toHaveLength(1);
   cleanup();
-  open("#/what/Nonsense");
+  open("#/explore/terms/Nonsense");
   expect(await screen.findByText(/nothing at this address/)).toBeTruthy();
 });
 
 test("switching a rule off shows who goes missing and why, and back again", async () => {
-  const user = open("#/how");
+  const user = open("#/explore/outage");
   await user.click(await screen.findByRole("button", { name: /a service goes down/ }));
   expect(await screen.findByRole("heading", { name: /1 customer goes missing/ })).toBeTruthy();
   expect(screen.getByText(/Switched off:/)).toBeTruthy();
@@ -90,7 +93,7 @@ test("switching a rule off shows who goes missing and why, and back again", asyn
 });
 
 test("a live question is sent once and its answers are compared", async () => {
-  const user = open("#/agent");
+  const user = open("#/explore/ask");
   const send = await screen.findByRole("button", { name: /Ask all three, about 8¢/ });
   await user.click(send);
   expect(screen.getByRole("alert").textContent).toBe("Write a full question first.");
@@ -98,15 +101,16 @@ test("a live question is sent once and its answers are compared", async () => {
   await user.click(send);
   expect(await screen.findByText("The two that answered gave the same answer.")).toBeTruthy();
   expect(screen.getByText("Stopped at its cost limit")).toBeTruthy();
-  window.location.hash = "#/agent/fees1"; // looking at a recorded question keeps the live one
-  await waitFor(() => expect(window.location.hash).toBe("#/agent/fees1"));
+  window.location.hash = "#/explore/agents/fees1"; // the live question is still there when you come back
+  expect(await screen.findByRole("heading", { level: 2, name: "What do they pay?" })).toBeTruthy();
+  window.location.hash = "#/explore/ask";
   expect(await screen.findByText("The two that answered gave the same answer.")).toBeTruthy();
   expect(sent).toEqual([JSON.stringify({ question: "Who left this year?" })]);
 });
 
 test("without a key, asking is off and says why", async () => {
   replies.ask = { state: "no_key", left: 2, each: 0.2, typical: 0.084 };
-  open("#/agent");
+  open("#/explore/ask");
   expect(await screen.findByText(/ANTHROPIC_API_KEY/)).toBeTruthy();
   expect((screen.getByRole("button", { name: /Ask all three/ }) as HTMLButtonElement).disabled).toBe(true);
 });
@@ -114,7 +118,7 @@ test("without a key, asking is off and says why", async () => {
 test("when the server is down, a retry brings the screen back", async () => {
   const up = globalThis.fetch;
   vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("down"); }));
-  const user = open("#/how");
+  const user = open("#/explore/outage");
   const again = await screen.findByRole("button", { name: "Try again" });
   vi.stubGlobal("fetch", up);
   await user.click(again);
@@ -131,4 +135,36 @@ test("agreement is judged on the answer, not its order or wording", () => {
   expect(agreement([ids("a", "b"), only(2), ids("b", "a")])).toBe("All three gave the same answer.");
   expect(agreement([ids("a", "b"), only(3), ids("b", "a")])).toBe("Two agree and one doesn’t.");
   expect(agreement([ids("a"), agent({ answer: null, status: "error" }), agent({ answer: null, status: "error" })])).toBe("Only one agent gave an answer.");
+});
+
+test("each page makes its claim, every example can be picked, and Next leads on to Explore", async () => {
+  const user = open("#/1");
+  for (const [i, page] of pages.entries()) {
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(page.claim);
+    const names = (page.asks ?? page.words)!.map((o) => o.text);
+    for (const name of names) {
+      await user.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(screen.getByRole("button", { name }).getAttribute("aria-pressed")).toBe("true"));
+      expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(1);
+    }
+    await user.click(screen.getByRole("link", { name: i < 3 ? "Next" : "Explore the detail" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe(page.claim));
+  }
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Explore the detail");
+  expect(within(screen.getByRole("main")).getAllByRole("link")).toHaveLength(6);
+});
+
+test("a link to one example opens it, and a wrong one opens the first", () => {
+  open("#/1/3");
+  expect(screen.getByText("24 incidents")).toBeTruthy();
+  cleanup();
+  open("#/3/9");
+  expect(screen.getByText("79 have a problem")).toBeTruthy();
+});
+
+test.each([["#/what", "#/explore/account"], ["#/what/Region", "#/explore/terms/Region"], ["#/how", "#/explore/outage"], ["#/agent/fees1", "#/explore/agents/fees1"], ["#/agent/ask/j1", "#/explore/ask/j1"], ["#/agent", "#/explore/agents"], ["#/worth", "#/explore/results"]])("the old address %s still works", async (old, now) => {
+  replies.results = { tests: ["base", "scale", "ambiguity"].map((t) => ({ id: "main-" + t, setups: Object.fromEntries(["B", "E", "D"].map((s) => [s, { score: 0.5, range: [0.4, 0.6], right: 1, runs: 2, usd: 0.01, seconds: 1 }])) })), grid: [], cost: { B: 0.01, E: 0.01, D: 0.01 } };
+  open(old);
+  await waitFor(() => expect(window.location.hash).toBe(now));
+  expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
 });

@@ -1,12 +1,15 @@
-"""Builds the four page designs into design/pages. Needs the app running (python -m server), which supplies the figures."""
-import json,math
+"""Builds the four page designs into design/pages, and the words and figures the app shows (ui/src/story.json) from the same source.
+Needs the app running (python -m server), which supplies the figures."""
+import json,re
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 P=str(HERE/'pages')+'/'
 INK,SOFT,PANEL,M,EDGE='#0d1b2a','#405062','#e6ecf2','#b8339a','#aab7c5'
 MONO="'Overpass Mono', Menlo, monospace"
 NAV=[('Problem.dc.html','Problem'),('Ontology.dc.html','Ontology'),('Payoff.dc.html','Payoff'),('Verdict.dc.html','Verdict')]
-def page(file,claim,picture,sowhat,script,extra='',sub=''):
+STORY=[]
+def page(file,claim,picture,sowhat,script,extra='',sub='',**content):
+    STORY.append(dict(name=dict(NAV)[file],claim=claim,sub=re.sub(r'<a [^>]*>(.*?)</a>',r'[\1]',sub),sowhat=sowhat,**content))
     sub=f'<p style="margin: -8px 0 0; font-size: 20px; color: {SOFT}">{sub}</p>' if sub else ''
     i=[f for f,_ in NAV].index(file)
     head=claim.replace('“How many customers do we have?”','<span style="display: inline-block">“How many customers do we have?”</span>')
@@ -72,10 +75,10 @@ class Component extends DCLogic {
     return { answers: answers.map(([who, means, n]) => ({ who, term, means, n, unit })),
       asks: Q.map(([text], i) => ({ text, on: i === k, weight: i === k ? 700 : 400, edge: i === k ? '#b8339a' : '#c3cdd8', pick: () => this.setState({ ask: i }) })) };
   }
-}''','.answers{grid-template-columns:repeat(3,minmax(0,1fr))}.says{min-height:4.05em}@media (max-width:760px){.answers{grid-template-columns:minmax(0,1fr);gap:10px!important}.says{min-height:0}.answers>div{padding:12px 16px!important}.n{font-size:34px!important}.lab{display:inline!important}}','Three examples from Marlpit, our invented company.')
+}''','.answers{grid-template-columns:repeat(3,minmax(0,1fr))}.says{min-height:4.05em}@media (max-width:760px){.answers{grid-template-columns:minmax(0,1fr);gap:10px!important}.says{min-height:0}.answers>div{padding:12px 16px!important}.n{font-size:34px!important}.lab{display:inline!important}}','Three examples from Marlpit, our invented company.',
+asks=[dict(text=q,term=t,unit=u,answers=[dict(who=w,means=m,n=n) for w,m,n in a]) for q,t,u,a in ASKS])
 
 # 2. each word as linked boxes; the code in a box is that term's real name in the files
-import re
 O=str(HERE.parent/'worlds/ambiguity/ontology')+'/'
 SRC=open(O+'core.ttl').read()+open(O+'extra.ttl').read()
 def code(t):
@@ -85,11 +88,19 @@ def bx(t,sub,c,edge=EDGE,big=22,row=''): return f'''<div style="border: 3px soli
 def ar(t,c,a='→'): return f'''<div class="ln" style="display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; min-width: 0"><span>{t}</span><span class="arrow" aria-hidden="true" style="font-size: 32px; line-height: 1; color: {M}">{a}</span>{code(c) if c else ''}</div>'''
 stack=lambda *b: '<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">'+''.join(b)+'</div>'
 LINE='flex-wrap: wrap; align-items: baseline; justify-content: space-between'
-MAPS=[
- ('Customer','d1',bx('Customer','to Account Management','AccountManagementCustomer',M,30)+ar('means','equivalentClass')+bx('Live customer','','LiveCustomer',INK)+ar('when both are true','intersectionOf')+stack(bx('Kind is customer','','accountKind "customer"'),bx('Stage is live','','lifecycle "L"')),''),
- ('Hit','d2',bx('Customer','','Customer',INK)+ar('has a','hasWorkspace')+bx('Live workspace','','LiveWorkspace')+ar('based in','homeRegion')+bx('Region','','Region')+ar('happened in','inRegion','←')+bx('Incident','','Incident',INK),
-  f'''<div style="margin: 0 40px; border: 3px solid {M}; border-top: 0; border-radius: 0 0 14px 14px; padding: 12px 16px; text-align: center"><strong style="font-size: 22px; font-weight: 700">So, to Support, the incident “hit” the customer</strong> &nbsp;{code('supportAffectedBy')}</div>'''),
- ('Major incident','d3',bx('Major incident','to Support','SupportMajorIncident',M,30)+ar('when all three are true','')+stack(bx('Takes down a critical service','','takesDown CriticalService',row=LINE),bx('Is an outage or a slowdown','','impact',row=LINE),bx('Lasts 30 minutes or more','','startedAt endedAt',row=LINE)),'')]
+B=lambda t,c,sub='',edge='',big=False: dict(kind='box',t=t,c=c,sub=sub,edge=edge,big=big)
+L=lambda t,c,back=False: dict(kind='link',t=t,c=c,back=back)
+WORDS=[
+ dict(text='Customer',shape='d1',parts=[B('Customer','AccountManagementCustomer','to Account Management','main',True),L('means','equivalentClass'),B('Live customer','LiveCustomer',edge='ink'),L('when both are true','intersectionOf'),[B('Kind is customer','accountKind "customer"'),B('Stage is live','lifecycle "L"')]]),
+ dict(text='Hit',shape='d2',parts=[B('Customer','Customer',edge='ink'),L('has a','hasWorkspace'),B('Live workspace','LiveWorkspace'),L('based in','homeRegion'),B('Region','Region'),L('happened in','inRegion',True),B('Incident','Incident',edge='ink')],
+  so=dict(t='So, to Support, the incident “hit” the customer',c='supportAffectedBy')),
+ dict(text='Major incident',shape='d3',parts=[B('Major incident','SupportMajorIncident','to Support','main',True),L('when all three are true',''),[B('Takes down a critical service','takesDown CriticalService'),B('Is an outage or a slowdown','impact'),B('Lasts 30 minutes or more','startedAt endedAt')]])]
+def draw(x,row=''):
+    if isinstance(x,list): return stack(*[draw(y,LINE if len(x)>2 else '') for y in x])
+    if x['kind']=='link': return ar(x['t'],x['c'],'←' if x['back'] else '→')
+    return bx(x['t'],x['sub'],x['c'],dict(main=M,ink=INK).get(x['edge'],EDGE),30 if x['big'] else 22,row)
+under=lambda x: f'''<div style="margin: 0 40px; border: 3px solid {M}; border-top: 0; border-radius: 0 0 14px 14px; padding: 12px 16px; text-align: center"><strong style="font-size: 22px; font-weight: 700">{x['t']}</strong> &nbsp;{code(x['c'])}</div>'''
+MAPS=[(w['text'],w['shape'],''.join(map(draw,w['parts'])),under(w['so']) if 'so' in w else '') for w in WORDS]
 maps=''.join(f'<div style="display: {{{{ show{n} }}}}; flex-direction: column; gap: 0"><div class="map {k}" style="display: grid; align-items: center; gap: 12px">{h}</div>{x}</div>' for n,(w,k,h,x) in enumerate(MAPS))
 page('Ontology.dc.html','An ontology is a map of linked meanings',f'''<div role="group" aria-label="Words from page 1" style="display: flex; flex-wrap: wrap; gap: 10px"><sc-for list="{{{{ words }}}}" as="q" hint-placeholder-count="3"><button class="lift" onClick="{{{{ q.pick }}}}" aria-pressed="{{{{ q.on }}}}" style="min-height: 48px; border: 3px solid {{{{ q.edge }}}}; border-radius: 12px; background: #ffffff; padding: 4px 18px; font-size: 18px; font-weight: 600">{{{{ q.text }}}}</button></sc-for></div>
 <div class="maps" style="display: flex; flex-direction: column; justify-content: center">{maps}</div>''',
@@ -104,7 +115,7 @@ class Component extends DCLogic {
     return out;
   }
 }''','.maps{min-height:200px}.d1{grid-template-columns:minmax(0,1.5fr) auto minmax(0,1fr) auto minmax(0,1.25fr)}.d2{grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr) auto minmax(0,.8fr) auto minmax(0,1fr)}.d3{grid-template-columns:minmax(0,1fr) 150px minmax(0,2fr)}@media (max-width:760px){.map{grid-template-columns:minmax(0,1fr);gap:6px!important}.arrow{transform:rotate(90deg);font-size:24px!important}.ln{flex-direction:row!important;justify-content:center;gap:12px}.maps{min-height:0}}',
-f'Pick a word from page 1. The code is each term’s name in the <a href="https://github.com/callumritchie/ontology-lab/tree/app/worlds/ambiguity/ontology" target="_blank" rel="noopener" style="color: {INK}; font-weight: 600; text-underline-offset: 3px">ontology’s text files</a>.')
+f'Pick a word from page 1. The code is each term’s name in the <a href="https://github.com/callumritchie/ontology-lab/tree/app/worlds/ambiguity/ontology" target="_blank" rel="noopener" style="color: {INK}; font-weight: 600; text-underline-offset: 3px">ontology’s text files</a>.',words=WORDS)
 
 # 3. one real customer followed through the links, then the total; paths and totals checked in failures.py
 FAIL=json.load(open(HERE/'failures.json')); assert [f['n'] for f in FAIL]==[79,61,38]
@@ -127,7 +138,8 @@ class Component extends DCLogic {
     return Object.assign({}, F[k], { words: F.map((f, i) => ({ text: f.what, on: i === k, edge: i === k ? '#b8339a' : '#c3cdd8', pick: () => this.setState({ word: i }) })) });
   }
 }''','.chain{grid-template-columns:minmax(0,1.1fr) auto minmax(0,1fr) auto minmax(0,1fr)}@media (max-width:760px){.chain{grid-template-columns:minmax(0,1fr);gap:6px!important}.arrow{transform:rotate(90deg);font-size:24px!important}.ln{flex-direction:row!important;justify-content:center;gap:12px}}',
-'Marlpit makes an app for planning staff shifts. Part of it breaks. Which customers have a problem?')
+'Marlpit makes an app for planning staff shifts. Part of it breaks. Which customers have a problem?',
+words=[dict(f,text=f['what'],undecided=x['undecided']) for f,x in zip(FD,FAIL)])
 
 # 4. which situation is closest to yours; scores come live from /api/results
 import urllib.request
@@ -157,4 +169,7 @@ class Component extends DCLogic {
     return Object.assign({}, V[k], { words: V.map((v, i) => ({ text: v.text, on: i === k, edge: i === k ? '#b8339a' : '#c3cdd8', pick: () => this.setState({ word: i }) })) });
   }
 }''','.vr{grid-template-columns:250px minmax(0,1fr) 62px 84px}@media (max-width:760px){.vr{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px!important}.vr .bar{grid-column:1/-1;order:9;height:16px!important}.vr .bar div{height:16px!important}.vh .bar,.vh .hp{display:none}}',
-'We asked an AI 24 questions, giving it the rules three ways. Which situation is closest to yours?')
+'We asked an AI 24 questions, giving it the rules three ways. Which situation is closest to yours?',
+kinds=[dict(name=a,sub=b) for _,a,b in KIND],words=[dict(text=v['text'],say=v['say'],rows=[dict(right=v[f'pc{n}'],width=v[f'w{n}'],cost=v[f'cost{n}']) for n in range(3)]) for v in VD])
+
+(HERE.parent/'ui/src/story.json').write_text(json.dumps(STORY,ensure_ascii=False,indent=1)+'\n')
